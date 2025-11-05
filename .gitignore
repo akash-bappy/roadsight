@@ -1,0 +1,5 @@
+/run/
+/wandb/
+*.zip
+*.tar.gz
+/data/
