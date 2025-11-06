@@ -96,7 +96,7 @@ if __name__ == "__main__":
     torch.cuda.empty_cache()
 
     # Create sweep
-    sweep_id = wandb.sweep(sweep_config, project="Road-Intersection-rtx2080")
+    sweep_id = wandb.sweep(sweep_config, project="yolo11s-sweep-rtx2080")
 
     # Run sweep
     wandb.agent(sweep_id, function=train, count=20)  # Run 20 trials

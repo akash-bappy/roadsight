@@ -1,0 +1,7 @@
+Split,Class,Instances,Files_in_Split
+train,roundabout,333,634
+train,intersection,540,634
+val,roundabout,80,137
+val,intersection,112,137
+test,roundabout,83,136
+test,intersection,118,136

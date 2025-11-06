@@ -3,7 +3,7 @@
 /wandb/
 *.zip
 *.tar.gz
-/data/
+# /data/
 
 # --- IGNORE ---
 *.pt
