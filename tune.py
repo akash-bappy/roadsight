@@ -5,6 +5,7 @@ import torch
 import wandb
 from ultralytics import YOLO
 import yaml
+import time
 
 # Load sweep configuration
 with open('tune.yaml', 'r') as f:
@@ -12,6 +13,13 @@ with open('tune.yaml', 'r') as f:
 
 path = '/home/ubuntu/thesis-Intersection/yolo'
 yolo_model = 'yolo11s'  # Using s variant as in train.py
+opt_method = sweep_config['method']
+project_name = 'yolo11s-sweep-rtx2080-' + opt_method
+number_of_trials = 10  # Number of trials for the sweep
+number_of_epochs = 5  # Number of epochs for tuning
+patience = 2
+close_mosaic = 1
+
 
 # Add CUDA error checking and memory management
 def clear_gpu_memory():
@@ -19,6 +27,14 @@ def clear_gpu_memory():
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
         gc.collect()
+
+def set_cuda_env():
+    """Set CUDA environment variables for better debugging and stability"""
+    os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
+    os.environ['TORCH_USE_CUDA_DSA'] = '1'
+    os.environ['CUDA_DEVICE_MAX_CONNECTIONS'] = '1'
+    os.environ['PYTHONUNBUFFERED'] = '1'
+    os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
 
 def train():
     # Initialize WandB run
@@ -40,9 +56,9 @@ def train():
         model = YOLO(f"{yolo_model}.pt")
         results = model.train(
             data=os.path.join(path, "data/data.yaml"),
-            epochs=50,  # Reduced for tuning
-            patience=10,
-            close_mosaic=10,
+            epochs=number_of_epochs,  # Reduced for tuning
+            patience=patience,
+            close_mosaic=close_mosaic,
 
             batch=config.batch,
             imgsz=640,
@@ -55,14 +71,18 @@ def train():
             # Regularization
             dropout=config.dropout,
             weight_decay=config.weight_decay,
+            momentum=config.momentum,
 
             # Learning rate optimization
             lr0=config.lr0,
             lrf=config.lrf,
+            warmup_epochs=config.warmup_epochs,
+            warmup_momentum=config.warmup_momentum,
 
             # Class balancing
             cls=config.cls,
             box=config.box,
+            dfl=config.dfl,
 
             # Augmentation
             mosaic=config.mosaic,
@@ -73,6 +93,12 @@ def train():
             scale=config.scale,
             translate=config.translate,
             copy_paste=config.copy_paste,
+            hsv_h=config.hsv_h,
+            hsv_s=config.hsv_s,
+            hsv_v=config.hsv_v,
+            perspective=config.perspective,
+            flipud=config.flipud,
+            fliplr=config.fliplr,
         )
 
         # Clear memory after training
@@ -87,16 +113,37 @@ def train():
 
 if __name__ == "__main__":
     # Set environment variables for better CUDA debugging and stability
-    os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
-    os.environ['TORCH_USE_CUDA_DSA'] = '1'
-    os.environ['CUDA_DEVICE_MAX_CONNECTIONS'] = '1'
-    os.environ['PYTHONUNBUFFERED'] = '1'
+    set_cuda_env()
 
     # Limit memory fragmentation
     torch.cuda.empty_cache()
 
     # Create sweep
-    sweep_id = wandb.sweep(sweep_config, project="yolo11s-sweep-rtx2080")
+    sweep_id = wandb.sweep(sweep_config, project=project_name)
+
+    # Start timing the sweep
+    start_time = time.time()
 
     # Run sweep
-    wandb.agent(sweep_id, function=train, count=20)  # Run 20 trials
+    wandb.agent(sweep_id, function=train, count=number_of_trials)  # Run 10 trials
+
+    # End timing and calculate total time
+    end_time = time.time()
+    total_time_hours = round((end_time - start_time) / 3600, 2)
+    print(f"Total tuning time: {total_time_hours:.2f} hours")
+
+    # Log total time to WandB
+    with wandb.init(project=project_name, name="tuning-summary") as run:
+        run.log({
+            "total_tuning_time_hours": total_time_hours,
+            "number_of_trials": number_of_trials,
+            "number_of_epochs": number_of_epochs,
+            "patience": patience,
+            "close_mosaic": close_mosaic,
+            "optimization_method": opt_method,
+            "model_variant": yolo_model,
+            # "dataset_path": os.path.join(path, "data/data.yaml"),
+            # "gpu_available": torch.cuda.is_available(),
+            "average_time_per_trial_hours": total_time_hours / number_of_trials,
+            "sweep_id": sweep_id
+        })

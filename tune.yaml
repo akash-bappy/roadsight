@@ -1,6 +1,6 @@
 method: bayes
 metric:
-  name: metrics/mAP50(B)
+  name: metrics/mAP50-95(B)
   goal: maximize
 parameters:
   lr0:
@@ -16,7 +16,7 @@ parameters:
     max: 5e-4
     distribution: log_uniform_values
   batch:
-    values: [2, 4, 8, 16, 24, 32]
+    values: [4, 8, 16]
   dropout:
     min: 0.0
     max: 0.5
@@ -61,6 +61,48 @@ parameters:
     min: 0.0
     max: 0.5
     distribution: uniform
+# Additional hyperparameters from default search space
+  momentum:
+    min: 0.6
+    max: 0.98
+    distribution: uniform
+  warmup_epochs:
+    min: 0.0
+    max: 5.0
+    distribution: uniform
+  warmup_momentum:
+    min: 0.0
+    max: 0.95
+    distribution: uniform
+  hsv_h:
+    min: 0.0
+    max: 0.1
+    distribution: uniform
+  hsv_s:
+    min: 0.0
+    max: 0.9
+    distribution: uniform
+  hsv_v:
+    min: 0.0
+    max: 0.9
+    distribution: uniform
+  perspective:
+    min: 0.0
+    max: 0.001
+    distribution: uniform
+  flipud:
+    min: 0.0
+    max: 1.0
+    distribution: uniform
+  fliplr:
+    min: 0.0
+    max: 1.0
+    distribution: uniform
+  dfl:
+    min: 0.5
+    max: 1.0
+    distribution: uniform
 early_terminate:
   type: hyperband
   min_iter: 5
+
