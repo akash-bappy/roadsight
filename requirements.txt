@@ -1,3 +1,7 @@
 torch
 wandb
 ultralytics
+pandas
+scikit-learn
+tqdm
+PyYAML

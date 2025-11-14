@@ -4,13 +4,16 @@ import gc
 import torch
 import wandb
 from ultralytics import YOLO
+from ultralytics import RTDETR
+
 os.system('clear')
 
 path = '/home/ubuntu/thesis-Intersection/yolo'
 yolo_model = 'yolo11'
+# yolo_model = 'detr'  # Using RT-DETR as in train.py
 # variants = ['n', 's',  'm', 'l'] # , 'x']
-variants = ['s']
-batch_size = 32  # Default batch size
+variants = ['s']  # Focusing on 1 and 2 variants for RT-DETR
+batch_size = 16  # Default batch size
 
 
 
@@ -37,7 +40,11 @@ def train_all_variants(variant):
         run_dir = os.path.join(save_dir, run_name)
 
         # Load model and train with optimized parameters for your dataset
-        model = YOLO(f"{model_name}.pt")
+        model = YOLO(f"{model_name}.pt") # YOLO
+        # model = RTDETR(f"rtdetr-{variant}.pt")
+
+        model.info()
+
         results = model.train(
             data=os.path.join(path, "data/data.yaml"),
             epochs=100,
@@ -51,13 +58,14 @@ def train_all_variants(variant):
             save=True,
             verbose=True,  # Enable verbose logging
             resume=False,
+            deterministic=False,  # Disable deterministic mode to avoid CUDA issues # DETR
 
             # Regularization
             dropout=0.2,
             weight_decay=0.0005,  # L2 regularization
             
-            # Learning rate optimization
-            lr0=0.01,    # Initial learning rate
+            # Learning rate optimization - reduced for stability
+            lr0=0.01,    # Reduced initial learning rate for RT-DETR stability
             lrf=0.01,    # Final learning rate factor
             
             # Class balancing (intersection:roundabout = 770:585 = 1.32:1)
@@ -101,6 +109,7 @@ if __name__ == "__main__":
     os.environ['TORCH_USE_CUDA_DSA'] = '1'
     os.environ['CUDA_DEVICE_MAX_CONNECTIONS'] = '1'  # Limit CUDA connections
     os.environ['PYTHONUNBUFFERED'] = '1'  # Force immediate output
+    os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'  # Reduce memory fragmentation
     
     # Limit memory fragmentation
     torch.cuda.empty_cache()
