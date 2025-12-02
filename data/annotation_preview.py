@@ -1,54 +1,32 @@
 #!/usr/bin/env python3
 """
 Annotation Preview Script
-Creates a 3x4 grid visualization of random images with their bounding box annotations.
+Creates a 2x4 grid visualization of specified images with their bounding box annotations.
 """
 
 import os
-import random
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from PIL import Image
-import numpy as np
 
 # Configuration
 DATA_DIR = "/home/ubuntu/thesis-Intersection/yolo/data"
-TRAIN_IMAGES_DIR = os.path.join(DATA_DIR, "train/images")
-TRAIN_LABELS_DIR = os.path.join(DATA_DIR, "train/labels")
-VAL_IMAGES_DIR = os.path.join(DATA_DIR, "val/images")
-VAL_LABELS_DIR = os.path.join(DATA_DIR, "val/labels")
-TEST_IMAGES_DIR = os.path.join(DATA_DIR, "test/images")
-TEST_LABELS_DIR = os.path.join(DATA_DIR, "test/labels")
 
 # Class names and colors
 CLASS_NAMES = ["roundabout", "intersection"]
 CLASS_COLORS = ['red', 'blue']
 
-def load_image_and_annotations(image_name, dataset_type='train'):
-    """Load an image and its corresponding annotations from specified dataset."""
-    # Select directories based on dataset type
-    if dataset_type == 'train':
-        images_dir = TRAIN_IMAGES_DIR
-        labels_dir = TRAIN_LABELS_DIR
-    elif dataset_type == 'val':
-        images_dir = VAL_IMAGES_DIR
-        labels_dir = VAL_LABELS_DIR
-    elif dataset_type == 'test':
-        images_dir = TEST_IMAGES_DIR
-        labels_dir = TEST_LABELS_DIR
-    else:
-        raise ValueError(f"Invalid dataset_type: {dataset_type}")
-    
-    # Paths
-    image_path = os.path.join(images_dir, image_name)
-    label_path = os.path.join(labels_dir, image_name.replace('.jpg', '.txt'))
-    
+def load_image_and_annotations(image_path):
+    """Load an image and its corresponding annotations from the image path."""
     # Load image
     if not os.path.exists(image_path):
         return None, None
     
     image = Image.open(image_path)
     img_width, img_height = image.size
+    
+    # Determine label path by replacing images with labels and .jpg with .txt
+    label_path = image_path.replace('/images/', '/labels/').replace('.jpg', '.txt')
     
     # Load annotations
     annotations = []
@@ -107,48 +85,24 @@ def plot_image_with_annotations(ax, image, annotations):
             bbox=dict(boxstyle="round,pad=0.2", facecolor='white', alpha=0.8)
         )
 
-def create_annotation_grid(num_rows=3, num_cols=3, save_path=None, jpg_quality=85):
-    """Create a grid visualization with random images from train (row 1), val (row 2), test (row 3)."""
-    # Get all images from each dataset
-    train_images = [f for f in os.listdir(TRAIN_IMAGES_DIR) if f.endswith('.jpg')]
-    val_images = [f for f in os.listdir(VAL_IMAGES_DIR) if f.endswith('.jpg')]
-    test_images = [f for f in os.listdir(TEST_IMAGES_DIR) if f.endswith('.jpg')]
-    
-    print(f"Available images - Train: {len(train_images)}, Val: {len(val_images)}, Test: {len(test_images)}")
-    
-    # Select random images for each row
-    selected_images = []
+def create_annotation_grid(image_paths, num_rows=2, num_cols=4, save_path=None, jpg_quality=85):
+    """Create a grid visualization with specified images."""
+    # Use the provided image paths (up to 8 images)
+    selected_images = image_paths[:num_rows * num_cols]
     dataset_types = []
     
-    # Row 1: Random images from train dataset
-    train_selected = random.sample(train_images, min(num_cols, len(train_images)))
-    for i in range(num_cols):
-        if i < len(train_selected):
-            selected_images.append(train_selected[i])
+    for image_path in selected_images:
+        image_name = os.path.basename(image_path)
+        if 'train' in image_path:
             dataset_types.append('train')
-        else:
-            selected_images.append(None)
-            dataset_types.append('train')
-    
-    # Row 2: Random images from val dataset  
-    val_selected = random.sample(val_images, min(num_cols, len(val_images)))
-    for i in range(num_cols):
-        if i < len(val_selected):
-            selected_images.append(val_selected[i])
+        elif 'val' in image_path:
             dataset_types.append('val')
-        else:
-            selected_images.append(None)
-            dataset_types.append('val')
-    
-    # Row 3: Random images from test dataset
-    test_selected = random.sample(test_images, min(num_cols, len(test_images)))
-    for i in range(num_cols):
-        if i < len(test_selected):
-            selected_images.append(test_selected[i])
+        elif 'test' in image_path:
             dataset_types.append('test')
         else:
-            selected_images.append(None)
-            dataset_types.append('test')
+            dataset_types.append('train')  # default
+    
+    print(f"Selected {len(selected_images)} images for visualization")
     
     # Create the plot with proper aspect ratio for 960x640 images
     # Calculate figure size to maintain image proportions without stretching
@@ -156,8 +110,8 @@ def create_annotation_grid(num_rows=3, num_cols=3, save_path=None, jpg_quality=8
     cell_width = 3  # inches per cell
     cell_height = cell_width / img_aspect  # 2 inches per cell
     
-    fig_width = num_cols * cell_width  # 6 * 3 = 18
-    fig_height = num_rows * cell_height  # 3 * 2 = 6
+    fig_width = num_cols * cell_width  # 12 inches for 4 cols
+    fig_height = num_rows * cell_height  # 4 inches for 2 rows
     
     fig, axes = plt.subplots(num_rows, num_cols, figsize=(fig_width, fig_height))
     
@@ -169,10 +123,9 @@ def create_annotation_grid(num_rows=3, num_cols=3, save_path=None, jpg_quality=8
         col = idx % num_cols
         ax = axes[row, col] if num_rows > 1 else axes[col]
         
-        if idx < len(selected_images) and selected_images[idx] is not None:
-            image_name = selected_images[idx]
-            dataset_type = dataset_types[idx]
-            image, annotations = load_image_and_annotations(image_name, dataset_type)
+        if idx < len(selected_images):
+            image_path = selected_images[idx]
+            image, annotations = load_image_and_annotations(image_path)
             
             if image is not None:
                 plot_image_with_annotations(ax, image, annotations)
@@ -219,22 +172,24 @@ def create_annotation_grid(num_rows=3, num_cols=3, save_path=None, jpg_quality=8
     
     # Print statistics
     print(f"\nGrid Statistics:")
-    print(f"- Row 1 (Train): {sum(1 for i in range(num_cols) if i < len(selected_images) and selected_images[i] is not None and dataset_types[i] == 'train')} images")
-    print(f"- Row 2 (Val): {sum(1 for i in range(num_cols, 2*num_cols) if i < len(selected_images) and selected_images[i] is not None and dataset_types[i] == 'val')} images")
-    print(f"- Row 3 (Test): {sum(1 for i in range(2*num_cols, 3*num_cols) if i < len(selected_images) and selected_images[i] is not None and dataset_types[i] == 'test')} images")
+    train_count = sum(1 for dt in dataset_types if dt == 'train')
+    val_count = sum(1 for dt in dataset_types if dt == 'val')
+    test_count = sum(1 for dt in dataset_types if dt == 'test')
+    print(f"- Train: {train_count} images")
+    print(f"- Val: {val_count} images")
+    print(f"- Test: {test_count} images")
     
     # Count annotations by class for each dataset
     dataset_annotations = {'train': {name: 0 for name in CLASS_NAMES},
                           'val': {name: 0 for name in CLASS_NAMES},
                           'test': {name: 0 for name in CLASS_NAMES}}
     
-    for idx, image_name in enumerate(selected_images):
-        if image_name is not None:
-            dataset_type = dataset_types[idx]
-            _, annotations = load_image_and_annotations(image_name, dataset_type)
-            if annotations:
-                for ann in annotations:
-                    dataset_annotations[dataset_type][ann['class_name']] += 1
+    for idx, image_path in enumerate(selected_images):
+        dataset_type = dataset_types[idx]
+        _, annotations = load_image_and_annotations(image_path)
+        if annotations:
+            for ann in annotations:
+                dataset_annotations[dataset_type][ann['class_name']] += 1
     
     print(f"- Annotations by dataset and class:")
     for dataset_type in ['train', 'val', 'test']:
@@ -244,17 +199,31 @@ def create_annotation_grid(num_rows=3, num_cols=3, save_path=None, jpg_quality=8
 
 def main():
     """Main function to create the annotation preview grid."""
-    print("Creating 3x4 grid with random images from train (row 1), val (row 2), test (row 3)...")
+    print("Creating 2x4 grid with specified images...")
     
-    # Set random seed for reproducibility
-    random.seed(random.randint(0, 100))
+    # List of 8 custom image paths (replace with your actual paths)
+    image_paths = [
+        # Add your 8 image paths here, e.g.:
+        # "/home/ubuntu/thesis-Intersection/yolo/data/train/images/image1.jpg",
+        # "/home/ubuntu/thesis-Intersection/yolo/data/val/images/image2.jpg",
+        # etc.
+        "/home/ubuntu/thesis-Intersection/yolo/data/train/images/0008.jpg",
+        "/home/ubuntu/thesis-Intersection/yolo/data/train/images/0643.jpg",
+        "/home/ubuntu/thesis-Intersection/yolo/data/train/images/0085.jpg",
+        
+        "/home/ubuntu/thesis-Intersection/yolo/data/train/images/0247.jpg",
+        "/home/ubuntu/thesis-Intersection/yolo/data/train/images/0276.jpg",
+        "/home/ubuntu/thesis-Intersection/yolo/data/train/images/0128.jpg",
+        "/home/ubuntu/thesis-Intersection/yolo/data/train/images/0336.jpg",
+        "/home/ubuntu/thesis-Intersection/yolo/data/train/images/0147.jpg",
+            ]
     
     # Create the grid with adjustable JPG quality (lower = smaller file)
     # Try different quality levels to find one under 200KB
     save_path = os.path.join(DATA_DIR, "annotation_preview.png")  # Will be saved as .jpg
     
     # Try progressively lower quality until we get under 200KB
-    create_annotation_grid(num_rows=3, num_cols=4, save_path=save_path, jpg_quality=20)
+    create_annotation_grid(image_paths, num_rows=2, num_cols=4, save_path=save_path, jpg_quality=20)
     
     # Check if file size is acceptable
     jpg_path = save_path.replace('.png', '.jpg')
