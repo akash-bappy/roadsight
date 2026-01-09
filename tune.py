@@ -11,14 +11,14 @@ import time
 with open('tune.yaml', 'r') as f:
     sweep_config = yaml.safe_load(f)
 
-path = '/home/ubuntu/thesis-Intersection/yolo'
+path = '/home/ubuntu/thesis-Intersection/roadsight'
 yolo_model = 'yolo11s'  # Using s variant as in train.py
 opt_method = sweep_config['method']
 project_name = 'yolo11s-sweep-rtx2080-' + opt_method
-number_of_trials = 10  # Number of trials for the sweep
-number_of_epochs = 5  # Number of epochs for tuning
-patience = 2
-close_mosaic = 1
+number_of_trials = 500  # Number of trials for the sweep
+number_of_epochs = 100  # Number of epochs for tuning
+patience = 15
+close_mosaic = 10
 
 
 # Add CUDA error checking and memory management
@@ -129,13 +129,13 @@ if __name__ == "__main__":
 
     # End timing and calculate total time
     end_time = time.time()
-    total_time_hours = round((end_time - start_time) / 3600, 2)
-    print(f"Total tuning time: {total_time_hours:.2f} hours")
+    trial_duration = round((end_time - start_time) / 60, 2)
+    print(f"Trial Duration: {trial_duration:.2f} minutes")
 
     # Log total time to WandB
     with wandb.init(project=project_name, name="tuning-summary") as run:
         run.log({
-            "total_tuning_time_hours": total_time_hours,
+            "tuning_duration_minutes": trial_duration,
             "number_of_trials": number_of_trials,
             "number_of_epochs": number_of_epochs,
             "patience": patience,
@@ -144,6 +144,6 @@ if __name__ == "__main__":
             "model_variant": yolo_model,
             # "dataset_path": os.path.join(path, "data/data.yaml"),
             # "gpu_available": torch.cuda.is_available(),
-            "average_time_per_trial_hours": total_time_hours / number_of_trials,
+            "average_time_per_trial_minutes": trial_duration / number_of_trials,
             "sweep_id": sweep_id
         })
