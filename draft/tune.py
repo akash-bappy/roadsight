@@ -1,77 +1,149 @@
-#   https://dagshub.com/Ultralytics/ultralytics/src/7fadb46445dec1a4dc9f1905b105095d179293f4/docs/usage/hyperparameter_tuning.md
-#   https://docs.ultralytics.com/integrations/ray-tune/#usage
-
 import os
 import sys
-from ultralytics import YOLO
+import gc
+import torch
 import wandb
-from ray import tune
+from ultralytics import YOLO
+import yaml
+import time
+
+# Load sweep configuration
+with open('tune.yaml', 'r') as f:
+    sweep_config = yaml.safe_load(f)
+
+path = '/home/ubuntu/thesis-Intersection/roadsight'
+yolo_model = 'yolo11s'  # Using s variant as in train.py
+opt_method = sweep_config['method']
+project_name = 'yolo11s-sweep-rtx2080-' + opt_method
+number_of_trials = 500  # Number of trials for the sweep
+number_of_epochs = 100  # Number of epochs for tuning
+patience = 15
+close_mosaic = 10
 
 
+# Add CUDA error checking and memory management
+def clear_gpu_memory():
+    """Clear GPU memory and cache"""
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        gc.collect()
 
+def set_cuda_env():
+    """Set CUDA environment variables for better debugging and stability"""
+    os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
+    os.environ['TORCH_USE_CUDA_DSA'] = '1'
+    os.environ['CUDA_DEVICE_MAX_CONNECTIONS'] = '1'
+    os.environ['PYTHONUNBUFFERED'] = '1'
+    os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
 
-# Load the COCO-pretrained YOLOv8 model
-model = YOLO('yolo11m.pt')  ### CHANGE THIS if needed
+def train():
+    # Initialize WandB run
+    wandb.init()
 
-# Batch size for training
-batch_size = 8 ### CHANGE THIS if needed
+    # Get hyperparameters from WandB
+    config = wandb.config
 
-# Set WANDB_DIR to save the logs in the 'results' folder
-# os.environ['WANDB_DIR'] = './results'
+    try:
+        # Clear GPU memory before starting
+        clear_gpu_memory()
 
-# Set the directory where you want to save logs and results
-# save_dir = './results'
+        # Set save directory
+        save_dir = os.path.join(path, 'run/tune')
+        run_name = f"{yolo_model}-tune-{wandb.run.name}"
+        run_dir = os.path.join(save_dir, run_name)
 
-# Create a subdirectory with a name based on the model and batch size
-# run_name = f"{model.model_name}-aug-{batch_size}"
-# run_dir = os.path.join(save_dir, run_name)
+        # Load model and train with swept parameters
+        model = YOLO(f"{yolo_model}.pt")
+        results = model.train(
+            data=os.path.join(path, "data/data.yaml"),
+            epochs=number_of_epochs,  # Reduced for tuning
+            patience=patience,
+            close_mosaic=close_mosaic,
 
-result_grid = model.tune(
-    data=r"/home/ubuntu/thesis-Intersection/yolo/data/data.yaml", 
-    use_ray=True,
-    iterations=20,
-    epochs=100,  # Number of epochs to train for
-    patience=20,  # Number of epochs with no improvement before stopping early
-    device='cuda',  # Use CUDA if available
-    batch=batch_size,  # Batch size for training
-    # project="results",  # Weights and Biases project name
-    # name=f"{model.model_name}-tune-{batch_size}",  # Run name for Weights and Biases
-    # save_dir=run_dir,  # Save to the `run_name` folder
-    augment=True,  #   data augmentation (set to True if you want to enable augmentation)
+            batch=config.batch,
+            imgsz=640,
+            project=run_dir,
+            name=run_name,
+            save=True,
+            verbose=True,
+            resume=False,
 
-)
+            # Regularization
+            dropout=config.dropout,
+            weight_decay=config.weight_decay,
+            momentum=config.momentum,
 
+            # Learning rate optimization
+            lr0=config.lr0,
+            lrf=config.lrf,
+            warmup_epochs=config.warmup_epochs,
+            warmup_momentum=config.warmup_momentum,
 
+            # Class balancing
+            cls=config.cls,
+            box=config.box,
+            dfl=config.dfl,
 
-# results = model.train(
-#     data=r"/home/akash/thesis-Intersection/yolo/data/data.yaml",  # Path to your dataset YAML file
-#     epochs=200,  # Number of epochs to train for
-#     patience=50,  # Number of epochs with no improvement before stopping early
-#     device='cuda',  # Use CUDA if available
-#     batch=batch_size,  # Batch size for training
-#     project="results",  # Weights and Biases project name
-#     name=f"{model.model_name}-aug-{batch_size}",  # Run name for Weights and Biases
-#     save_dir=run_dir,  # Save to the `run_name` folder
+            # Augmentation
+            mosaic=config.mosaic,
+            mixup=config.mixup,
+            erasing=config.erasing,
+            degrees=config.degrees,
+            shear=config.shear,
+            scale=config.scale,
+            translate=config.translate,
+            copy_paste=config.copy_paste,
+            hsv_h=config.hsv_h,
+            hsv_s=config.hsv_s,
+            hsv_v=config.hsv_v,
+            perspective=config.perspective,
+            flipud=config.flipud,
+            fliplr=config.fliplr,
+        )
 
-#     ### Data Augmentation ###
-#     augment=True,  #   data augmentation (set to True if you want to enable augmentation)
-#     # # # close_mosaic=0,  #   mosaic augmentation
-#     # hsv_h=0.1,  #   HSV augmentation
-#     # hsv_s=0.7,
-#     # hsv_v=0.5,
-#     # degrees=30,  #   random rotation
-#     # translate=0.5,  #   translation augmentation
-#     # scale=0.5,  #   scaling augmentation
-#     # shear=-15,  #   shearing augmentation
-#     # perspective=0.01,  #   perspective distortion
-#     # flipud=0.5,  #   vertical flip
-#     # fliplr=0.5,  #   horizontal flip
-#     # bgr=0.5,  #   BGR shift
-#     # mosaic=0.5,  #   mosaic augmentation
-#     # mixup=0.5,  #   mixup
-#     # copy_paste=0.5,  #   copy-paste augmentation
-#     # auto_augment='randaugment',  #   auto augmentation
-#     # erasing=0.5,  #   random erasing
-#     # crop_fraction=0.5,  #   random cropping
-# )
+        # Clear memory after training
+        del model
+        del results
+        clear_gpu_memory()
 
+    except Exception as e:
+        print(f"Error during training: {e}")
+        clear_gpu_memory()
+        raise
+
+if __name__ == "__main__":
+    # Set environment variables for better CUDA debugging and stability
+    set_cuda_env()
+
+    # Limit memory fragmentation
+    torch.cuda.empty_cache()
+
+    # Create sweep
+    sweep_id = wandb.sweep(sweep_config, project=project_name)
+
+    # Start timing the sweep
+    start_time = time.time()
+
+    # Run sweep
+    wandb.agent(sweep_id, function=train, count=number_of_trials)  # Run 10 trials
+
+    # End timing and calculate total time
+    end_time = time.time()
+    trial_duration = round((end_time - start_time) / 60, 2)
+    print(f"Trial Duration: {trial_duration:.2f} minutes")
+
+    # Log total time to WandB
+    with wandb.init(project=project_name, name="tuning-summary") as run:
+        run.log({
+            "tuning_duration_minutes": trial_duration,
+            "number_of_trials": number_of_trials,
+            "number_of_epochs": number_of_epochs,
+            "patience": patience,
+            "close_mosaic": close_mosaic,
+            "optimization_method": opt_method,
+            "model_variant": yolo_model,
+            # "dataset_path": os.path.join(path, "data/data.yaml"),
+            # "gpu_available": torch.cuda.is_available(),
+            "average_time_per_trial_minutes": trial_duration / number_of_trials,
+            "sweep_id": sweep_id
+        })

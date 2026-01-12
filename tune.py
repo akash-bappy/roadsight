@@ -7,18 +7,19 @@ from ultralytics import YOLO
 import yaml
 import time
 
+path = os.path.dirname(os.path.abspath(__file__))
+
 # Load sweep configuration
-with open('tune.yaml', 'r') as f:
+with open(os.path.join(path, 'tune.yaml'), 'r') as f:
     sweep_config = yaml.safe_load(f)
 
-path = '/home/ubuntu/thesis-Intersection/roadsight'
 yolo_model = 'yolo11s'  # Using s variant as in train.py
 opt_method = sweep_config['method']
 project_name = 'yolo11s-sweep-rtx2080-' + opt_method
-number_of_trials = 500  # Number of trials for the sweep
-number_of_epochs = 100  # Number of epochs for tuning
-patience = 15
-close_mosaic = 10
+number_of_trials = 3  # Number of trials for the sweep
+number_of_epochs = 2  # Number of epochs for tuning
+patience = 1
+close_mosaic = 1
 
 
 # Add CUDA error checking and memory management
@@ -53,7 +54,7 @@ def train():
         run_dir = os.path.join(save_dir, run_name)
 
         # Load model and train with swept parameters
-        model = YOLO(f"{yolo_model}.pt")
+        model = YOLO(os.path.join(path, f"{yolo_model}.pt"))
         results = model.train(
             data=os.path.join(path, "data/data.yaml"),
             epochs=number_of_epochs,  # Reduced for tuning
@@ -132,18 +133,37 @@ if __name__ == "__main__":
     trial_duration = round((end_time - start_time) / 60, 2)
     print(f"Trial Duration: {trial_duration:.2f} minutes")
 
+    # Fetch best run from sweep
+    try:
+        api = wandb.Api()
+        entity = api.default_entity
+        sweep = api.sweep(f"{entity}/{project_name}/{sweep_id}")
+        best_run = sweep.best_run()
+        print(f"Best run found: {best_run.name}")
+    except Exception as e:
+        print(f"Could not fetch best run: {e}")
+        best_run = None
+
     # Log total time to WandB
     with wandb.init(project=project_name, name="tuning-summary") as run:
-        run.log({
-            "tuning_duration_minutes": trial_duration,
+        summary_data = {
+            "tuning_duration_hr": trial_duration / 60,  
             "number_of_trials": number_of_trials,
             "number_of_epochs": number_of_epochs,
             "patience": patience,
             "close_mosaic": close_mosaic,
             "optimization_method": opt_method,
             "model_variant": yolo_model,
-            # "dataset_path": os.path.join(path, "data/data.yaml"),
-            # "gpu_available": torch.cuda.is_available(),
-            "average_time_per_trial_minutes": trial_duration / number_of_trials,
+            "average_trial_duration_min": trial_duration / number_of_trials,
             "sweep_id": sweep_id
-        })
+        }
+        
+        if best_run:
+            summary_data.update({
+                "best_run_id": best_run.id,
+                "best_run_name": best_run.name,
+                "best_metric_score": best_run.summary.get(sweep_config['metric']['name']),
+                "best_config": best_run.config
+            })
+
+        run.log(summary_data)
