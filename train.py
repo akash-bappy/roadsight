@@ -7,8 +7,11 @@ from ultralytics import YOLO
 from ultralytics import RTDETR
 
 os.system('clear')
+os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments=True'
+os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
+os.environ['TORCH_USE_CUDA_DSA'] = '1'
 
-path = '/home/ubuntu/thesis-Intersection/yolo'
+path = '/home/ubuntu/thesis-Intersection/roadsight'
 yolo_model = 'yolo11'
 # yolo_model = 'detr'  # Using RT-DETR as in train.py
 # variants = ['n', 's',  'm', 'l'] # , 'x']
@@ -81,7 +84,7 @@ def train_all_variants(variant):
             scale=0.2,         # Reduced scale variation
             translate=0.1,     # Reduced translation
             copy_paste=0.3,    # Reduced copy-paste
-
+            # amp =False          # Automatic Mixed Precision for faster training
 
         )
         

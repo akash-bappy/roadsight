@@ -1,5 +1,13 @@
 import os
 import sys
+
+# Set environment variables BEFORE importing torch
+os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
+os.environ['TORCH_USE_CUDA_DSA'] = '0' # Disabled to prevent opaque "Exception" errors
+os.environ['CUDA_DEVICE_MAX_CONNECTIONS'] = '1'
+os.environ['PYTHONUNBUFFERED'] = '1'
+os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
+
 import gc
 import torch
 import wandb
@@ -30,14 +38,6 @@ def clear_gpu_memory():
         torch.cuda.empty_cache()
         gc.collect()
 
-def set_cuda_env():
-    """Set CUDA environment variables for better debugging and stability"""
-    os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
-    os.environ['TORCH_USE_CUDA_DSA'] = '1'
-    os.environ['CUDA_DEVICE_MAX_CONNECTIONS'] = '1'
-    os.environ['PYTHONUNBUFFERED'] = '1'
-    os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
-
 def train():
     # Initialize WandB run
     wandb.init()
@@ -62,6 +62,7 @@ def train():
             patience=patience,
             close_mosaic=close_mosaic,
 
+            optimizer=config.optimizer,
             batch=config.batch,
             imgsz=640,
             project=save_dir,
@@ -157,7 +158,6 @@ def create_summary_run(project_name, sweep_id, entity, trial_duration, number_of
 
 if __name__ == "__main__":
     #  Set CUDA environment for stability
-    set_cuda_env()
     torch.cuda.empty_cache()
 
     # Create sweep
