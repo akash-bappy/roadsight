@@ -8,3 +8,4 @@
 # --- IGNORE ---
 *.pt
 *.cache 
+__pycache__/

@@ -142,7 +142,7 @@ def create_summary_run(project_name, sweep_id, entity, trial_duration, number_of
     run.summary["average_trial_duration_min"] = trial_duration / number_of_trials
     run.summary["sweep_id"] = sweep_id
     run.summary["sweep_url"] = f"https://wandb.ai/{entity}/{project_name}/sweeps/{sweep_id}"
-    run.summary["runs_url"] = f"https://wandb.ai/{entity}/{project_name}/runs/{best_run_id}" if best_run_id else None
+    run.summary["runs_url"] = f"https://wandb.ai/{entity}/{project_name}/runs/{best_run_id}"
     
     if best_run_id:
         run.summary["best_run_id"] = best_run_id
@@ -217,7 +217,7 @@ if __name__ == "__main__":
     # Build command to call the create_summary_run function
     cmd = [
         sys.executable, "-c",
-        f"import json; from tune import create_summary_run; "
+        f"import json; from tune_wandb import create_summary_run; "
         f"create_summary_run("
         f"'{project_name}', '{sweep_id}', '{entity}', "
         f"{trial_duration}, {number_of_trials}, {number_of_epochs}, "
