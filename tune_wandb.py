@@ -3,7 +3,7 @@ import sys
 
 # Set environment variables BEFORE importing torch
 os.environ['CUDA_LAUNCH_BLOCKING'] = '1'
-os.environ['TORCH_USE_CUDA_DSA'] = '0' # Disabled to prevent opaque "Exception" errors
+os.environ['TORCH_USE_CUDA_DSA'] = '1' 
 os.environ['CUDA_DEVICE_MAX_CONNECTIONS'] = '1'
 os.environ['PYTHONUNBUFFERED'] = '1'
 os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
@@ -61,6 +61,8 @@ def train():
             epochs=number_of_epochs,  # Reduced for tuning
             patience=patience,
             close_mosaic=close_mosaic,
+            workers=1,  # Set workers to 1 for stability
+            amp=False,  # Disable mixed precision for stability
 
             optimizer=config.optimizer,
             batch=config.batch,

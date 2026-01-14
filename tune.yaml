@@ -1,73 +1,37 @@
+# Hyperparameter tuning configuration for Roadsight project
+
+# Optimization method and metric
 method: bayes
 metric:
   name: metrics/mAP50-95(B)
   goal: maximize
+
+# Early stopping configuration
+early_terminate:
+  type: hyperband
+  min_iter: 5
+
+# Hyperparameter search space
 parameters:
-  lr0: # Default 0.01 (SGD)
-    min: 0.0001
-    max: 0.1
-    distribution: log_uniform_values
+  # 1. Optimizer and Learning Rate
   optimizer:
-    values: ['SGD', 'AdamW']
+    values: ['AdamW']
+  lr0:
+    min: 0.00001
+    max: 0.01
+    distribution: log_uniform_values
   lrf:
     min: 0.01
     max: 0.5
     distribution: log_uniform_values
+  momentum:
+    min: 0.9
+    max: 0.99  # Tighter range better suited for AdamW
+    distribution: uniform
   weight_decay:
     min: 1e-6
     max: 5e-4
     distribution: log_uniform_values
-  batch:
-    values: [4, 8, 12, 16, 24, 32]
-  dropout:
-    min: 0.0
-    max: 0.5
-    distribution: uniform
-  cls:
-    min: 0.5
-    max: 2.0
-    distribution: uniform
-  box: # Default 7.5
-    min: 4.0
-    max: 10.0
-    distribution: uniform
-  mosaic:
-    min: 0.5
-    max: 1.0
-    distribution: uniform
-  mixup:
-    min: 0.0
-    max: 0.5
-    distribution: uniform
-  erasing:
-    min: 0.0
-    max: 0.5
-    distribution: uniform
-  degrees:
-    min: 0.0
-    max: 15.0
-    distribution: uniform
-  shear:
-    min: 0.0
-    max: 5.0
-    distribution: uniform
-  scale:
-    min: 0.2
-    max: 0.5
-    distribution: uniform
-  translate:
-    min: 0.0
-    max: 0.3
-    distribution: uniform
-  copy_paste:
-    min: 0.0
-    max: 0.5
-    distribution: uniform
-# Additional hyperparameters from default search space
-  momentum:
-    min: 0.6
-    max: 0.98
-    distribution: uniform
   warmup_epochs:
     min: 0.0
     max: 5.0
@@ -76,9 +40,31 @@ parameters:
     min: 0.0
     max: 0.95
     distribution: uniform
+  batch:
+    values: [4, 8, 12, 16]
+
+  # 2. Loss and Regularization
+  box: # Default 7.5
+    min: 4.0
+    max: 10.0
+    distribution: uniform
+  cls:
+    min: 0.5
+    max: 2.0
+    distribution: uniform
+  dfl:
+    min: 1.0
+    max: 2.5
+    distribution: uniform
+  dropout:
+    min: 0.0
+    max: 0.5
+    distribution: uniform
+
+  # 3. Augmentations (Color & Photometric)
   hsv_h:
     min: 0.0
-    max: 0.1
+    max: 0.05
     distribution: uniform
   hsv_s:
     min: 0.0
@@ -86,7 +72,25 @@ parameters:
     distribution: uniform
   hsv_v:
     min: 0.0
-    max: 0.9
+    max: 0.4
+    distribution: uniform
+
+  # 4. Augmentations (Geometric)
+  degrees:
+    min: 0.0
+    max: 30.0
+    distribution: uniform
+  translate:
+    min: 0.0
+    max: 0.3
+    distribution: uniform
+  scale:
+    min: 0.2
+    max: 0.5
+    distribution: uniform
+  shear:
+    min: 0.0
+    max: 2.0
     distribution: uniform
   perspective:
     min: 0.0
@@ -100,11 +104,23 @@ parameters:
     min: 0.0
     max: 1.0
     distribution: uniform
-  dfl:
-    min: 1.0
-    max: 2.5
+
+  # 5. Augmentations (composition)
+  mosaic:
+    min: 0.5
+    max: 1.0
     distribution: uniform
-early_terminate:
-  type: hyperband
-  min_iter: 5
+  mixup:
+    min: 0.0
+    max: 0.5
+    distribution: uniform
+  copy_paste:
+    min: 0.0
+    max: 0.5
+    distribution: uniform
+  erasing:
+    min: 0.0
+    max: 0.5
+    distribution: uniform
+
 
