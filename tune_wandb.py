@@ -25,10 +25,10 @@ with open(os.path.join(path, 'tune.yaml'), 'r') as f:
 yolo_model = 'yolo11s'  # Using s variant as in train.py
 opt_method = sweep_config['method']
 project_name = 'yolo11s-sweep-rtx2080-' + opt_method
-number_of_trials = 100  # Number of trials for the sweep
-number_of_epochs = 100  # Number of epochs for tuning
-patience = 12
-close_mosaic = 10
+number_of_trials = 50  # Number of trials for the sweep
+number_of_epochs = 20  # Number of epochs for tuning
+patience = 3
+close_mosaic = 2
 
 
 # Add CUDA error checking and memory management
@@ -61,8 +61,8 @@ def train():
             epochs=number_of_epochs,  # Reduced for tuning
             patience=patience,
             close_mosaic=close_mosaic,
-            workers=1,  # Set workers to 1 for stability
             amp=False,  # Disable mixed precision for stability
+            workers=1,  # Single worker to avoid race conditions
 
             optimizer=config.optimizer,
             batch=config.batch,
