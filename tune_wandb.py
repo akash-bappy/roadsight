@@ -27,8 +27,8 @@ opt_method = sweep_config['method']
 project_name = 'yolo11s-sweep-rtx2080-' + opt_method
 number_of_trials = 50  # Number of trials for the sweep
 number_of_epochs = 20  # Number of epochs for tuning
-patience = 3
-close_mosaic = 2
+patience = 0
+close_mosaic = 3
 
 
 # Add CUDA error checking and memory management
