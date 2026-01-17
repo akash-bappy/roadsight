@@ -26,9 +26,8 @@ yolo_model = 'yolo11s'  # Using s variant as in train.py
 opt_method = sweep_config['method']
 project_name = 'yolo11s-sweep-rtx2080-' + opt_method
 number_of_trials = 50  # Number of trials for the sweep
-number_of_epochs = 20  # Number of epochs for tuning
-patience = 0
-close_mosaic = 3
+number_of_epochs = 30  # Number of epochs for tuning
+patience = 10
 
 
 # Add CUDA error checking and memory management
@@ -60,7 +59,7 @@ def train():
             data=os.path.join(path, "data/data.yaml"),
             epochs=number_of_epochs,  # Reduced for tuning
             patience=patience,
-            close_mosaic=close_mosaic,
+            close_mosaic=config.close_mosaic,
             amp=False,  # Disable mixed precision for stability
             workers=1,  # Single worker to avoid race conditions
 
@@ -76,34 +75,36 @@ def train():
             # Regularization
             dropout=config.dropout,
             weight_decay=config.weight_decay,
-            momentum=config.momentum,
 
             # Learning rate optimization
-            lr0=config.lr0,
             lrf=config.lrf,
             warmup_epochs=config.warmup_epochs,
             warmup_momentum=config.warmup_momentum,
 
-            # Class balancing
-            cls=config.cls,
-            box=config.box,
-            dfl=config.dfl,
+            # # Class balancing
+            # cls=config.cls,
+            # box=config.box,
+            # dfl=config.dfl,
 
-            # Augmentation
-            mosaic=config.mosaic,
-            mixup=config.mixup,
-            erasing=config.erasing,
-            degrees=config.degrees,
-            shear=config.shear,
-            scale=config.scale,
-            translate=config.translate,
-            copy_paste=config.copy_paste,
-            hsv_h=config.hsv_h,
-            hsv_s=config.hsv_s,
-            hsv_v=config.hsv_v,
-            perspective=config.perspective,
-            flipud=config.flipud,
-            fliplr=config.fliplr,
+            # Augmentation (disabled) - Color & Photometric
+            # hsv_h=config.hsv_h,
+            # hsv_s=config.hsv_s,
+            # hsv_v=config.hsv_v,
+
+            # Augmentation (disabled) - Geometric
+            # degrees=config.degrees,
+            # translate=config.translate,
+            # scale=config.scale,
+            # shear=config.shear,
+            # perspective=config.perspective,
+            # flipud=config.flipud,
+            # fliplr=config.fliplr,
+
+            # Augmentation (disabled) - Composition
+            # mosaic=config.mosaic,
+            # mixup=config.mixup,
+            # copy_paste=config.copy_paste,
+            # erasing=config.erasing,
         )
 
         # Clear memory after training
@@ -121,7 +122,7 @@ def train():
         raise
 
 def create_summary_run(project_name, sweep_id, entity, trial_duration, number_of_trials, 
-                       number_of_epochs, patience, close_mosaic, opt_method, yolo_model,
+                       number_of_epochs, patience, opt_method, yolo_model,
                        best_run_id=None, best_run_name=None, best_metric_score=None, best_config=None):
     """Create a standalone summary run for the sweep results"""
     import wandb
@@ -139,7 +140,6 @@ def create_summary_run(project_name, sweep_id, entity, trial_duration, number_of
     run.summary["number_of_trials"] = number_of_trials
     run.summary["number_of_epochs"] = number_of_epochs
     run.summary["patience"] = patience
-    run.summary["close_mosaic"] = close_mosaic
     run.summary["optimization_method"] = opt_method
     run.summary["model_variant"] = yolo_model
     run.summary["average_trial_duration_min"] = trial_duration / number_of_trials
@@ -223,7 +223,7 @@ if __name__ == "__main__":
         f"create_summary_run("
         f"'{project_name}', '{sweep_id}', '{entity}', "
         f"{trial_duration}, {number_of_trials}, {number_of_epochs}, "
-        f"{patience}, {close_mosaic}, '{opt_method}', '{yolo_model}', "
+        f"{patience}, '{opt_method}', '{yolo_model}', "
         f"'{best_run_data.get('id', '')}', '{best_run_data.get('name', '')}', "
         f"{best_run_data.get('metric_score', 'None')}, "
         f"json.loads('{best_config_json}'))"

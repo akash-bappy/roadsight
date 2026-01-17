@@ -10,117 +10,112 @@ metric:
 early_terminate:
   type: hyperband
   min_iter: 5
+  # max_iter: 20
+  # eta: 3
 
 # Hyperparameter search space
 parameters:
   # 1. Optimizer and Learning Rate
-  optimizer:
+  optimizer:  # default: 'auto'
     values: ['AdamW']
-  lr0:
-    min: 0.0001
-    max: 0.002
-    distribution: log_uniform_values
-  lrf:
+  lrf:  # default: 0.01
     min: 0.01
-    max: 0.05
-    distribution: log_uniform_values
-  momentum:
-    min: 0.92
-    max: 0.97  # Tighter range better suited for AdamW
+    max: 0.1
     distribution: uniform
-  weight_decay:
-    min: 1e-5
-    max: 2e-4
-    distribution: log_uniform_values
-  warmup_epochs:
-    min: 0.0
-    max: 3.0
+  weight_decay:  # default: 0.0005
+    min: 0.0001
+    max: 0.001
     distribution: uniform
-  warmup_momentum:
-    min: 0.88
-    max: 0.94
+  warmup_epochs:  # default: 3.0
+    min: 1.0
+    max: 5.0
     distribution: uniform
-  batch:
+  warmup_momentum:  # default: 0.8
+    min: 0.7
+    max: 0.9
+    distribution: uniform
+  batch:  # default: 16
     values: [8, 16]
 
-  # 2. Loss and Regularization
-  box: # Default 7.5
-    min: 4.0
-    max: 8.0
-    distribution: uniform
-  cls:
-    min: 0.6
-    max: 1.5
-    distribution: uniform
-  dfl:
-    min: 1.0
-    max: 1.8
-    distribution: uniform
-  dropout:
-    min: 0.0
-    max: 0.2
-    distribution: uniform
-
-  # 3. Augmentations (Color & Photometric)
-  hsv_h:
-    min: 0.0
-    max: 0.03
-    distribution: uniform
-  hsv_s:
-    min: 0.0
-    max: 0.5
-    distribution: uniform
-  hsv_v:
-    min: 0.0
-    max: 0.5
-    distribution: uniform
-
-  # 4. Augmentations (Geometric)
-  degrees:
-    min: 0.0
-    max: 15.0
-    distribution: uniform
-  translate:
+  dropout:  # default: 0.0
     min: 0.0
     max: 0.1
     distribution: uniform
-  scale:
+
+  # 2. Loss balancing
+  box:  # default: 7.5
+    min: 5.0
+    max: 10.0
+    distribution: uniform
+  cls:  # default: 0.5
     min: 0.3
-    max: 0.6
+    max: 1.0
     distribution: uniform
-  shear:
-    min: 0.0
-    max: 2.0
-    distribution: uniform
-  perspective:
-    min: 0.0
-    max: 0.0005
-    distribution: uniform
-  flipud:
-    min: 0.0
-    max: 0.2
-    distribution: uniform
-  fliplr:
-    min: 0.0
-    max: 0.5
+  dfl:  # default: 1.5
+    min: 1.0
+    max: 2.5
     distribution: uniform
 
-  # 5. Augmentations (composition)
-  mosaic:
-    min: 0.2
-    max: 0.7
-    distribution: uniform
-  mixup:
-    min: 0.0
-    max: 0.1
-    distribution: uniform
-  copy_paste:
-    min: 0.0
-    max: 0.1
-    distribution: uniform
-  erasing:
-    min: 0.0
-    max: 0.1
+  # # 3. Augmentations (Color & Photometric)
+  # hsv_h:  # default: 0.015
+  #   min: 0.0
+  #   max: 0.05
+  #   distribution: uniform
+  # hsv_s:  # default: 0.7
+  #   min: 0.3
+  #   max: 0.9
+  #   distribution: uniform
+  # hsv_v:  # default: 0.4
+  #   min: 0.2
+  #   max: 0.6
+  #   distribution: uniform
+
+  # # 4. Augmentations (Geometric)
+  # degrees:  # default: 0.0
+  #   min: 0.0
+  #   max: 15.0
+  #   distribution: uniform
+  # translate:  # default: 0.1
+  #   min: 0.0
+  #   max: 0.2
+  #   distribution: uniform
+  # scale:  # default: 0.5
+  #   min: 0.3
+  #   max: 0.7
+  #   distribution: uniform
+  # shear:  # default: 0.0
+  #   min: 0.0
+  #   max: 2.0
+  #   distribution: uniform
+  # perspective:  # default: 0.0
+  #   min: 0.0
+  #   max: 0.0005
+  #   distribution: uniform
+  # flipud:  # default: 0.0
+  #   min: 0.0
+  #   max: 0.2
+  #   distribution: uniform
+  # fliplr:  # default: 0.5
+  #   min: 0.3
+  #   max: 0.7
+  #   distribution: uniform
+
+  # # 5. Augmentations (composition)
+  # mosaic:  # default: 1.0
+  #   min: 0.5
+  #   max: 1.5
+  #   distribution: uniform
+  # mixup:  # default: 0.0
+  #   min: 0.0
+  #   max: 0.2
+  #   distribution: uniform
+  # copy_paste:  # default: 0.0
+  #   min: 0.0
+  #   max: 0.2
+  #   distribution: uniform
+  close_mosaic:  # default: 10
+    min: 5
+    max: 15
     distribution: uniform
 
 

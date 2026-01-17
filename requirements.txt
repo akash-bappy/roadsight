@@ -5,3 +5,9 @@ pandas
 scikit-learn
 tqdm
 PyYAML
+ray[tune]
+optuna
+hyperopt
+streamlit
+seaborn
+matplotlib
