@@ -3,10 +3,9 @@
 # Optimization method and metric
 method: bayes
 metric:
-  name: sweep_metric  # Using callback metric for testing (mAP50-95)
+  name: metrics/mAP50-95(B)
   goal: maximize
-  # Note: YOLO also logs as "metrics/mAP50-95(B)" automatically
-  # After verifying this works, can switch to that if both match
+  # Note: YOLO logs this automatically during validation
 
 
 # Hyperparameter search space
