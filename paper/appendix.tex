@@ -1,0 +1,349 @@
+
+% \documentclass[sigconf,authordraft]{acmart}
+\documentclass[sigconf, screen, review, anonymous]{acmart}
+
+%%
+%% \BibTeX command to typeset BibTeX logo in the docs
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+%% Rights management information.  This information is sent to you
+%% when you complete the rights form.  These commands have SAMPLE
+%% values in them; it is your responsibility as an author to replace
+%% the commands and values with those provided to you when you
+%% complete the rights form.
+\setcopyright{acmlicensed}
+\copyrightyear{2026}
+\acmYear{2018}
+\acmDOI{XXXXXXX.XXXXXXX}
+%% These commands are for a PROCEEDINGS abstract or paper.
+\acmConference[MM '26]{34th ACM International Conference on Multimedia}{November 10–14,2026}{Rio de Janeiro, Brazil}
+%%
+%%  Uncomment \acmBooktitle if the title of the proceedings is different
+%%  from ``Proceedings of ...''!
+%%
+%%\acmBooktitle{Woodstock '18: ACM Symposium on Neural Gaze Detection,
+%%  June 03--05, 2018, Woodstock, NY}
+\acmISBN{978-1-4503-XXXX-X/2018/06}
+
+% Highlighting support
+\usepackage{soul}
+% Required for multi-row cells in tables
+\usepackage{multirow}
+% Required for \begin{comment} ... \end{comment}
+\usepackage{comment}
+% Algorithm float and pseudocode formatting
+\usepackage[ruled]{algorithm2e}
+
+
+
+%%
+%% end of the preamble, start of the body of the document source.
+\begin{document}
+
+%%
+%% The "title" command has an optional parameter,
+%% allowing the author to define a "short title" to be used in page headers.
+\title{ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices}
+
+%% This command processes the author and affiliation and title
+%% information and builds the first part of the formatted document.
+\maketitle
+
+%%
+%% If your work has an appendix, this is the place to put it.
+\appendix
+\section*{Appendix}
+\section{Unified Boundary Definitions}  \label{appendix:boundaries}
+
+To enable precise annotation, consistent modeling, and reliable evaluation of intersections and roundabouts in captured aerial imagery, it is necessary to establish unified boundary definitions \citep{SITRAN20163312}.
+
+Intersection Boundary: We define an \textit{intersection boundary} as the physical and functional region where two or more roads converge. This includes:
+(i) the \textit{conflict area}, where vehicular paths cross, merge, or diverge;
+(ii) the \textit{approach legs}, referring to the roadway segments leading into the junction; and
+(iii) \textit{auxiliary elements} such as turning lanes, channelization features (e.g., splitter islands), and pedestrian facilities.
+
+Roundabout Boundary: The \textit{roundabout boundary} encompasses:
+(i) the inscribed circle diameter, representing the outer perimeter of the circulatory roadway;
+(ii) the central island;
+(iii) approach splitter islands; and
+(iv) the truck apron, when present.
+
+\section{Annotation Process}      \label{appendix:ann-process}
+
+The annotation process followed a structured protocol to ensure high-quality, consistent labels for road intersections and roundabouts. The process consisted of the following steps:
+
+1. \textbf{Guideline Development}: Prior to labeling, a detailed annotation guideline was established to standardize box placement and class assignment. The guideline specified:
+   - Drawing bounding boxes as tightly as possible around the functional road geometry.
+   - Including the entire navigable circular structure for roundabouts, even when vegetation or shadows were present.
+   - Ensuring that intersection boxes covered all approaching legs that visually define the junction.
+
+2. \textbf{Primary Annotation}: Annotations were first created by a primary annotator using CVAT, adhering to the guidelines and unified boundary definitions (Appendix~\ref{appendix:boundaries}).
+
+3. \textbf{Secondary Review}: Each annotated image was subsequently reviewed by a second annotator. During this review:
+   - Bounding boxes with noticeable deviations from the guideline, such as overly loose boxes or partially enclosed roundabouts, were corrected.
+   - Cases with disagreement on class assignment were discussed and resolved to reach a consensus.
+
+4. \textbf{Quality Assurance}: The two-pass process ensured the final dataset adhered to standardized annotation rules, minimizing inconsistencies and improving overall accuracy.
+
+\section{Privacy and GDPR Anonymization Note}     \label{appendix:gdpr}
+This release does not include per-object annotations of vehicles orpedestrians. Future versions will:
+- add anonymization of identifiable features (faces, license plates) via blurring/masking before annotation,
+- maintain an audit trail of anonymization steps,
+- store only geometry-focused labels for intersections.
+Processing complies with EU GDPR principles (data minimization, purpose limitation, privacy by design).
+
+\section{Occlusion and Metadata Plan}     \label{appendix:occlusion-metadata}
+To address dynamic occlusion in future releases, we plan to add:
+\begin{itemize}
+  \item per-image weather or visibility flags (sunny, overcast, light snow cover, heavy snow, rain, fog),
+  \item per-instance occlusion flags (none, partial, or heavy),
+  \item optional amodal bounding boxes to capture the full extent when partially occluded.
+\end{itemize}
+This metadata will be documented in the dataset card and YAML schema for downstream training.
+
+
+%%% ------- Data Splitting Implementation ----- %%%
+
+\section{Data Splitting Implementation}
+The dataset splitting and organization procedure is outlined in Algorithm~\ref{alg:data-split}. This algorithm ensures a reproducible and systematic approach to dividing the dataset into training, validation, and test sets, while maintaining the integrity of image-label pairs as described in Section~3.3. % \ref{sec:data-split}.
+\label{app:data-split}
+
+\begin{algorithm}[h]
+  \caption{Dataset Splitting and Organization Procedure}
+  \label{alg:data-split}
+  \KwIn{Directory containing images and labels}
+  \KwOut{Train, validation, and test sets with their labels}
+
+  List all filenames ending with \texttt{.jpg} from the directory\;
+  Split images into 70\% training and 30\% temporary using a fixed random seed\;
+  Split the temporary 30\% equally into 15\% validation and 15\% test sets\;
+  \ForEach{split in \{train, val, test\}}{
+    Create \texttt{images/} and \texttt{labels/} subdirectories if they do not exist\;
+  }
+  \ForEach{splitSet in \{train, val, test\}}{
+    \ForEach{file in splitSet}{
+      Move the image to the corresponding \texttt{images/} subfolder\;
+      \If{a label file with extension \texttt{.txt} exists}{
+        Move it to the \texttt{labels/} subfolder\;
+      }
+    }
+  }
+\end{algorithm}
+
+
+
+
+
+%%% ------- Data folder schema ----- %%%
+\section{Data folder schema}  \label{appendix:schema}
+The dataset is organized into three main folders: \texttt{train}, \texttt{val}, and \texttt{test}. Each of these folders contains two subfolders: \texttt{images}(raw images) and \texttt{labels} (corresponding annotation files) as follows:
+\begin{verbatim}
+path_to_data/
+    |-- train/
+    |   |-- images/ (678 samples)
+    |   |-- labels/ (634 samples)
+    |-- val/
+    |   |-- images/ (145 samples)
+    |   |-- labels/ (137 samples)
+    |-- test/
+        |-- images/ (146 samples)
+        |-- labels/ (136 samples)
+\end{verbatim}
+
+
+
+%%% ------ Dataset YAML Configuration ---- %%%
+\section{Dataset YAML Configuration}    \label{appendix:yaml}
+The \texttt{dataset.yaml} file specifies dataset paths (train, validation, test), class count and names, and class weights for imbalance handling. Its content is shown below:
+\begin{verbatim}
+train: ./train
+val: ./val
+test: ./test
+nc: 2
+names: ["roundabout", "intersection"]
+
+# Class weights calculated from inverse frequency
+# roundabout: 1355/585 = 2.32, intersection: 1355/770 = 1.76
+# Normalized: roundabout: 1.32, intersection: 1.0
+cls: [1.32, 1.0]
+\end{verbatim}
+
+
+
+
+
+%%%% ------ Performance Metrics Definition ---- %%%
+\section{Performance Metrics Definition}
+\label{appendix:metrics}
+
+This appendix provides comprehensive mathematical definitions for all performance metrics used in the evaluation protocol discussed in Section~\ref{sec:model-training}. The metrics follow standard object detection evaluation protocols and are essential for understanding the quantitative assessment of model performance.
+
+% Loss function 
+
+\textbf{YOLOv11 Loss Function}: The YOLOv11 loss function combines three components for optimized object detection performance:
+
+\begin{equation} \label{eq:yolo_loss}
+L = L_{cls} + L_{box} + L_{dfl}
+\end{equation}
+
+where $L_{cls}$ is the class probability loss based on cross-entropy for classification accuracy, $L_{box}$ is the bounding box regression loss using IoU metrics for localization precision, and $L_{dfl}$ is the distributed focal loss that prioritizes challenging samples to improve overall detection performance.
+
+\textbf{Intersection over Union (IoU)}: The Intersection over Union (IoU) is a fundamental metric for measuring the overlap between predicted and ground truth bounding boxes. It is defined as:
+
+\begin{equation} \label{eq:iou}
+\text{IoU} = \frac{\text{Area of Intersection}}{\text{Area of Union}} 
+= \frac{|B_{\text{pred}} \cap B_{\text{gt}}|}{|B_{\text{pred}} \cup B_{\text{gt}}|}
+\end{equation}
+
+where $B_{\text{pred}}$ represents the predicted bounding box and $B_{\text{gt}}$ represents the ground truth bounding box. IoU values range from 0 (no overlap) to 1 (perfect overlap).
+
+\textbf{Precision and Recall}: Precision measures the fraction of positive predictions that are actually correct, while recall measures the fraction of actual positives that are correctly identified.
+
+\begin{equation} \label{eq:precision}
+\text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}}
+\end{equation}
+
+\begin{equation} \label{eq:recall}
+\text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}}
+\end{equation}
+
+
+where $\text{TP}$ (True Positives) are correctly detected objects with IoU $\geq$ threshold, $\text{FP}$ (False Positives) are incorrectly detected objects with IoU $<$ threshold, and $\text{FN}$ (False Negatives) are ground truth objects that were not detected.
+
+\textbf{F1-Score}: The F1-Score is the harmonic mean of precision and recall, providing a single metric that balances both measures:
+
+\begin{equation} \label{eq:f1}
+\text{F1-Score} = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}} % = \frac{2 \times \text{TP}}{2 \times \text{TP} + \text{FP} + \text{FN}}
+\end{equation}
+
+\textbf{Average Precision (AP)}: Average Precision summarizes the precision-recall curve as the area under the curve. For a single class, AP is computed as:
+
+\begin{equation} \label{eq:ap}
+\text{AP} = \int_0^1 P(R) \, dR
+\end{equation}
+
+where $P(R)$ is the precision as a function of recall $R$. In practice, this is approximated using interpolated precision values:
+
+\begin{equation} \label{eq:ap_interp}
+\text{AP} = \sum_{k=1}^{N} (R_k - R_{k-1}) \times P_{\text{interp}}(R_k)
+\end{equation}
+
+where $P_{\text{interp}}(R_k) = \max_{R' \geq R_k} P(R')$ ensures a monotonically decreasing precision curve.
+
+\textbf{Mean Average Precision (mAP)}: Mean Average Precision is the average of AP values across all classes:
+
+\begin{equation} \label{eq:map}
+\text{mAP} = \frac{1}{C} \sum_{c=1}^{C} \text{AP}_c
+\end{equation}
+
+where $C$ is the number of classes and $\text{AP}_c$ is the average precision for class $c$.
+
+\textbf{mAP${_{50}}$} uses a single IoU threshold of 0.5 to determine true positive detections:
+
+\begin{equation} \label{eq:map50}
+\text{mAP$_{50}$} = \frac{1}{C} \sum_{c=1}^{C} \text{AP}_c^{0.5}
+\end{equation}
+
+\textbf{mAP$_{50:95}$} averages mAP values across multiple IoU thresholds from 0.5 to 0.95 with a step size of 0.05:
+
+\begin{equation} \label{eq:map50-95}
+\text{mAP$_{50:95}$} = \frac{1}{10} \sum_{t=1}^{10} \text{mAP}@(0.45 + 0.05t)
+\end{equation}
+
+This metric is stricter, requiring more precise localization for a detection to count as correct.
+
+% \textbf{Confidence Threshold}: All metrics depend on a confidence threshold $\tau$ that determines which detections are considered valid. A detection is accepted if its confidence score $s \geq \tau$. The optimal threshold is typically determined by maximizing the F1-Score:
+
+% $$
+% \tau^* = \arg\max_{\tau} \text{F1-Score}(\tau)
+% $$
+
+% https://www.mdpi.com/2673-2688/5/4/122
+% https://www.mdpi.com/972840
+
+\section{K-Fold Cross-Validation Analysis}
+\label{appendix:kfold}
+To further validate the robustness and generalizability of the YOLOv11s model on the ROADSIGHT dataset, we conducted a 5-fold cross-validation using the same hyperparameters as Section~\ref{sec:model-training}. The results demonstrate consistent performance across folds, with average metrics of 0.950 precision, 0.925 recall, 0.937 F1-score, 0.962 mAP$_{50}$, and 0.669 mAP$_{50:95}$. Full per-fold results, including detailed metrics for each of the five folds are given in Table~\ref{tab:kfold-yolo11s}. This indicates low variance in model performance, confirming the reliability of YOLOv11s for intersection detection under varying data subsets.
+
+\begin{table}[h]
+\caption{Five-fold cross-validation performance of YOLOv11s on the proposed dataset, reporting precision, recall, F1-score, mAP metrics across folds and their averages.}
+  \label{tab:kfold-yolo11s}
+  \centering
+    % \begin{small}
+      \begin{tabular}{cccccr}
+        \hline
+        Fold & Precision & Recall & F1 Score & mAP$_{50}$ & mAP$_{50:95}$ \\
+        \hline
+        1   & 0.945 & 0.917 & 0.931 & 0.963 & 0.653 \\
+        2   & 0.950 & 0.935 & 0.942 & 0.971 & 0.676 \\
+        3   & 0.932 & 0.922 & 0.927 & 0.955 & 0.677 \\
+        4   & 0.961 & 0.921 & 0.941 & 0.960 & 0.670 \\
+        5   & 0.963 & 0.928 & 0.945 & 0.963 & 0.669 \\
+        \hline
+        Avg & 0.950 & 0.925 & 0.937 & 0.962 & 0.669 \\
+        \hline
+      \end{tabular}
+  %   \end{small}
+\end{table}
+
+
+%%% ------ Augmentation Hyperparameters ---- %%%
+\section{Training Implementation Details and Augmentation Hyperparameters}          \label{appendix:aug_hpt}
+This appendix provides detailed implementation settings referenced in Section~\ref{sec:model-training}. Evaluation was performed over 11 independent runs, with the first run excluded for JIT warm-up and the remaining 10 runs averaged for reporting \cite{10.1145/3620665.3640366}. For fair cross-architecture comparison, RT-DETR variants used the same core optimization settings as YOLO (100 epochs, early-stopping patience 15, learning rate 0.01, momentum 0.937, weight decay 0.0005, AMP), while retaining Ultralytics RT-DETR defaults for architecture-specific components.
+
+\begin{table}[h]
+\caption{Augmentation hyperparameters used in YOLOv8, YOLOv11, YOLOv12, and RT-DETR training.}
+\label{table:aug_hpt}
+\centering
+\begin{tabular}{lr}
+\multicolumn{1}{c}{\bf Augmentation Hyperparameters (\texttt{argument}) }  &\multicolumn{1}{c}{\bf Value} \\ \hline \\
+Type of auto-augmentation (\texttt{auto\_augment}) & randaugment \\
+Range of rotation for augmentation (\texttt{degrees}) & 10.00 \\
+Hue augmentation factor (\texttt{hsv\_h}) & 0.015 \\
+Saturation augmentation factor (\texttt{hsv\_s}) & 0.700 \\
+Brightness augmentation factor (\texttt{hsv\_v}) & 0.400 \\
+Translation factor for image shift (\texttt{translate}) & 0.100 \\
+Scaling factor for image resizing (\texttt{scale}) & 0.200 \\
+Shear transformation range (\texttt{shear}) & 5.00 \\
+Horizontal flip probability (\texttt{fliplr}) & 0.500 \\
+Vertical flip probability (\texttt{flipud}) & 0.000 \\
+Mixup augmentation probability (\texttt{mixup}) & 0.150 \\
+Mosaic augmentation probability (\texttt{mosaic}) & 0.700 \\
+Probability of random erasing (\texttt{erasing}) & 0.400 \\
+Copy-paste augmentation probability (\texttt{copy\_paste}) & 0.300 \\
+Copy-paste mode (\texttt{copy\_paste\_mode}) & flip \\
+Perspective distortion level (\texttt{perspective}) & 0.000 \\
+Probability of BGR channel shuffling (\texttt{bgr}) & 0.000 \\
+CutMix augmentation probability (\texttt{cutmix}) & 0.000 \\
+\end{tabular}
+\end{table}
+
+
+%%% ------ Large Language Model Usage Statement ---- %%%
+\section{Large Language Model Usage Statement}
+\label{appendix:llm-usage}
+
+In accordance with ACM MM'26 submission guidelines, we disclose the use of Large Language Models (LLMs) in the preparation of this manuscript. Specifically, we used LLMs for the following purposes:
+
+\textbf{Text Polishing and Enhancement}: LLMs were employed to improve the clarity, coherence, and academic writing style of various sections throughout the paper. This included grammar correction, sentence restructuring for better readability, and refinement of technical explanations while preserving the original scientific content and contributions.
+
+\textbf{Code Formatting and Documentation}: LLMs assisted in formatting code snippets, algorithm descriptions, and improving the presentation of technical implementation details. This included standardizing code formatting conventions, enhancing code comments, and ensuring consistency in algorithmic pseudo-code presentation.
+
+All scientific content, experimental design, data collection, analysis, and conclusions represent the original work and intellectual contributions of the authors. The use of LLMs was limited to improving the presentation and formatting quality of the manuscript without altering the fundamental scientific contributions or claims.
+%%% ----------------- END OF APPENDIX ----------------- %%%
+
+
+%%
+%% The next two lines define the bibliography style to be used, and
+%% the bibliography file.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{bibliography}
+
+
+
+\end{document}
+\endinput
+%%
+%% End of file `sample-sigconf-authordraft.tex'.
