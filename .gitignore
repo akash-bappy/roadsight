@@ -9,3 +9,5 @@
 *.pt
 *.cache 
 __pycache__/
+/.draft/
+.venv/
