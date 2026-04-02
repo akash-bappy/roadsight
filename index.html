@@ -5,25 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <meta name="title" content="ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices">
-  <meta name="description" content="Anonymous preview page for ROADSIGHT, a two-season UAV road-intersection dataset with 969 images and edge-oriented YOLO benchmarking.">
+  <meta name="description" content="ROADSIGHT, a two-season UAV road-intersection dataset with 969 images and edge-oriented YOLO benchmarking.">
   <meta name="keywords" content="road intersection detection, UAV dataset, edge AI, YOLO, RT-DETR, seasonal robustness, aerial imagery">
-  <meta name="author" content="Anonymous Authors">
+  <meta name="author" content="Akash Shingha Bappy, Siva Ariram, Timo Maenpaa, Juha Roning">
   <meta name="robots" content="index, follow">
   <meta name="language" content="English">
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="ROADSIGHT">
   <meta property="og:title" content="ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices">
-  <meta property="og:description" content="Anonymous preview with dataset statistics, benchmark numbers, and representative outputs from the codebase.">
-  <meta property="og:url" content="https://example.org/roadsight-preview">
+  <meta property="og:description" content="ROADSIGHT with dataset statistics, benchmark numbers, and representative outputs from the codebase.">
+  <meta property="og:url" content="https://akashshingha850.github.io/roadsight/">
   <meta property="og:image" content="static/images/carousel1.jpg">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ROADSIGHT: Anonymous Preview">
+  <meta name="twitter:title" content="ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices">
   <meta name="twitter:description" content="Multi-season UAV intersection dataset and edge detection benchmarking.">
   <meta name="twitter:image" content="static/images/carousel1.jpg">
 
-  <title>ROADSIGHT | Anonymous Preview</title>
+  <title>ROADSIGHT | Project Page</title>
 
   <link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
   <link rel="stylesheet" href="static/css/bulma.min.css">
@@ -51,14 +51,14 @@
   </button>
 
   <div class="more-works-container">
-    <button class="more-works-btn" onclick="toggleMoreWorks()" title="About this preview page">
-      <i class="fas fa-user-secret"></i>
-      Anonymous Submission
+    <button class="more-works-btn" onclick="toggleMoreWorks()" title="Author information">
+      <i class="fas fa-users"></i>
+      Authors
       <i class="fas fa-chevron-down dropdown-arrow"></i>
     </button>
     <div class="more-works-dropdown" id="moreWorksDropdown">
       <div class="dropdown-header">
-        <h4>Review Mode</h4>
+        <h4>Author Information</h4>
         <button class="close-btn" onclick="toggleMoreWorks()">
           <i class="fas fa-times"></i>
         </button>
@@ -66,9 +66,9 @@
       <div class="works-list">
         <div class="work-item" style="cursor:default;">
           <div class="work-info">
-            <h5>Anonymized metadata</h5>
-            <p>Author identities, affiliations, and external profile links are intentionally omitted on this page.</p>
-            <span class="work-venue">Under Review</span>
+            <h5>Akash Shingha Bappy, Siva Ariram, Timo Maenpaa and Juha Roning</h5>
+            <p>Biomimetics and Intelligent Systems Group (BISG), University of Oulu, Oulu, Finland.</p>
+            <span class="work-venue">ACM MM 2026 Submission</span>
           </div>
         </div>
       </div>
@@ -83,10 +83,13 @@
             <div class="column has-text-centered">
               <h1 class="title is-1 publication-title">ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices</h1>
               <div class="is-size-5 publication-authors">
-                <span class="author-block">Anonymous Authors</span>
+                <span class="author-block">Akash Shingha Bappy, Siva Ariram, Timo Maenpaa, Juha Roning</span>
               </div>
               <div class="is-size-6 publication-authors">
-                <span class="author-block">Anonymous Submission for Peer Review</span>
+                <span class="author-block">Biomimetics and Intelligent Systems Group (BISG), University of Oulu, Oulu, Finland</span>
+              </div>
+              <div class="is-size-6 publication-authors">
+                <span class="author-block">akash.bappy@oulu.fi, siva.ariram@oulu.fi, timo.maenpaa@oulu.fi, juha.roning@oulu.fi</span>
               </div>
 
               <div class="column has-text-centered">
@@ -169,6 +172,74 @@
             <li>Total instances by class: 770 intersection, 585 roundabout</li>
           </ul>
         </div>
+        <div class="table-container">
+          <table class="table is-striped is-hoverable is-fullwidth">
+            <caption><strong>Dataset Overview</strong></caption>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Total images</td><td>969 (907 with classes, 62 background)</td></tr>
+              <tr><td>Total annotations</td><td>1,355</td></tr>
+              <tr><td>Classes</td><td>2 (Roundabout, Intersection)</td></tr>
+              <tr><td>Image format</td><td>JPEG</td></tr>
+              <tr><td>Annotation format</td><td>YOLO (normalized coordinates)</td></tr>
+              <tr><td>Image resolution</td><td>960 x 640 pixels</td></tr>
+              <tr><td>Aspect ratio</td><td>3:2 (1.5:1)</td></tr>
+              <tr><td>Color space</td><td>RGB</td></tr>
+              <tr><td>Color channels</td><td>3</td></tr>
+              <tr><td>Bit depth</td><td>8-bit per channel</td></tr>
+              <tr><td>Image size (KB)</td><td>68-599 (Avg: 182)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-container">
+          <table class="table is-striped is-hoverable is-fullwidth">
+            <caption><strong>Data Split Distribution</strong></caption>
+            <thead>
+              <tr>
+                <th>Split</th>
+                <th>Images</th>
+                <th>Intersection Instances</th>
+                <th>Roundabout Instances</th>
+                <th>Total Instances</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Training</td><td>678</td><td>540</td><td>402</td><td>942</td></tr>
+              <tr><td>Validation</td><td>145</td><td>112</td><td>89</td><td>201</td></tr>
+              <tr><td>Testing</td><td>146</td><td>118</td><td>94</td><td>212</td></tr>
+              <tr><td><strong>Total</strong></td><td><strong>969</strong></td><td><strong>770</strong></td><td><strong>585</strong></td><td><strong>1,355</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-container">
+          <table class="table is-striped is-hoverable is-fullwidth">
+            <caption><strong>Class-Wise Bounding Box Statistics</strong></caption>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Metric</th>
+                <th>Mean ± Std</th>
+                <th>Median</th>
+                <th>Range</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>0 (Roundabout)</td><td>Width</td><td>0.413 ± 0.173</td><td>0.450</td><td>0.027-0.749</td></tr>
+              <tr><td>0 (Roundabout)</td><td>Height</td><td>0.488 ± 0.212</td><td>0.437</td><td>0.092-0.950</td></tr>
+              <tr><td>0 (Roundabout)</td><td>Area</td><td>0.223 ± 0.162</td><td>0.172</td><td>0.008-0.593</td></tr>
+              <tr><td>0 (Roundabout)</td><td>Ratio</td><td>0.959 ± 0.549</td><td>0.792</td><td>0.095-3.315</td></tr>
+              <tr><td>1 (Intersection)</td><td>Width</td><td>0.210 ± 0.158</td><td>0.163</td><td>0.013-0.908</td></tr>
+              <tr><td>1 (Intersection)</td><td>Height</td><td>0.210 ± 0.114</td><td>0.191</td><td>0.026-0.737</td></tr>
+              <tr><td>1 (Intersection)</td><td>Area</td><td>0.055 ± 0.078</td><td>0.029</td><td>0.002-0.501</td></tr>
+              <tr><td>1 (Intersection)</td><td>Ratio</td><td>1.104 ± 0.673</td><td>0.990</td><td>0.082-5.031</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 <!-- 
@@ -212,7 +283,7 @@
 
     <section class="section hero is-light">
       <div class="container is-max-desktop">
-        <h2 class="title is-3 has-text-centered">Benchmark Highlights (From paper.tex)</h2>
+        <h2 class="title is-3 has-text-centered">Benchmark Highlights (From main.tex)</h2>
         <div class="content has-text-justified">
           <p>
             Across YOLO and RT-DETR variants, YOLOv11s (batch 16) achieves the best mAP50:95 at 0.676 with 6.668 ms/image. Faster nano models include YOLOv8n at 4.653 ms and YOLOv11n at 6.870 ms, while larger variants (YOLOv8x and YOLOv11x) are around 18.4-18.5 ms without improving mAP50:95 over YOLOv11s.
@@ -280,13 +351,12 @@
     <section class="hero is-small is-light">
       <div class="hero-body">
         <div class="container is-max-desktop">
-          <h2 class="title is-3">BibTeX (Anonymized)</h2>
-          <pre id="bibtex-code"><code>@inproceedings{roadsight2026anonymous,
+            <h2 class="title is-3">BibTeX</h2>
+            <pre id="bibtex-code"><code>@inproceedings{roadsight2026,
   title={ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices},
-  author={Anonymous Authors},
-  booktitle={Under Review},
-  year={2026},
-  note={Anonymous submission preview page}
+          author={Bappy, Akash Shingha and Ariram, Siva and Maenpaa, Timo and Roning, Juha},
+          booktitle={Proceedings of the 34th ACM International Conference on Multimedia (MM '26)},
+          year={2026}
 }</code></pre>
         </div>
       </div>
@@ -298,7 +368,9 @@
           <div class="column is-8">
             <div class="content">
               <p>
-                This page is an anonymous review preview built from manuscript values in paper/paper.tex and figures generated in this repository.
+                This project page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>, which was adopted from the <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page. 
+                <!-- You are free to borrow the source code of this website, we just ask that you link back to this page in the footer. <br>  -->
+                This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
               </p>
             </div>
           </div>
