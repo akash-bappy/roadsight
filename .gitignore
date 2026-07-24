@@ -12,3 +12,6 @@ __pycache__/
 /.draft/
 .venv/
 .paper/
+
+/codebase/run/
+/codebase/kfold
