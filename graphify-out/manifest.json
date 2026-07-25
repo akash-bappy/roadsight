@@ -1,0 +1,97 @@
+{
+  "codebase/bench.py": {
+    "mtime": 1768498638.7954493,
+    "ast_hash": "ced48ed1343d4bdbc17b18a100a4f862",
+    "semantic_hash": "ced48ed1343d4bdbc17b18a100a4f862"
+  },
+  "codebase/dataset_analysis.py": {
+    "mtime": 1784996886.3033617,
+    "ast_hash": "d2137edad5585cd3d3bdb0a262a2eaac",
+    "semantic_hash": "d2137edad5585cd3d3bdb0a262a2eaac"
+  },
+  "codebase/dataset_prepare.py": {
+    "mtime": 1784984647.1324258,
+    "ast_hash": "06f2edd2c499e2c9da6658ef8e10959a",
+    "semantic_hash": "06f2edd2c499e2c9da6658ef8e10959a"
+  },
+  "codebase/paper_assets.py": {
+    "mtime": 1785000622.79631,
+    "ast_hash": "b910f5815e184a1d0d2da5a0c651be24",
+    "semantic_hash": "b910f5815e184a1d0d2da5a0c651be24"
+  },
+  "codebase/train.py": {
+    "mtime": 1768498640.7199469,
+    "ast_hash": "ebe5b156e81f0428fb740274618f2cbb",
+    "semantic_hash": "ebe5b156e81f0428fb740274618f2cbb"
+  },
+  "static/js/index.js": {
+    "mtime": 1774966238.7106123,
+    "ast_hash": "901150177817c2fd4bc9bd6d9c57981f",
+    "semantic_hash": "901150177817c2fd4bc9bd6d9c57981f"
+  },
+  "README.md": {
+    "mtime": 1768498638.7952037,
+    "ast_hash": "eeb4c55582853b6df0ee9e3c36a3f8bb",
+    "semantic_hash": "eeb4c55582853b6df0ee9e3c36a3f8bb"
+  },
+  "codebase/readme.md": {
+    "mtime": 1775056372.3198645,
+    "ast_hash": "556d55d6c49f43d691adf80ce6c26678",
+    "semantic_hash": "556d55d6c49f43d691adf80ce6c26678"
+  },
+  "codebase/requirements.txt": {
+    "mtime": 1774966109.5641842,
+    "ast_hash": "6dde98d4a5037d1d8026e488914db519",
+    "semantic_hash": "6dde98d4a5037d1d8026e488914db519"
+  },
+  "codebase/tune.yaml": {
+    "mtime": 1774966109.5643008,
+    "ast_hash": "9fbcc66b9873e3d11f7daf39bcaf82ef",
+    "semantic_hash": "9fbcc66b9873e3d11f7daf39bcaf82ef"
+  },
+  "index.html": {
+    "mtime": 1775126457.6025367,
+    "ast_hash": "70735eee4f98d16e2e6f90ca52e06a0a",
+    "semantic_hash": "70735eee4f98d16e2e6f90ca52e06a0a"
+  },
+  "todo.md": {
+    "mtime": 1784893092.927184,
+    "ast_hash": "1ad7f47bc98aadc5006e2732244062a3",
+    "semantic_hash": "1ad7f47bc98aadc5006e2732244062a3"
+  },
+  "static/pdfs/appendix.pdf": {
+    "mtime": 1775055549.8454642,
+    "ast_hash": "39eb87f5a72f3f8798162f472917b4b8",
+    "semantic_hash": "39eb87f5a72f3f8798162f472917b4b8"
+  },
+  "static/pdfs/sample.pdf": {
+    "mtime": 1774966238.71214,
+    "ast_hash": "b7737096fe6c1662816f7dafef2b89d8",
+    "semantic_hash": "b7737096fe6c1662816f7dafef2b89d8"
+  },
+  "static/images/carousel1.jpg": {
+    "mtime": 1774966238.6907187,
+    "ast_hash": "ce5c84d9c5355ae4cfb1cab376d2f30d",
+    "semantic_hash": "ce5c84d9c5355ae4cfb1cab376d2f30d"
+  },
+  "static/images/carousel2.jpg": {
+    "mtime": 1774966238.6917975,
+    "ast_hash": "4ff91e776592cff950a60ccdb483ae8b",
+    "semantic_hash": "4ff91e776592cff950a60ccdb483ae8b"
+  },
+  "static/images/carousel3.jpg": {
+    "mtime": 1774966238.7031827,
+    "ast_hash": "cf575c97ac8bc7829306fcdbe0f6729c",
+    "semantic_hash": "cf575c97ac8bc7829306fcdbe0f6729c"
+  },
+  "static/images/carousel4.jpg": {
+    "mtime": 1774966238.7043333,
+    "ast_hash": "e7d042c5e51f7ddc60c6ef411eda9d50",
+    "semantic_hash": "e7d042c5e51f7ddc60c6ef411eda9d50"
+  },
+  "static/images/overview.jpg": {
+    "mtime": 1774966347.623116,
+    "ast_hash": "5ec238768a2969f360e012f554eabf67",
+    "semantic_hash": "5ec238768a2969f360e012f554eabf67"
+  }
+}

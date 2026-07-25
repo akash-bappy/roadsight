@@ -1,0 +1,28 @@
+# graphify corpus scope (gitignore syntax).
+#
+# The dataset payload dwarfs the code. Without these rules a scan finds 2,138
+# files / 7.7M words, of which ~1,409 are aerial JPEGs (one vision call each)
+# and 704 are YOLO label files whose entire content is lines like
+# "0 0.842 0.448 0.111 0.169". Neither carries anything a knowledge graph can
+# use. Excluding them leaves the code, docs and papers.
+
+# Dataset: source images, split copies, and label files.
+codebase/data/
+codebase/archive/
+
+# Site videos — each would need Whisper transcription before extraction.
+static/videos/
+
+# Vendored third-party JS, not project code.
+static/js/*.min.js
+static/js/bulma-carousel.js
+static/js/bulma-slider.js
+
+# Bulma's CSS sourcemap: 94 KB of minified JSON, detected as a "document".
+static/css/*.map.txt
+
+# Editor config.
+.vscode/
+
+# graphify's own output.
+graphify-out/
