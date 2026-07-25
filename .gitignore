@@ -9,9 +9,12 @@
 *.pt
 *.cache 
 __pycache__/
-/.draft/
+.draft/
+.figure/
 .venv/
 .paper/
+.env
 
 /codebase/run/
 /codebase/kfold
+*.DS_Store
