@@ -7,7 +7,9 @@ dataset — schema, instances, split distribution, image properties, bounding-bo
 geometry and annotation validity — and writes it as a machine-readable JSON
 report plus a self-contained HTML dashboard. It also renders publication-quality
 figures, each accompanied by a JSON file holding the exact data that figure plots.
-Everything lands in ``codebase/.figure/dataset/``.
+Annotation problems additionally get a standalone, untruncated fix list —
+``annotation_issue_report.json`` and ``.csv``, one row per offending label row.
+Everything lands in ``paper/fig/dataset/``.
 
 Labels are YOLO bounding boxes (``class cx cy w h``, normalized). Polygon rows
 (``class x1 y1 x2 y2 ... xn yn``) are not expected here, but if one appears it is
@@ -28,7 +30,9 @@ Coverage relative to NVIDIA TAO's Data Analytics module (analyze/validate):
 """
 
 import os
+import csv
 import json
+import datetime as dt
 import yaml
 import numpy as np
 from collections import Counter, defaultdict
@@ -38,8 +42,9 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_DIR = ROOT_DIR / "data"
 # Every generated artefact — figures, their companion JSON, and the JSON/HTML
-# reports — goes here, so data/ holds only the dataset itself.
-OUTPUT_DIR = ROOT_DIR / ".figure" / "dataset"
+# reports — goes here, so data/ holds only the dataset itself. `paper` is a
+# relative symlink to the paper repo, so figures land where LaTeX picks them up.
+OUTPUT_DIR = ROOT_DIR.parent / "paper" / "fig" / "dataset"
 FIGURE_DIR = OUTPUT_DIR
 
 SPLIT_ALIASES = {
@@ -146,6 +151,9 @@ def parse_label_file(path, split):
     coordinate count >= 6 is a polygon: it does not belong in a detection
     dataset, so it is reduced to its extent box and flagged; anything else is
     malformed.
+
+    Issues come back as ``(issue_type, lineno, detail)`` so the caller can emit
+    a per-row fix list, not just aggregate counts.
     """
     instances, issues = [], []
     seen_rows = set()
@@ -159,21 +167,21 @@ def parse_label_file(path, split):
         try:
             class_id = int(float(parts[0]))
         except ValueError:
-            issues.append(("malformed_row", f"line {lineno}: unparsable class id"))
+            issues.append(("malformed_row", lineno, "unparsable class id"))
             continue
 
         try:
             coords = [float(v) for v in parts[1:]]
         except ValueError:
-            issues.append(("malformed_row", f"line {lineno}: non-numeric coordinate"))
+            issues.append(("malformed_row", lineno, "non-numeric coordinate"))
             continue
 
         if line in seen_rows:
-            issues.append(("duplicate_row", f"line {lineno}"))
+            issues.append(("duplicate_row", lineno, ""))
         seen_rows.add(line)
 
         if not 0 <= class_id < len(CLASS_NAMES):
-            issues.append(("class_id_out_of_range", f"line {lineno}: class {class_id}"))
+            issues.append(("class_id_out_of_range", lineno, f"class {class_id}"))
 
         n = len(coords)
         if n == 4:
@@ -181,23 +189,29 @@ def parse_label_file(path, split):
         elif n >= 6 and n % 2 == 0:
             # Not expected in a detection dataset: keep the extent box so the
             # instance still counts, but surface the row.
-            issues.append(("polygon_row", f"line {lineno}: {n // 2} vertices"))
+            issues.append(("polygon_row", lineno, f"{n // 2} vertices"))
             xs = np.array(coords[0::2], dtype=float)
             ys = np.array(coords[1::2], dtype=float)
             x0, x1 = float(xs.min()), float(xs.max())
             y0, y1 = float(ys.min()), float(ys.max())
             cx, cy, w, h = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
         else:
-            issues.append(("malformed_row", f"line {lineno}: {n} coordinate(s)"))
+            issues.append(("malformed_row", lineno, f"{n} coordinate(s)"))
             continue
 
         inst = Instance(split=split, stem=stem, class_id=class_id,
                         cx=cx, cy=cy, w=w, h=h)
-        if min(cx - w / 2, cy - h / 2) < 0 or max(cx + w / 2, cy + h / 2) > 1:
-            issues.append(("coord_out_of_range", f"line {lineno}"))
+        x0, y0, x1, y1 = cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2
+        if min(x0, y0) < 0 or max(x1, y1) > 1:
+            # Record how far outside the frame it lands: a rounding artefact
+            # (~1e-3) and a genuinely mis-drawn box need different fixes.
+            over = max(-min(x0, y0, 0.0), max(x1, y1, 1.0) - 1.0)
+            issues.append(("coord_out_of_range", lineno,
+                           f"overflow {over:.2e} "
+                           f"(x=[{x0:.6f},{x1:.6f}] y=[{y0:.6f},{y1:.6f}])"))
 
         if inst.w <= 0 or inst.h <= 0:
-            issues.append(("degenerate_extent", f"line {lineno}"))
+            issues.append(("degenerate_extent", lineno, f"w={inst.w:.6g} h={inst.h:.6g}"))
         instances.append(inst)
 
     return instances, issues
@@ -299,12 +313,26 @@ class Validation:
     counts: Counter = field(default_factory=Counter)
     by_split: dict = field(default_factory=lambda: defaultdict(Counter))
     examples: dict = field(default_factory=lambda: defaultdict(list))
+    # Every issue, untruncated — `examples` stays capped for the summary views,
+    # this is what the standalone issue report is written from.
+    log: list = field(default_factory=list)
 
-    def add(self, issue_type, split, where):
+    def add(self, issue_type, split, file, line=None, detail=""):
         self.counts[issue_type] += 1
         self.by_split[issue_type][split] += 1
+        where = f"{file} (line {line})" if line is not None else str(file)
+        if detail:
+            where = f"{where}: {detail}" if line is None else f"{file} (line {line}: {detail})"
         if len(self.examples[issue_type]) < MAX_ISSUE_EXAMPLES:
             self.examples[issue_type].append(where)
+        self.log.append({
+            "issue": issue_type,
+            "description": ISSUE_DESCRIPTIONS.get(issue_type, issue_type),
+            "split": split,
+            "file": str(file),
+            "line": line,
+            "detail": detail,
+        })
 
     def to_dict(self):
         return {
@@ -320,6 +348,12 @@ class Validation:
                 for issue, count in self.counts.most_common()
             },
         }
+
+    def sorted_log(self):
+        """Full issue list, grouped by issue type then file/line for fixing."""
+        order = {issue: i for i, (issue, _) in enumerate(self.counts.most_common())}
+        return sorted(self.log, key=lambda r: (order.get(r["issue"], 99),
+                                               r["split"], r["file"], r["line"] or 0))
 
 
 ISSUE_DESCRIPTIONS = {
@@ -354,8 +388,8 @@ def build_report():
             parsed, issues = parse_label_file(path, split)
             found.extend(parsed)
             rel = path.relative_to(DATA_DIR)
-            for issue_type, detail in issues:
-                validation.add(issue_type, split, f"{rel} ({detail})")
+            for issue_type, lineno, detail in issues:
+                validation.add(issue_type, split, rel, lineno, detail)
         instances_by_split[split] = found
         label_stems[split] = stems
 
@@ -371,7 +405,7 @@ def build_report():
                 annotated += 1
             elif not label_path.exists():
                 validation.add("image_without_label", split,
-                               str(path.relative_to(DATA_DIR)))
+                               path.relative_to(DATA_DIR))
         for stem in sorted(label_stems[split] - image_stems):
             validation.add("label_without_image", split, f"{split}/labels/{stem}.txt")
         split_stats[split] = {
@@ -397,7 +431,9 @@ def build_report():
             img_h = meta["height"] if meta else default_h
             w_px, h_px = inst.w * img_w, inst.h * img_h
             if 0 < w_px < 1 or 0 < h_px < 1:
-                validation.add("subpixel_instance", split, f"{split}/labels/{inst.stem}.txt")
+                validation.add("subpixel_instance", split,
+                               f"{split}/labels/{inst.stem}.txt",
+                               detail=f"{w_px:.3f}x{h_px:.3f} px")
             raw["widths"].append(inst.w)
             raw["heights"].append(inst.h)
             raw["areas"].append(inst.bbox_area)
@@ -573,10 +609,45 @@ def build_report():
         "validation": validation.to_dict(),
     }
     raw["image_props"] = image_props
+    raw["validation_log"] = validation.sorted_log()
     return report, raw
 
 
 # ===== JSON OUTPUT =====
+
+def write_issue_report(report, raw):
+    """Write the full annotation-issue list as JSON + CSV.
+
+    The summary in dataset_analysis_report.json caps examples at
+    MAX_ISSUE_EXAMPLES per type; this is every offending row, so it can be
+    worked through as a fix list or diffed between dataset revisions.
+    """
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    log = raw["validation_log"]
+    val = report["validation"]
+
+    json_path = OUTPUT_DIR / "annotation_issue_report.json"
+    with open(json_path, "w") as f:
+        json.dump({
+            "generated": dt.datetime.now().isoformat(timespec="seconds"),
+            "dataset_dir": str(DATA_DIR),
+            "total_issues": val["total_issues"],
+            "clean": val["clean"],
+            "counts_by_type": {k: v["count"] for k, v in val["issues"].items()},
+            "descriptions": {k: ISSUE_DESCRIPTIONS.get(k, k) for k in val["issues"]},
+            "issues": log,
+        }, f, indent=2)
+
+    csv_path = OUTPUT_DIR / "annotation_issue_report.csv"
+    with open(csv_path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["issue", "description", "split", "file", "line", "detail"])
+        for r in log:
+            writer.writerow([r["issue"], r["description"], r["split"],
+                             r["file"], r["line"] if r["line"] is not None else "",
+                             r["detail"]])
+    return json_path, csv_path
+
 
 def write_json_report(report):
     output_file = OUTPUT_DIR / "dataset_analysis_report.json"
@@ -640,7 +711,7 @@ def _style_boxplot(bp, colors):
 
 
 def generate_figures(report, raw):
-    """Render all figures + companion JSON into .figure/."""
+    """Render all figures + companion JSON into paper/fig/dataset/."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -1566,12 +1637,15 @@ def generate_html_report(report, figures):
 def main():
     report, raw = build_report()
     json_path = write_json_report(report)
+    issue_json, issue_csv = write_issue_report(report, raw)
     figures = generate_figures(report, raw)
     html_path = generate_html_report(report, figures)
 
     val = report["validation"]
     print(f"JSON report saved to: {json_path}")
     print(f"HTML report saved to: {html_path}")
+    print(f"Issue report saved to: {issue_json}")
+    print(f"                   and: {issue_csv}")
     print(f"Generated {len(figures)} figures in: {FIGURE_DIR}")
     for p in figures:
         print(f"  - {p.name}  (+ {p.stem}.json)")
