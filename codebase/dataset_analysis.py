@@ -4,12 +4,17 @@ Comprehensive Dataset Analysis Script (object detection)
 
 Builds a fully structured statistical analysis of the YOLO object-detection
 dataset — schema, instances, split distribution, image properties, bounding-box
-geometry and annotation validity — and writes it as a machine-readable JSON
-report plus a self-contained HTML dashboard. It also renders publication-quality
-figures, each accompanied by a JSON file holding the exact data that figure plots.
+geometry and annotation validity — and writes it as a readable Markdown report
+plus a machine-readable JSON one. It also renders publication-quality figures,
+each as a PNG accompanied by a JSON file holding the exact data that figure
+plots. The Markdown report indexes every artefact by relative path, both from
+itself (so images render inline) and from the paper root (for \\includegraphics).
 Annotation problems additionally get a standalone, untruncated fix list —
 ``annotation_issue_report.json`` and ``.csv``, one row per offending label row.
 Everything lands in ``paper/fig/dataset/``.
+
+The self-contained HTML dashboard is opt-in via ``--html``: it base64-inlines
+every figure, so it weighs ~10 MB and does not belong in a git repo by default.
 
 Labels are YOLO bounding boxes (``class cx cy w h``, normalized). Polygon rows
 (``class x1 y1 x2 y2 ... xn yn``) are not expected here, but if one appears it is
@@ -32,6 +37,7 @@ Coverage relative to NVIDIA TAO's Data Analytics module (analyze/validate):
 import os
 import csv
 import json
+import argparse
 import datetime as dt
 import yaml
 import numpy as np
@@ -62,6 +68,9 @@ TRAINING_RESOLUTION = "640 x 640 pixels (resized)"
 
 # Cap on how many offending files are named per validation issue type.
 MAX_ISSUE_EXAMPLES = 10
+# Cap on the per-row fix list inlined into the Markdown report; the JSON/CSV
+# issue reports are always complete.
+MAX_MD_ISSUE_ROWS = 200
 
 # COCO's small/medium/large thresholds expressed as a fraction of the frame area
 # (32^2 and 96^2 px on a 640x480 image), so they stay meaningful at any resolution.
@@ -116,6 +125,15 @@ def list_images(split):
     if not d.exists():
         return []
     return sorted(p for p in d.rglob("*") if p.suffix.lower() in IMAGE_EXTS)
+
+
+def source_image_name(split, stem):
+    """Image filename for a label stem, so issues can be traced back to Roboflow."""
+    images_dir = resolve_split_dir(split) / "images"
+    for ext in IMAGE_EXTS:
+        if (images_dir / f"{stem}{ext}").exists():
+            return f"{stem}{ext}"
+    return stem
 
 
 def list_labels(split):
@@ -329,6 +347,9 @@ class Validation:
             "issue": issue_type,
             "description": ISSUE_DESCRIPTIONS.get(issue_type, issue_type),
             "split": split,
+            # Roboflow indexes by source image name, not by label file — this is
+            # what you search for in the app to fix the annotation upstream.
+            "image": source_image_name(split, Path(file).stem),
             "file": str(file),
             "line": line,
             "detail": detail,
@@ -641,10 +662,12 @@ def write_issue_report(report, raw):
     csv_path = OUTPUT_DIR / "annotation_issue_report.csv"
     with open(csv_path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["issue", "description", "split", "file", "line", "detail"])
+        writer.writerow(["issue", "description", "split", "image", "file",
+                         "line", "detail"])
         for r in log:
             writer.writerow([r["issue"], r["description"], r["split"],
-                             r["file"], r["line"] if r["line"] is not None else "",
+                             r["image"], r["file"],
+                             r["line"] if r["line"] is not None else "",
                              r["detail"]])
     return json_path, csv_path
 
@@ -1337,6 +1360,228 @@ FIGURE_META = [
 ]
 
 
+# ===== MARKDOWN REPORT =====
+
+def _md_table(headers, rows):
+    """Render a GitHub-flavoured Markdown table."""
+    out = ["| " + " | ".join(str(h) for h in headers) + " |",
+           "|" + "|".join("---" for _ in headers) + "|"]
+    for row in rows:
+        out.append("| " + " | ".join("" if c is None else str(c) for c in row) + " |")
+    return "\n".join(out)
+
+
+def _stat_row(label, d, fmt="{:.4g}"):
+    return [label] + [fmt.format(d[k]) for k in ("mean", "std", "min", "median", "max")]
+
+
+def _paper_rel(path):
+    """Path relative to the paper repo root — what \\includegraphics needs."""
+    try:
+        return str(path.relative_to(ROOT_DIR.parent / "paper"))
+    except ValueError:
+        return str(path)
+
+
+def generate_markdown_report(report, raw, figures, issue_paths):
+    """Write the whole analysis as Markdown, with relative paths to every artefact.
+
+    Two relative bases are given for each file because they serve different
+    consumers: the bare filename renders the image inline when the .md is
+    viewed (it sits in the same directory), while the paper-root-relative path
+    is the one to paste into \\includegraphics from main.tex.
+    """
+    ov = report["dataset_overview"]
+    bb = report["bounding_boxes"]
+    ip = report["image_properties"]
+    geo = report["class_geometry"]
+    cd = report["class_distribution"]
+    val = report["validation"]
+    fs = ov["file_size_kb"]
+    figure_paths = {p.stem: p for p in figures}
+    L = []
+
+    L.append(f"# Dataset Analysis — {ov['dataset_type']}")
+    L.append("")
+    L.append(f"Generated {dt.datetime.now().isoformat(timespec='seconds')} by "
+             f"`{Path(__file__).name}` from `{DATA_DIR}`.")
+    L.append("")
+    L.append(f"**{ov['total_images']:,} images · {ov['total_annotations']:,} annotations · "
+             f"{ov['num_classes']} classes · {ov['original_resolution']}**")
+    L.append("")
+
+    # --- Artefact index -----------------------------------------------------
+    L.append("## Artefacts")
+    L.append("")
+    L.append(f"All paths below are relative to this report (`{_paper_rel(OUTPUT_DIR)}/` "
+             "from the paper root).")
+    L.append("")
+    rows = [["Machine-readable report", "`dataset_analysis_report.json`",
+             f"`{_paper_rel(OUTPUT_DIR / 'dataset_analysis_report.json')}`"],
+            ["This report", "`dataset_analysis_report.md`",
+             f"`{_paper_rel(OUTPUT_DIR / 'dataset_analysis_report.md')}`"]]
+    for p in issue_paths:
+        rows.append([f"Annotation issue list ({p.suffix.lstrip('.').upper()})",
+                     f"`{p.name}`", f"`{_paper_rel(p)}`"])
+    for stem, title, _ in FIGURE_META:
+        png = figure_paths.get(stem)
+        if png is None:
+            continue
+        rows.append([title, f"`{png.name}` + `{stem}.json`",
+                     f"`{_paper_rel(png)}`"])
+    L.append(_md_table(["Artefact", "File", "Path from paper root"], rows))
+    L.append("")
+
+    # --- Overview -----------------------------------------------------------
+    L.append("## Overview")
+    L.append("")
+    L.append(_md_table(["Property", "Value"], [
+        ["Images", f"{ov['total_images']:,}"],
+        ["Annotated images", f"{ov['images_with_annotations']:,}"],
+        ["Background (empty-label) images", f"{ov['background_images']:,}"],
+        ["Annotations", f"{ov['total_annotations']:,}"],
+        ["Classes", f"{ov['num_classes']} — {', '.join(ov['class_names'])}"],
+        ["Dataset type", ov["dataset_type"]],
+        ["Annotation format", ov["annotation_format"]],
+        ["Image format / colour space", f"{ov['image_format']} / {ov['color_space']}"],
+        ["Resolution", f"{ov['original_resolution']} (aspect {ov['aspect_ratio']})"],
+        ["Training resolution", ov["training_resolution"]],
+        ["File size (KB)", f"min {fs['min']:.1f} · median {fs['median']:.1f} · "
+                           f"mean {fs['avg']:.1f} · max {fs['max']:.1f}"],
+        ["Validation issues", "none" if val["clean"] else f"{val['total_issues']:,}"],
+    ]))
+    L.append("")
+
+    # --- Splits -------------------------------------------------------------
+    L.append("## Splits")
+    L.append("")
+    L.append(_md_table(
+        ["Split", "Images", "% images", "Annotated", "Background",
+         "Instances", "% instances"],
+        [[s, f"{d['images']:,}", f"{d['image_pct']:.2f}%", f"{d['annotated']:,}",
+          f"{d['unannotated']:,}", f"{d['total_instances']:,}", f"{d['instance_pct']:.2f}%"]
+         for s, d in report["splits"].items()]))
+    L.append("")
+
+    # --- Classes ------------------------------------------------------------
+    L.append("## Class distribution")
+    L.append("")
+    def split_count(split, class_id):
+        # Keys are ints in memory and strings once round-tripped through JSON.
+        inst = report["splits"][split]["instances"]
+        return inst.get(class_id, inst.get(str(class_id), 0))
+
+    L.append(_md_table(
+        ["Class", "ID", "Instances", "Share"] + [f"{s} instances" for s in report["splits"]],
+        [[name, d["class_id"], f"{d['count']:,}", f"{d['pct']:.2f}%"]
+         + [f"{split_count(s, d['class_id']):,}" for s in report["splits"]]
+         for name, d in cd.items()]))
+    L.append("")
+
+    # --- Geometry -----------------------------------------------------------
+    L.append("## Bounding-box geometry")
+    L.append("")
+    L.append("Normalised units (fraction of frame):")
+    L.append("")
+    L.append(_md_table(["Metric", "Mean", "Std", "Min", "Median", "Max"],
+                       [_stat_row(m.replace("_", " "), bb[m])
+                        for m in ("width", "height", "area", "aspect_ratio")]))
+    L.append("")
+    L.append("Pixel units:")
+    L.append("")
+    L.append(_md_table(["Metric", "Mean", "Std", "Min", "Median", "Max"],
+                       [_stat_row(m.replace("_px", " (px)"), bb[m], "{:,.1f}")
+                        for m in ("width_px", "height_px", "area_px")]
+                       + [_stat_row("aspect (px)", bb["aspect_px"])]
+                       + [_stat_row("objects per image", bb["objects_per_image"], "{:.2f}")]))
+    L.append("")
+
+    L.append("### Per-class geometry")
+    L.append("")
+    L.append(f"Size categories: " + " · ".join(
+        f"**{k}** {v}" for k, v in geo["size_category_thresholds"].items()))
+    L.append("")
+    L.append(_md_table(
+        ["Class", "Instances", "Median width", "Median height",
+         "Median area", "Median aspect"],
+        [[name, f"{d['instances']:,}", f"{d['width']['median']:.4f}",
+          f"{d['height']['median']:.4f}", f"{d['area']['median']:.4f}",
+          f"{d['aspect']['median']:.3f}"]
+         for name, d in geo["per_class"].items()]))
+    L.append("")
+
+    # --- Image properties ---------------------------------------------------
+    L.append("## Image properties")
+    L.append("")
+    L.append(_md_table(["Resolution", "Images"],
+                       [[k, f"{v:,}"] for k, v in ip["resolutions"].items()]))
+    L.append("")
+    L.append(f"Modes: {', '.join(f'{k} ({v:,})' for k, v in ip['modes'].items())}  ")
+    L.append(f"Formats: {', '.join(f'{k} ({v:,})' for k, v in ip['formats'].items())}  ")
+    L.append(f"Files probed: {ip['total_files']:,}")
+    L.append("")
+
+    # --- Validation ---------------------------------------------------------
+    L.append("## Validation")
+    L.append("")
+    if val["clean"]:
+        L.append("No annotation issues found.")
+    else:
+        L.append(f"{val['total_issues']:,} issue(s) across "
+                 f"{len(val['issues'])} type(s). Also machine-readable as "
+                 + ", ".join(f"[`{p.name}`]({p.name})" for p in issue_paths) + ".")
+        L.append("")
+        L.append(_md_table(
+            ["Issue", "Description", "Count", "By split"],
+            [[k, ISSUE_DESCRIPTIONS.get(k, k), f"{d['count']:,}",
+              ", ".join(f"{s}: {n}" for s, n in d["by_split"].items())]
+             for k, d in val["issues"].items()]))
+        L.append("")
+
+        # Per-row fix list. `image` is the name Roboflow indexes by, so each row
+        # can be found and corrected upstream rather than patched locally.
+        log = raw["validation_log"]
+        L.append("### Rows to fix")
+        L.append("")
+        L.append("Search the **image** name in Roboflow to correct the annotation "
+                 "at source; `line` is the 1-indexed row in the exported label file.")
+        L.append("")
+        shown = log[:MAX_MD_ISSUE_ROWS]
+        L.append(_md_table(
+            ["Image", "Split", "Label file", "Line", "Issue", "Detail"],
+            [[f"`{r['image']}`", r["split"], f"`{r['file']}`",
+              r["line"] if r["line"] is not None else "",
+              r["issue"], r["detail"]] for r in shown]))
+        if len(log) > len(shown):
+            L.append("")
+            L.append(f"… {len(log) - len(shown):,} further row(s) — see "
+                     + ", ".join(f"[`{p.name}`]({p.name})" for p in issue_paths) + ".")
+    L.append("")
+
+    # --- Figures ------------------------------------------------------------
+    L.append("## Figures")
+    L.append("")
+    for stem, title, caption in FIGURE_META:
+        png = figure_paths.get(stem)
+        if png is None:
+            continue
+        js = png.with_suffix(".json")
+        L.append(f"### {title}")
+        L.append("")
+        L.append(caption)
+        L.append("")
+        L.append(f"![{title}]({png.name})")
+        L.append("")
+        L.append(f"- Figure: [`{png.name}`]({png.name}) — from paper root `{_paper_rel(png)}`")
+        L.append(f"- Data: [`{js.name}`]({js.name}) — from paper root `{_paper_rel(js)}`")
+        L.append("")
+
+    output_file = OUTPUT_DIR / "dataset_analysis_report.md"
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_file.write_text("\n".join(L), encoding="utf-8")
+    return output_file
+
+
 def _img_data_uri(png_path):
     """Base64-encode a PNG so it can be inlined into a self-contained HTML file."""
     import base64
@@ -1635,17 +1880,25 @@ def generate_html_report(report, figures):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("--html", action="store_true",
+                        help="also emit the self-contained HTML dashboard "
+                             "(~10 MB, base64-inlined figures)")
+    args = parser.parse_args()
+
     report, raw = build_report()
     json_path = write_json_report(report)
-    issue_json, issue_csv = write_issue_report(report, raw)
+    issue_paths = write_issue_report(report, raw)
     figures = generate_figures(report, raw)
-    html_path = generate_html_report(report, figures)
+    md_path = generate_markdown_report(report, raw, figures, issue_paths)
 
     val = report["validation"]
+    print(f"Markdown report saved to: {md_path}")
     print(f"JSON report saved to: {json_path}")
-    print(f"HTML report saved to: {html_path}")
-    print(f"Issue report saved to: {issue_json}")
-    print(f"                   and: {issue_csv}")
+    print(f"Issue report saved to: {issue_paths[0]}")
+    print(f"                   and: {issue_paths[1]}")
+    if args.html:
+        print(f"HTML report saved to: {generate_html_report(report, figures)}")
     print(f"Generated {len(figures)} figures in: {FIGURE_DIR}")
     for p in figures:
         print(f"  - {p.name}  (+ {p.stem}.json)")
