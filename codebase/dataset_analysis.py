@@ -10,7 +10,7 @@ each as a PNG accompanied by a JSON file holding the exact data that figure
 plots. The Markdown report indexes every artefact by relative path, both from
 itself (so images render inline) and from the paper root (for \\includegraphics).
 Annotation problems additionally get a standalone, untruncated fix list —
-``annotation_issue_report.json`` and ``.csv``, one row per offending label row.
+``annotation_issue_report.csv``, one row per offending label row.
 Everything lands in ``paper/fig/dataset/``.
 
 The self-contained HTML dashboard is opt-in via ``--html``: it base64-inlines
@@ -37,6 +37,7 @@ Coverage relative to NVIDIA TAO's Data Analytics module (analyze/validate):
 import os
 import csv
 import json
+import textwrap
 import argparse
 import datetime as dt
 import yaml
@@ -637,27 +638,19 @@ def build_report():
 # ===== JSON OUTPUT =====
 
 def write_issue_report(report, raw):
-    """Write the full annotation-issue list as JSON + CSV.
+    """Write the full annotation-issue list as CSV.
 
     The summary in dataset_analysis_report.json caps examples at
     MAX_ISSUE_EXAMPLES per type; this is every offending row, so it can be
     worked through as a fix list or diffed between dataset revisions.
+
+    CSV only, by design: the per-type counts already live in the validation
+    block of dataset_analysis_report.json, so a second JSON of the same rows
+    was redundant, and a bar chart of a list this short said less than the
+    list itself. Returns a 1-tuple — callers iterate it.
     """
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     log = raw["validation_log"]
-    val = report["validation"]
-
-    json_path = OUTPUT_DIR / "annotation_issue_report.json"
-    with open(json_path, "w") as f:
-        json.dump({
-            "generated": dt.datetime.now().isoformat(timespec="seconds"),
-            "dataset_dir": str(DATA_DIR),
-            "total_issues": val["total_issues"],
-            "clean": val["clean"],
-            "counts_by_type": {k: v["count"] for k, v in val["issues"].items()},
-            "descriptions": {k: ISSUE_DESCRIPTIONS.get(k, k) for k in val["issues"]},
-            "issues": log,
-        }, f, indent=2)
 
     csv_path = OUTPUT_DIR / "annotation_issue_report.csv"
     with open(csv_path, "w", newline="") as f:
@@ -669,7 +662,7 @@ def write_issue_report(report, raw):
                              r["image"], r["file"],
                              r["line"] if r["line"] is not None else "",
                              r["detail"]])
-    return json_path, csv_path
+    return (csv_path,)
 
 
 def write_json_report(report):
@@ -803,26 +796,7 @@ def generate_figures(report, raw):
                           "classes": names, "series": by_split_data}))
     plt.close(fig)
 
-    # 3. Split distribution — images vs instances share per split
-    img_counts = [report["splits"][s]["images"] for s in SPLITS]
-    inst_counts = [report["splits"][s]["total_instances"] for s in SPLITS]
-    fig, axes = plt.subplots(1, 2, figsize=(9, 4.2))
-    for ax, vals, title in ((axes[0], img_counts, "Images"), (axes[1], inst_counts, "Instances")):
-        b = ax.bar(SPLITS, vals, color=[SPLIT_PALETTE[s] for s in SPLITS], width=0.6)
-        ax.set_title(title)
-        ax.yaxis.grid(True)
-        ax.xaxis.grid(False)
-        tot = sum(vals)
-        for bar, v in zip(b, vals):
-            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + tot * 0.01,
-                    f"{v}\n{v/tot*100:.1f}%", ha="center", va="bottom",
-                    color="#52514e", fontsize=9)
-        ax.set_ylim(0, max(vals) * 1.18)
-    fig.suptitle("Train / validation / test split", fontsize=13, fontweight="bold", color="#0b0b0b")
-    figures.append(_save(fig, "split_distribution",
-                         {"chart": "bar", "splits": SPLITS,
-                          "images": img_counts, "instances": inst_counts}))
-    plt.close(fig)
+    # 3. (was split distribution) -> table_dataset_composition, see add_table_figures
 
     # 4. Annotation coverage (stacked: annotated vs background per split)
     annotated = [report["splits"][s]["annotated"] for s in SPLITS]
@@ -1019,189 +993,15 @@ def generate_figures(report, raw):
                               for i in keep}}))
     plt.close(fig)
 
-    # 12. Instance size categories per class (COCO small/medium/large, relative)
-    cat_colors = {"small": "#cde2fb", "medium": "#3987e5", "large": "#0d366b"}
-    geo = report["class_geometry"]["per_class"]
-    fig, ax = plt.subplots(figsize=(9, 5))
-    left = np.zeros(len(names))
-    cat_data = {}
-    for cat in SIZE_CATEGORIES:
-        vals = np.array([geo[n_]["size_categories"][cat] for n_ in names], dtype=float)
-        cat_data[cat] = vals.astype(int).tolist()
-        ax.barh(names, vals, left=left, color=cat_colors[cat], label=cat, height=0.62)
-        for i, (v, l_val) in enumerate(zip(vals, left)):
-            if v > 0 and v / max(sum(counts), 1) > 0.01:
-                ax.text(l_val + v / 2, i, f"{int(v)}", ha="center", va="center",
-                        color="#ffffff" if cat != "small" else "#0b0b0b",
-                        fontsize=8, fontweight="bold")
-        left += vals
-    ax.set_xlabel("Instances", labelpad=8)
-    ax.set_title("Instance size categories by class")
-    ax.xaxis.grid(True)
-    ax.yaxis.grid(False)
-    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.19),
-              title="Size (share of frame area)")
-    fig.subplots_adjust(bottom=0.32)
-    figures.append(_save(fig, "instance_size_categories",
-                         {"chart": "stacked_bar", "classes": names,
-                          "thresholds": report["class_geometry"]["size_category_thresholds"],
-                          "counts": cat_data}))
-    plt.close(fig)
+    # 12. (was instance size categories) -> table_instance_size_categories
 
-    # 13. Class composition across splits (100% stacked — stratification check)
-    fig, ax = plt.subplots(figsize=(9, 5))
-    left = np.zeros(len(names))
-    comp_data = {
-        split: np.array([report["splits"][split]["instances"][cd[n_]["class_id"]] for n_ in names],
-                        dtype=float)
-        for split in SPLITS
-    }
-    totals = sum(comp_data[s] for s in SPLITS)
-    totals[totals == 0] = 1  # avoid div-by-zero
-    for split in SPLITS:
-        frac = comp_data[split] / totals * 100
-        ax.barh(names, frac, left=left, color=SPLIT_PALETTE[split], label=split, height=0.62)
-        for i, (f_val, l_val) in enumerate(zip(frac, left)):
-            if f_val >= 6:
-                ax.text(l_val + f_val / 2, i, f"{f_val:.0f}%", ha="center", va="center",
-                        color="#ffffff", fontsize=8, fontweight="bold")
-        left += frac
-    ax.set_xlabel("Share of instances (%)", labelpad=8)
-    ax.set_title("Class composition across splits")
-    ax.set_xlim(0, 100)
-    ax.xaxis.grid(True)
-    ax.yaxis.grid(False)
-    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.13))
-    fig.subplots_adjust(bottom=0.24)
-    figures.append(_save(fig, "class_split_composition",
-                         {"chart": "stacked_bar_100", "classes": names,
-                          "split_percent": {s: (comp_data[s] / totals * 100).round(2).tolist() for s in SPLITS},
-                          "split_counts": {s: comp_data[s].astype(int).tolist() for s in SPLITS}}))
-    plt.close(fig)
+    # 13. (was class composition across splits) -> table_dataset_composition
+    # 14. (was class co-occurrence matrix) -> table_class_cooccurrence
+    add_table_figures(figures, report, raw, plt)
 
-    # 14. Class co-occurrence matrix (which classes share an image)
-    k = len(names)
-    matrix = np.zeros((k, k), dtype=int)
-    for key, count in raw["cooccurrence"].items():
-        a, b = (int(v) for v in key.split(","))
-        if a < k and b < k:
-            matrix[a, b] = count
-            matrix[b, a] = count
-    fig, ax = plt.subplots(figsize=(7.5, 6.5))
-    im = ax.imshow(matrix, cmap=blue_ramp)
-    ax.set_xticks(range(k))
-    ax.set_yticks(range(k))
-    ax.set_xticklabels(names, rotation=35, ha="right")
-    ax.set_yticklabels(names)
-    ax.set_title("Class co-occurrence (images sharing both classes)")
-    ax.grid(False)
-    thresh = matrix.max() * 0.55 if matrix.max() else 1
-    for i in range(k):
-        for j in range(k):
-            ax.text(j, i, str(matrix[i, j]), ha="center", va="center", fontsize=9,
-                    color="#ffffff" if matrix[i, j] > thresh else "#0b0b0b")
-    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label("Images", color="#52514e")
-    cbar.outline.set_edgecolor("#c3c2b7")
-    figures.append(_save(fig, "class_cooccurrence",
-                         {"chart": "matrix", "classes": names,
-                          "note": "diagonal = images containing the class; off-diagonal = images containing both",
-                          "matrix": matrix.tolist()}))
-    plt.close(fig)
-
-    add_image_size_figure(figures, report, raw, plt)
-    add_validation_figure(figures, report, plt)
     add_sample_montage(figures, plt)
 
     return figures
-
-
-def add_image_size_figure(figures, report, raw, plt):
-    """TAO's 'image size' graph: resolution mix plus width/height spread."""
-    ip = report["image_properties"]
-    resolutions = ip["resolutions"]
-    if not resolutions:
-        return
-    top = list(resolutions.items())[:15]
-    labels = [r for r, _ in top]
-    values = [c for _, c in top]
-
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
-    ax = axes[0]
-    bars = ax.barh(labels[::-1], values[::-1], color="#2a78d6", height=0.6)
-    ax.set_xlabel("Images")
-    ax.set_title("Resolutions present")
-    ax.xaxis.grid(True)
-    ax.yaxis.grid(False)
-    for b, v in zip(bars, values[::-1]):
-        ax.text(b.get_width() + max(values) * 0.01, b.get_y() + b.get_height() / 2,
-                f"{v}  ({v/sum(values)*100:.1f}%)", va="center", ha="left",
-                color="#52514e", fontsize=9)
-    ax.set_xlim(0, max(values) * 1.25)
-    # Keep bars readable when only one or two resolutions exist.
-    ax.set_ylim(-0.5, max(len(labels), 3) - 0.5)
-
-    ax = axes[1]
-    pairs = Counter((w, h) for w, h in zip(raw["image_props"]["widths"],
-                                           raw["image_props"]["heights"]))
-    xs = [w for (w, _) in pairs]
-    ys = [h for (_, h) in pairs]
-    ss = [40 + 260 * (c / max(pairs.values())) for c in pairs.values()]
-    ax.scatter(xs, ys, s=ss, color="#1baf7a", alpha=0.75, edgecolors="none")
-    for (w, h), c in pairs.items():
-        ax.annotate(f"{w}x{h} ({c})", (w, h), textcoords="offset points",
-                    xytext=(10, 8), fontsize=9, color="#52514e")
-    ax.set_xlabel("Width (px)")
-    ax.set_ylabel("Height (px)")
-    ax.set_title("Width vs height (marker size = image count)")
-    ax.set_xlim(0, max(xs) * 1.35)
-    ax.set_ylim(0, max(ys) * 1.45)
-    ax.grid(True)
-
-    fig.suptitle("Image size", fontsize=13, fontweight="bold", color="#0b0b0b")
-    fig.tight_layout(rect=[0, 0, 1, 0.94])
-    figures.append(_save(fig, "image_size_distribution",
-                         {"chart": "bar_and_scatter", "resolutions": resolutions,
-                          "modes": ip["modes"], "formats": ip["formats"],
-                          "width": ip["width"], "height": ip["height"]}))
-    plt.close(fig)
-
-
-def add_validation_figure(figures, report, plt):
-    """TAO's 'invalid bounding box coordinates' graph, generalised to all issues."""
-    validation = report["validation"]
-    issues = validation["issues"]
-
-    fig, ax = plt.subplots(figsize=(9.5, 4.6))
-    if issues:
-        labels = list(issues.keys())[::-1]
-        display = [lbl.replace("_", " ") for lbl in labels]
-        left = np.zeros(len(labels))
-        for split in SPLITS:
-            vals = np.array([issues[lbl]["by_split"].get(split, 0) for lbl in labels], dtype=float)
-            ax.barh(display, vals, left=left, color=SPLIT_PALETTE[split], label=split, height=0.6)
-            left += vals
-        totals = left
-        for i, total in enumerate(totals):
-            ax.text(total + max(totals) * 0.01, i, f"{int(total)}", va="center",
-                    ha="left", color="#52514e", fontsize=10)
-        ax.set_xlim(0, max(totals) * 1.15)
-        ax.set_xlabel("Annotations / files affected")
-        ax.legend(frameon=False, title="Split")
-    else:
-        ax.text(0.5, 0.5, "No annotation issues found", ha="center", va="center",
-                fontsize=14, color="#1baf7a", fontweight="bold", transform=ax.transAxes)
-        ax.set_xticks([])
-        ax.set_yticks([])
-    ax.set_title("Annotation validation issues")
-    ax.xaxis.grid(True)
-    ax.yaxis.grid(False)
-    figures.append(_save(fig, "annotation_issues",
-                         {"chart": "stacked_bar", "total_issues": validation["total_issues"],
-                          "descriptions": {k: ISSUE_DESCRIPTIONS.get(k, k) for k in issues},
-                          "issues": {k: {"count": v["count"], "by_split": v["by_split"]}
-                                     for k, v in issues.items()}}))
-    plt.close(fig)
 
 
 def _load_display(path):
@@ -1246,6 +1046,146 @@ def _select_sample_images(n=6):
         chosen.append((img, split))
         covered |= classes
     return chosen
+
+
+def _render_table(figures, plt, name, title, columns, rows, data, note=None, col_widths=None):
+    """Render a table as a PNG + companion JSON, via the normal _save() path.
+
+    These replace figures that plotted a couple of dozen numbers each. The PNG
+    exists for preview and for dropping straight into a draft; the JSON beside
+    it is the authoritative copy to typeset from, so the paper never has to
+    re-key numbers by hand.
+
+    Column widths are proportional to the widest cell in each column rather
+    than uniform: matplotlib's default splits the axes evenly, which clips long
+    categorical labels (a class named "t_intersection" lost its tail) while
+    leaving numeric columns half empty. The figure width follows the same
+    character budget so cells stay tight at any number of columns.
+    """
+    body = [[str(c) for c in r] for r in rows]
+    if col_widths is None:
+        chars = [max(len(str(columns[i])), max((len(r[i]) for r in body), default=0))
+                 for i in range(len(columns))]
+        total_chars = sum(chars) or 1
+        col_widths = [c / total_chars for c in chars]
+    else:
+        total_chars = sum(len(str(c)) for c in columns)
+
+    n_rows = len(rows) + 1
+    fig_w = max(3.4, 0.098 * total_chars + 0.7)
+    fig_h = 0.34 * n_rows + (0.5 if title else 0.2) + (0.32 if note else 0.0)
+    fig, ax = plt.subplots(figsize=(fig_w, fig_h))
+    ax.axis("off")
+
+    table = ax.table(cellText=body, colLabels=columns, cellLoc="center",
+                     loc="center", colWidths=col_widths)
+    table.auto_set_font_size(False)
+    table.set_fontsize(8.5)
+    table.scale(1, 1.35)
+
+    for (r, c), cell in table.get_celld().items():
+        cell.set_edgecolor("#c3c2b7")
+        cell.set_linewidth(0.5)
+        if r == 0:                                  # header
+            cell.set_facecolor("#0b0b0b")
+            cell.set_text_props(color="#ffffff", fontweight="bold")
+        else:
+            # Zebra striping survives greyscale printing, unlike a colour key.
+            cell.set_facecolor("#ffffff" if r % 2 else "#f4f3ef")
+            cell.set_text_props(color="#0b0b0b")
+        if c == 0:
+            cell.set_text_props(ha="left", fontweight="bold")
+            cell.PAD = 0.04
+
+    if title:
+        ax.set_title(title, fontsize=11, fontweight="bold", color="#0b0b0b", pad=10)
+    if note:
+        # Wrap to the figure width so a long threshold note cannot stretch the
+        # PNG far wider than the table it annotates.
+        wrapped = "\n".join(textwrap.wrap(note, width=int(fig_w * 15)))
+        ax.annotate(wrapped, xy=(0.5, -0.04), xycoords="axes fraction", ha="center",
+                    va="top", fontsize=7.5, color="#52514e")
+    fig.tight_layout()
+    figures.append(_save(fig, name, data))
+    plt.close(fig)
+
+
+def add_table_figures(figures, report, raw, plt):
+    """Emit the tables that replaced four low-density figures.
+
+    split_distribution, class_split_composition, instance_size_categories and
+    class_cooccurrence between them plotted about two dozen numbers across four
+    half-column figures. As tables the same content costs roughly a quarter of
+    the page, which is the whole point on a page-limited submission.
+    """
+    cd = report["class_distribution"]
+    names = list(cd)
+    geo = report["class_geometry"]["per_class"]
+
+    # --- 1. Dataset composition: splits x (images, coverage, instances/class) -
+    # Absorbs both split_distribution (image/instance totals per split) and
+    # class_split_composition (per-class instances per split).
+    total_images = sum(report["splits"][s]["images"] for s in SPLITS)
+    total_inst = sum(report["splits"][s]["total_instances"] for s in SPLITS)
+    comp_rows, comp_json = [], {}
+    for split in SPLITS:
+        s = report["splits"][split]
+        per_class = {n: s["instances"][cd[n]["class_id"]] for n in names}
+        share = f"{s['images'] / total_images * 100:.1f}%" if total_images else "-"
+        comp_rows.append([split.capitalize(), f"{s['images']:,}", share,
+                          f"{s['annotated']:,}", f"{s['unannotated']:,}",
+                          *[f"{per_class[n]:,}" for n in names],
+                          f"{s['total_instances']:,}"])
+        comp_json[split] = {"images": s["images"], "annotated": s["annotated"],
+                            "background": s["unannotated"],
+                            "instances_per_class": per_class,
+                            "total_instances": s["total_instances"]}
+    comp_rows.append(["Total", f"{total_images:,}", "100.0%",
+                      f"{sum(report['splits'][s]['annotated'] for s in SPLITS):,}",
+                      f"{sum(report['splits'][s]['unannotated'] for s in SPLITS):,}",
+                      *[f"{cd[n]['count']:,}" for n in names], f"{total_inst:,}"])
+    _render_table(
+        figures, plt, "table_dataset_composition", "Dataset composition by split",
+        ["Split", "Images", "Share", "Annot.", "Bkgd."] + names + ["Instances"],
+        comp_rows,
+        {"table": "dataset_composition", "classes": names, "per_split": comp_json,
+         "totals": {"images": total_images, "instances": total_inst,
+                    "instances_per_class": {n: cd[n]["count"] for n in names}}})
+
+    # --- 2. Instance size categories per class -------------------------------
+    thresholds = report["class_geometry"]["size_category_thresholds"]
+    size_rows, size_json = [], {}
+    for n in names:
+        cats = geo[n]["size_categories"]
+        total = sum(cats.values()) or 1
+        size_rows.append([n, *[f"{cats[c]:,} ({cats[c] / total * 100:.0f}%)"
+                               for c in SIZE_CATEGORIES], f"{sum(cats.values()):,}"])
+        size_json[n] = {"counts": dict(cats), "total": sum(cats.values())}
+    _render_table(
+        figures, plt, "table_instance_size_categories", "Instance size categories by class",
+        ["Class"] + [c.capitalize() for c in SIZE_CATEGORIES] + ["Total"],
+        size_rows,
+        {"table": "instance_size_categories", "classes": names,
+         "thresholds": thresholds, "per_class": size_json},
+        note="Size = share of frame area; thresholds " + ", ".join(
+            f"{k}: {v}" for k, v in thresholds.items()) if isinstance(thresholds, dict) else None)
+
+    # --- 3. Class co-occurrence ----------------------------------------------
+    k = len(names)
+    matrix = np.zeros((k, k), dtype=int)
+    for key, count in raw["cooccurrence"].items():
+        a, b = (int(v) for v in key.split(","))
+        if a < k and b < k:
+            matrix[a, b] = count
+            matrix[b, a] = count
+    _render_table(
+        figures, plt, "table_class_cooccurrence", "Class co-occurrence (images)",
+        ["Class"] + names,
+        [[names[i], *[f"{matrix[i, j]:,}" for j in range(k)]] for i in range(k)],
+        {"table": "class_cooccurrence", "classes": names, "matrix": matrix.tolist(),
+         "note": "diagonal = images containing the class; "
+                 "off-diagonal = images containing both"},
+        note="Diagonal: images containing the class. Off-diagonal: images containing both.")
 
 
 def add_sample_montage(figures, plt, columns=2):
@@ -1323,18 +1263,16 @@ def add_sample_montage(figures, plt, columns=2):
 
 # Figure display order + human-readable titles/captions for the HTML report.
 FIGURE_META = [
+    ("table_dataset_composition", "Dataset composition by split (table)",
+     "Images, annotation coverage and per-class instance counts for each split."),
     ("sample_annotated_frames", "Sample annotated frames",
      "Qualitative examples with ground-truth boxes coloured by class."),
     ("class_distribution_overall", "Class distribution (all splits)",
      "Instance count per class across the whole dataset."),
     ("class_distribution_by_split", "Class distribution by split",
      "Per-class instance counts broken down by train / validation / test."),
-    ("split_distribution", "Train / validation / test split",
-     "Share of images and instances in each split."),
     ("annotation_coverage", "Annotation coverage per split",
      "Annotated vs. background (empty-label) images in each split."),
-    ("class_split_composition", "Class composition across splits",
-     "For each class, how its instances are stratified across splits."),
     ("objects_per_image", "Annotation density",
      "Distribution of the number of instances per annotated image."),
     ("bbox_dimension_distributions", "Instance geometry",
@@ -1343,18 +1281,14 @@ FIGURE_META = [
      "Instance width against height in pixels, coloured by class."),
     ("bbox_area_by_class", "Bounding-box area by class",
      "Size profile of each class's bounding boxes (log scale)."),
-    ("instance_size_categories", "Instance size categories",
+    ("table_instance_size_categories", "Instance size categories (table)",
      "Small / medium / large instances per class, using COCO thresholds scaled to the frame."),
     ("bbox_aspect_ratio_by_class", "Bounding-box aspect ratio",
      "Width divided by height per class — the shape profile of each class (log scale)."),
     ("object_center_heatmap", "Box centre spatial distribution",
      "Where object centres fall within the frame."),
-    ("class_cooccurrence", "Class co-occurrence",
+    ("table_class_cooccurrence", "Class co-occurrence (table)",
      "How often pairs of classes appear together in the same image."),
-    ("image_size_distribution", "Image size",
-     "Resolutions present in the dataset and their image counts."),
-    ("annotation_issues", "Annotation validation issues",
-     "Invalid, malformed or suspect annotations found, by type and split."),
     ("image_file_size_distribution", "Image file-size distribution",
      "Distribution of image file sizes on disk (KB)."),
 ]
@@ -1513,12 +1447,31 @@ def generate_markdown_report(report, raw, figures, issue_paths):
     # --- Image properties ---------------------------------------------------
     L.append("## Image properties")
     L.append("")
-    L.append(_md_table(["Resolution", "Images"],
-                       [[k, f"{v:,}"] for k, v in ip["resolutions"].items()]))
-    L.append("")
-    L.append(f"Modes: {', '.join(f'{k} ({v:,})' for k, v in ip['modes'].items())}  ")
-    L.append(f"Formats: {', '.join(f'{k} ({v:,})' for k, v in ip['formats'].items())}  ")
-    L.append(f"Files probed: {ip['total_files']:,}")
+    # A table, deliberately, not a figure. On a uniform capture set every field
+    # here is single-valued, so the chart this replaced was four panels plotting
+    # constants — it cost a half-page and carried one row of information. Rows
+    # whose spread is zero collapse to the constant; the width/height spread
+    # rows appear only on a heterogeneous set, where they earn their space.
+    def _tally(counter):
+        return ", ".join(f"{k} ({v:,})" for k, v in counter.items())
+
+    res_label = "Resolution" if len(ip["resolutions"]) == 1 else "Resolutions"
+    rows = [
+        [res_label, _tally(ip["resolutions"])],
+        ["Colour mode", _tally(ip["modes"])],
+        ["File format", _tally(ip["formats"])],
+    ]
+    for axis in ("width", "height"):
+        stats = ip[axis]
+        if stats and stats.get("std", 0):
+            rows.append([f"{axis.capitalize()} (px)",
+                         f"min {stats['min']:.0f} · median {stats['median']:.0f} · "
+                         f"mean {stats['mean']:.1f} ± {stats['std']:.1f} · max {stats['max']:.0f}"])
+    rows.append(["File size (KB)",
+                 f"min {fs['min']:.1f} · median {fs['median']:.1f} · "
+                 f"mean {fs['avg']:.1f} · max {fs['max']:.1f}"])
+    rows.append(["Files probed", f"{ip['total_files']:,}"])
+    L.append(_md_table(["Property", "Value"], rows))
     L.append("")
 
     # --- Validation ---------------------------------------------------------
@@ -1896,7 +1849,6 @@ def main():
     print(f"Markdown report saved to: {md_path}")
     print(f"JSON report saved to: {json_path}")
     print(f"Issue report saved to: {issue_paths[0]}")
-    print(f"                   and: {issue_paths[1]}")
     if args.html:
         print(f"HTML report saved to: {generate_html_report(report, figures)}")
     print(f"Generated {len(figures)} figures in: {FIGURE_DIR}")
