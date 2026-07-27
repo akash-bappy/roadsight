@@ -2,10 +2,10 @@ train: ../train/images
 val: ../valid/images
 test: ../test/images
 
-nc: 4
-names: ['intersection', 'roundabout', 't_intersection', 'x_intersection']
+nc: 3
+names: ['roundabout', 't_intersection', 'x_intersection']
 
 roboflow:
   workspace: polesight
   project: roadsight
-  version: 2
+  version: 4

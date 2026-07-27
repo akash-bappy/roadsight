@@ -19,13 +19,22 @@ SOURCE = "roboflow"  # "local" or "roboflow"
 # must be set in .env for --source roboflow. ROBOFLOW_VERSION is managed by this
 # script: it is generated on demand and written back to .env.
 ROBOFLOW_PROJECT_DEFAULT = "roadsight"
-ROBOFLOW_FORMAT = "yolov8"
+# Roboflow export format identifier. "yolo26" is the current YOLO layout
+# (train/valid/test with images/ + labels/ and a data.yaml) and matches the
+# model family trained in train.py / tune.py. The on-disk layout is the same as
+# the older "yolov8" export, so only the class list and label content differ.
+ROBOFLOW_FORMAT = "yolo26"
 # A "raw" version: one output per source image, pixels untouched. Augmentation is
 # done at train time (see train.py), and baking it in here would both break the
 # stem -> archive/ pairing and leak variants of one photo across splits. Empty
 # preprocessing also means no auto-orient, which matters because the labels are
 # paired back to the untouched originals in archive/.
 RAW_VERSION_SETTINGS = {"augmentation": {}, "preprocessing": {}}
+# Slack when comparing a version's created time against project.updated: the two
+# are written by the same generate_version transaction and can land a few
+# milliseconds apart in either order. Without it every run would see its own
+# freshly generated version as already stale and regenerate forever.
+STALE_TOLERANCE_S = 5.0
 
 # This file lives in codebase/, so ROOT_DIR *is* codebase/ — archive images, the
 # dataset and the .draft scratch area all sit next to it.
@@ -101,6 +110,15 @@ def set_env_value(path: Path, key: str, value: str) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _stamp(epoch: float | None) -> str:
+    """Format a Roboflow epoch timestamp for log messages."""
+    from datetime import datetime
+
+    if not epoch:
+        return "unknown"
+    return datetime.fromtimestamp(float(epoch)).strftime("%Y-%m-%d %H:%M:%S")
+
+
 def find_version_info(project, version_number: str) -> dict | None:
     """Return the raw version dict for version_number, or None if absent."""
     if not version_number:
@@ -111,37 +129,94 @@ def find_version_info(project, version_number: str) -> dict | None:
     return None
 
 
-def resolve_version(project, cfg: dict[str, str], allow_generate: bool) -> str:
+def version_staleness(info: dict, project_images: int, project_updated: float) -> str | None:
+    """Say why this version cannot be used as-is, or None if it is current."""
+    if info.get("augmentation"):
+        return "has augmentation enabled"
+    if info.get("images") != project_images:
+        return f"covers {info.get('images')} images, project now has {project_images}"
+    if project_updated > float(info.get("created") or 0.0) + STALE_TOLERANCE_S:
+        return (
+            f"was generated {_stamp(info.get('created'))} but the project was modified "
+            f"{_stamp(project_updated)} (annotations or classes changed since)"
+        )
+    return None
+
+
+def generate_raw_version(project) -> str:
+    """Generate a fresh raw version and pin it in .env; return its number."""
+    new_version = str(project.generate_version(RAW_VERSION_SETTINGS))
+    set_env_value(ENV_PATH, "ROBOFLOW_VERSION", new_version)
+    print(f"generated version {new_version}; wrote ROBOFLOW_VERSION={new_version} to {ENV_PATH}")
+    return new_version
+
+
+def resolve_version(project, cfg: dict[str, str], allow_generate: bool, force: bool = False) -> str:
     """Return the version number to export, generating a raw one when stale.
 
-    The pinned ROBOFLOW_VERSION is reused as-is unless it is missing, augmented,
-    or built from a different number of source images than the project now holds
-    — i.e. whenever new annotation jobs have landed. Because raw versions apply
-    no augmentation, a version's image count equals its source-image count, so
-    comparing it against project.images is a direct "has the data changed?" test.
+    A Roboflow version is a frozen snapshot: it keeps the annotations AND the
+    class list as they were the moment it was generated. Editing annotations,
+    renaming/merging/deleting a class, or uploading images afterwards does not
+    touch it, so a pinned version silently keeps exporting the old data.
+
+    The pinned ROBOFLOW_VERSION is therefore reused only when all of these hold:
+      * it exists and has no augmentation (see RAW_VERSION_SETTINGS);
+      * it covers the same number of images the project now holds — raw versions
+        apply no augmentation, so image count == source-image count;
+      * it was generated at or after the project's last modification
+        (project.updated).
+
+    Generating a version bumps project.updated itself (to ~1 ms before the
+    version's own created time), so a freshly generated version reads as
+    current; STALE_TOLERANCE_S absorbs that ordering.
+
+    KNOWN BLIND SPOT — this is what --force-generate exists for. Roboflow does
+    NOT bump project.updated when an annotation is edited in place. Verified
+    2026-07-27: fixing two out-of-range boxes left project.updated at exactly
+    1785155362.542, unchanged. Such an edit moves none of the three signals —
+    image count is identical, the class list is identical, and per-class
+    annotation counts are identical too, so counting boxes would not help
+    either. There is no metadata that reveals it; the only way to see moved
+    coordinates is to generate a new snapshot and read it. So after editing
+    annotations in the Roboflow UI, rerun with --force-generate.
     """
     pinned = cfg["version"]
     info = find_version_info(project, pinned)
     project_images = project.images
+    project_updated = project.updated.timestamp() if project.updated else 0.0
+
+    if force:
+        if not allow_generate:
+            raise SystemExit("--force-generate and --no-generate are mutually exclusive")
+        print(f"--force-generate -> generating a raw version ({project_images} images)")
+        return generate_raw_version(project)
 
     if info is None:
         reason = f"ROBOFLOW_VERSION={pinned!r} not found in project" if pinned else "no ROBOFLOW_VERSION set"
-    elif info.get("augmentation"):
-        reason = f"version {pinned} has augmentation enabled"
-    elif info.get("images") != project_images:
-        reason = f"version {pinned} covers {info.get('images')} images, project now has {project_images}"
     else:
-        print(f"using Roboflow version {pinned} ({project_images} images, no augmentation)")
-        return pinned
+        stale = version_staleness(info, project_images, project_updated)
+        if stale is None:
+            print(f"using Roboflow version {pinned} ({project_images} images, no augmentation)")
+            return pinned
+        reason = f"version {pinned} {stale}"
+
+    # The project may already hold a current raw version (generated here on an
+    # earlier run, or from the Roboflow UI). Reuse the newest one rather than
+    # piling up a near-identical version per run — and note this path is allowed
+    # even under --no-generate, since nothing is created.
+    for candidate in sorted(project.get_version_information(), key=lambda v: float(v.get("created") or 0.0), reverse=True):
+        number = Path(candidate["id"]).name
+        if number == str(pinned) or version_staleness(candidate, project_images, project_updated):
+            continue
+        set_env_value(ENV_PATH, "ROBOFLOW_VERSION", number)
+        print(f"{reason} -> reusing current version {number}; wrote ROBOFLOW_VERSION={number} to {ENV_PATH}")
+        return number
 
     if not allow_generate:
         raise SystemExit(f"{reason}; rerun without --no-generate to build a raw version")
 
     print(f"{reason} -> generating a raw version ({project_images} images)")
-    new_version = str(project.generate_version(RAW_VERSION_SETTINGS))
-    set_env_value(ENV_PATH, "ROBOFLOW_VERSION", new_version)
-    print(f"generated version {new_version}; wrote ROBOFLOW_VERSION={new_version} to {ENV_PATH}")
-    return new_version
+    return generate_raw_version(project)
 
 
 def download_from_roboflow(dest: Path, project, version_number: str, cfg: dict[str, str]) -> Path:
@@ -251,7 +326,7 @@ def roboflow_stem(name: str) -> str:
 
 
 # --------------------------------------------------------------------------- #
-def download_roboflow_export(allow_generate: bool) -> tuple[Path, object]:
+def download_roboflow_export(allow_generate: bool, force_generate: bool = False) -> tuple[Path, object]:
     """Resolve/generate a raw version, download it, return (export dir, project)."""
     cfg = roboflow_config()
     missing = [
@@ -264,9 +339,36 @@ def download_roboflow_export(allow_generate: bool) -> tuple[Path, object]:
             f"missing in {ENV_PATH} (needed for --source roboflow): {', '.join(missing)}"
         )
     project = open_project(cfg)
-    version_number = resolve_version(project, cfg, allow_generate)
+    version_number = resolve_version(project, cfg, allow_generate, force=force_generate)
     export_dir = download_from_roboflow(ROBOFLOW_DOWNLOAD_DIR, project, version_number, cfg)
     strip_export_images(export_dir)
+
+    # Last line of defence for the failure this whole staleness dance exists to
+    # prevent: the export's data.yaml — which write_data_yaml turns into nc/names
+    # — carries the class list frozen into the version, and a mismatch against
+    # the project's live classes means every label id in the export is indexed
+    # against the wrong taxonomy. Never train on that; regenerate instead.
+    expected = sorted(project.classes)
+    found = sorted(load_class_names(export_dir).values())
+    if found != expected:
+        mismatch = (
+            f"version {version_number} exports {len(found)} classes {found}, "
+            f"project has {len(expected)} {expected}"
+        )
+        if not allow_generate:
+            raise SystemExit(f"{mismatch}; rerun without --no-generate to build a raw version")
+        print(f"{mismatch} -> regenerating")
+        version_number = generate_raw_version(project)
+        export_dir = download_from_roboflow(ROBOFLOW_DOWNLOAD_DIR, project, version_number, cfg)
+        strip_export_images(export_dir)
+        found = sorted(load_class_names(export_dir).values())
+        if found != expected:
+            raise SystemExit(
+                f"freshly generated version {version_number} still exports {found}, "
+                f"expected {expected} — check the project's class list in Roboflow"
+            )
+
+    print(f"export classes ({len(found)}): {found}")
     return export_dir, project
 
 
@@ -456,6 +558,16 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--force-generate",
+        action="store_true",
+        help=(
+            "Always generate a fresh Roboflow version instead of reusing the pinned "
+            "one. Use this after editing annotations in the Roboflow UI: an in-place "
+            "annotation edit changes neither the image count, the class list, nor "
+            "project.updated, so no automatic check can detect it."
+        ),
+    )
+    parser.add_argument(
         "--no-backfill",
         action="store_true",
         help=(
@@ -472,7 +584,10 @@ def main() -> None:
     export_dir: Path | None = None
     project = None
     if args.source == "roboflow":
-        export_dir, project = download_roboflow_export(allow_generate=not args.no_generate)
+        export_dir, project = download_roboflow_export(
+            allow_generate=not args.no_generate,
+            force_generate=args.force_generate,
+        )
 
     if not SOURCE_IMAGES_DIR.exists():
         raise SystemExit(f"images directory not found: {SOURCE_IMAGES_DIR}")

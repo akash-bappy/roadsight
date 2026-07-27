@@ -20,3 +20,4 @@ __pycache__/
 /codebase/run/
 /codebase/kfold
 *.DS_Store
+/codebase/archive/
