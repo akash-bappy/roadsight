@@ -10,4 +10,4 @@ optuna
 hyperopt
 streamlit
 seaborn
-matplotlib
+matplotlibPillow
