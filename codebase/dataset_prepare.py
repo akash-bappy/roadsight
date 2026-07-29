@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import random
 import shutil
+import time
 from pathlib import Path
 
 TRAIN_RATIO = 0.8
@@ -56,6 +58,24 @@ ENV_PATH = ROOT_DIR / ".env"
 SOURCE_IMAGES_DIR = ROOT_DIR / "archive"
 SPLITS = ("train", "valid", "test")
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+
+# Roboflow image tags (summer/winter, bg, crosswalk, ...) live only in the
+# project: a version export does NOT carry them, so once the export is stripped
+# nothing on disk records which frames are summer and which are winter. They are
+# therefore written beside data.yaml as part of the prepared dataset, and
+# dataset_analysis.py reads them from there. Written by write_tags_json().
+TAGS_PATH = DATA_DIR / "tags.json"
+# The search API caps a page at 250 however large a limit is requested.
+SEARCH_PAGE_LIMIT = 250
+# search_all() pages by offset over an ordering the backend does not keep stable,
+# so one pass returns the right number of ROWS but with duplicates — and thus
+# silently misses images. Measured on this project (1147 images): three
+# consecutive single-pass runs saw 1011, 974 and 940 unique ids, agreeing on only
+# 747. Passes are repeated until the id set stops growing this many times in a
+# row, which reaches the full set in 2-3 passes.
+SEARCH_STABLE_PASSES = 3
+# Guard against looping forever if the ordering never settles.
+SEARCH_MAX_PASSES = 40
 
 
 # --------------------------------------------------------------------------- #
@@ -232,23 +252,84 @@ def download_from_roboflow(dest: Path, project, version_number: str, cfg: dict[s
     return Path(dataset.location)
 
 
-def project_image_ids(project) -> dict[str, tuple[str, str]]:
-    """Map stem -> (image id, filename) for every image in the project.
+# Every image record in the project, fetched once per run (see fetch_project_images).
+_PROJECT_IMAGES: list[dict] | None = None
 
-    search_all() paginates by offset and is not perfectly stable — on a 702-image
-    project it returned one id twice and skipped another — so results are keyed by
-    id and deduplicated rather than counted on.
+
+def fetch_project_images(project, refresh: bool = False) -> list[dict]:
+    """Every image in the project, deduplicated by id.
+
+    Repeats search_all() passes until the id set stops growing — see
+    SEARCH_STABLE_PASSES for why a single pass is not enough. The result is
+    cached for the run because both the backfill index and the tag sidecar need
+    it and it costs several round trips.
     """
-    by_stem: dict[str, tuple[str, str]] = {}
-    seen: set[str] = set()
-    for page in project.search_all(fields=["id", "name"], limit=200):
-        for row in page:
-            image_id, name = row.get("id"), row.get("name")
-            if not image_id or not name or image_id in seen:
-                continue
-            seen.add(image_id)
-            by_stem[Path(name).stem] = (image_id, name)
-    return by_stem
+    global _PROJECT_IMAGES
+    if _PROJECT_IMAGES is not None and not refresh:
+        return _PROJECT_IMAGES
+
+    by_id: dict[str, dict] = {}
+    unchanged = 0
+    for pass_number in range(1, SEARCH_MAX_PASSES + 1):
+        before = len(by_id)
+        for page in project.search_all(
+            fields=["id", "name", "tags", "split"], limit=SEARCH_PAGE_LIMIT
+        ):
+            for row in page:
+                if row.get("id") and row.get("name"):
+                    by_id[row["id"]] = row
+        gained = len(by_id) - before
+        unchanged = unchanged + 1 if gained == 0 else 0
+        if unchanged >= SEARCH_STABLE_PASSES:
+            break
+        if gained:
+            print(f"  search pass {pass_number}: {len(by_id)} unique images (+{gained})")
+    else:
+        print(
+            f"warning: search_all still found new images after {SEARCH_MAX_PASSES} "
+            "passes; the image list may be incomplete"
+        )
+
+    _PROJECT_IMAGES = list(by_id.values())
+    return _PROJECT_IMAGES
+
+
+def project_image_ids(project) -> dict[str, tuple[str, str]]:
+    """Map stem -> (image id, filename) for every image in the project."""
+    return {
+        Path(row["name"]).stem: (row["id"], row["name"])
+        for row in fetch_project_images(project)
+    }
+
+
+def write_tags_json(project) -> None:
+    """Write data/tags.json: the project's per-image tags, keyed by stem.
+
+    This is the only place the tags are persisted (see TAGS_PATH). Stems whose
+    duplicate uploads disagree on tags are recorded with the union, so a
+    disagreement shows up in the report as an image carrying both seasons rather
+    than being silently resolved here.
+    """
+    tags_by_stem: dict[str, set[str]] = {}
+    for row in fetch_project_images(project):
+        stem = Path(row["name"]).stem
+        tags_by_stem.setdefault(stem, set()).update(row.get("tags") or [])
+
+    payload = {
+        "source": "roboflow project image tags",
+        "generated": _stamp(time.time()),
+        "images": len(tags_by_stem),
+        "tags": {stem: sorted(tags) for stem, tags in sorted(tags_by_stem.items())},
+    }
+    TAGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    TAGS_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    counts: dict[str, int] = {}
+    for tags in tags_by_stem.values():
+        for tag in tags:
+            counts[tag] = counts.get(tag, 0) + 1
+    summary = ", ".join(f"{tag}={n}" for tag, n in sorted(counts.items(), key=lambda kv: -kv[1]))
+    print(f"wrote {TAGS_PATH} ({len(tags_by_stem)} images; {summary})")
 
 
 def backfill_images(project, stems: list[str], dry_run: bool) -> dict[str, Path]:
@@ -649,9 +730,11 @@ def main() -> None:
 
     if export_dir is not None:
         if not args.dry_run:
-            # Regenerate data/data.yaml, keep only the unmatched labels, and
-            # drop the raw export (images/labels).
+            # Regenerate data/data.yaml, persist the project's image tags (the
+            # export carries none), keep only the unmatched labels, and drop the
+            # raw export (images/labels).
             write_data_yaml(export_dir)
+            write_tags_json(project)
             save_leftover_labels(label_index, missing)
         shutil.rmtree(export_dir, ignore_errors=True)
 
