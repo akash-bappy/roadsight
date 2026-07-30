@@ -59,9 +59,13 @@ DATA_DIR = ROOT_DIR / "data"
 # They survive as a fallback for a dataset prepared before tags.json existed,
 # but they cover only the frames ingested that way — as of 2026-07-30 that is 445
 # frames, none of which are in the current splits.
-TAGS_PATH = DATA_DIR / "tags.json"
+#
+# TAGS_PATH and SEASONS are imported from dataset_prepare rather than restated here:
+# it writes the file and stratifies the splits on these seasons, and a season it
+# recognises but this report does not would fail silently — the images would just be
+# counted as untagged, with nothing raised.
+from dataset_prepare import SEASONS, TAGS_PATH  # noqa: E402
 ARCHIVE_DIR = ROOT_DIR / "archive"
-SEASONS = ("summer", "winter")
 # Every generated artefact — figures, their companion JSON, and the JSON/HTML
 # reports — goes here, so data/ holds only the dataset itself. `paper` is a
 # relative symlink to the paper repo, so figures land where LaTeX picks them up.
@@ -507,14 +511,24 @@ def build_tag_stats(instances_by_split, split_stats):
     all_stems = set().union(*on_disk.values()) if on_disk else set()
     total_images = sum(s["images"] for s in split_stats.values())
 
-    # Instance counts need the season of the image each instance came from.
+    # Instance counts need the season of the image each instance came from. Box
+    # geometry is collected alongside because the seasons turn out to differ in
+    # instance SCALE as well as appearance -- winter frames were flown higher, so
+    # winter boxes are materially smaller at the same class. That is a confound for
+    # any season-conditioned detection result, so it is generated here rather than
+    # quoted by hand in the paper.
     per_season_classes = defaultdict(Counter)
     per_season_boxes = Counter()
+    per_season_areas = defaultdict(lambda: defaultdict(list))
+    per_season_sizes = defaultdict(Counter)
     for split in SPLITS:
         for inst in instances_by_split[split]:
             season = seasons.get(inst.stem, "untagged")
-            per_season_classes[season][class_name(inst.class_id)] += 1
+            name = class_name(inst.class_id)
+            per_season_classes[season][name] += 1
             per_season_boxes[season] += 1
+            per_season_areas[season][name].append((inst.w, inst.h, inst.bbox_area))
+            per_season_sizes[season][size_category(inst.bbox_area)] += 1
 
     per_season = {}
     for season in list(SEASONS) + ["untagged"]:
@@ -534,6 +548,22 @@ def build_tag_stats(instances_by_split, split_stats):
             "total_instances": int(per_season_boxes[season]),
             "annotated_images": len(annotated),
             "background_images": len(stems) - len(annotated),
+            # Medians, not means: the area distributions are heavily skewed.
+            "median_area": round(float(np.median(
+                [v[2] for vals in per_season_areas[season].values() for v in vals]
+            )), 5) if per_season_areas[season] else None,
+            "median_geometry": {
+                name: {
+                    "width": round(float(np.median([v[0] for v in vals])), 4),
+                    "height": round(float(np.median([v[1] for v in vals])), 4),
+                    "area": round(float(np.median([v[2] for v in vals])), 5),
+                    "instances": len(vals),
+                }
+                for name, vals in sorted(per_season_areas[season].items())
+            },
+            "size_categories": {
+                cat: int(per_season_sizes[season][cat]) for cat in SIZE_CATEGORIES
+            },
         }
 
     # Every other tag in the project, restricted to images in the splits. These
@@ -1511,6 +1541,42 @@ def add_table_figures(figures, report, raw, plt):
          "totals": {"images": total_images, "instances": total_inst,
                     "instances_per_class": {n: cd[n]["count"] for n in names}}})
 
+    # --- 1b. Capture season --------------------------------------------------
+    # The paper's headline claim is multi-season coverage, and until this table
+    # existed nothing in it quantified the seasons. Two columns earn their space
+    # beyond the plain counts: Bkgd., because the negatives are not spread evenly
+    # across seasons, and Med. area, because the seasons differ in instance scale
+    # and any season-conditioned result has to be read against that.
+    tags = report.get("tags", {})
+    if tags.get("per_season"):
+        season_rows, season_json = [], {}
+        for season, d in tags["per_season"].items():
+            median_area = d.get("median_area")
+            season_rows.append([
+                season.capitalize(), f"{d['images']:,}", f"{d['image_pct']:.1f}%",
+                f"{d['annotated_images']:,}", f"{d['background_images']:,}",
+                *[f"{d['per_split'].get(s, 0):,}" for s in SPLITS],
+                *[f"{d['instances'].get(n, 0):,}" for n in names],
+                f"{d['total_instances']:,}",
+                f"{median_area * 100:.2f}%" if median_area else "-",
+            ])
+            season_json[season] = d
+        _render_table(
+            figures, plt, "table_capture_season", "Dataset composition by capture season",
+            ["Season", "Images", "Share", "Annot.", "Bkgd."]
+            + [s.capitalize() for s in SPLITS] + names + ["Instances", "Med. area"],
+            season_rows,
+            {"table": "capture_season", "classes": names,
+             "source": tags.get("source"),
+             "covered_images": tags.get("covered_images"),
+             "uncovered_images": tags.get("uncovered_images"),
+             "per_season": season_json, "other_tags": tags.get("other_tags", {})},
+            note=f"Season source: {tags.get('source')}; covers "
+                 f"{tags.get('covered_images', 0):,} of "
+                 f"{tags.get('covered_images', 0) + tags.get('uncovered_images', 0):,} images. "
+                 "Med. area is the median box area over the season's instances, as a "
+                 "share of the frame; per-class medians are in the JSON.")
+
     # --- 2. Instance size categories per class -------------------------------
     thresholds = report["class_geometry"]["size_category_thresholds"]
     size_rows, size_json = [], {}
@@ -1710,6 +1776,8 @@ def add_sample_montage(figures, plt, per_class=2):
 FIGURE_META = [
     ("table_dataset_composition", "Dataset composition by split (table)",
      "Images, annotation coverage and per-class instance counts for each split."),
+    ("table_capture_season", "Dataset composition by capture season (table)",
+     "Images, splits, per-class instances and median box area for each season."),
     ("table_class_geometry", "Bounding-box geometry by class (table)",
      "Mean±std, median and range per metric per class, in normalised units."),
     ("table_instance_size_categories", "Instance size categories (table)",
@@ -1853,6 +1921,26 @@ def generate_markdown_report(report, raw, figures, issue_paths):
              + [f"{d['total_instances']:,}"]
              for season, d in tags["per_season"].items()]))
         L.append("")
+        # Median box area per class per season. The seasons differ in instance
+        # scale, not only in appearance, so this is the caveat any
+        # season-conditioned detection result has to be read against.
+        classes_with_geo = [c for c in classes
+                            if any(c in d.get("median_geometry", {})
+                                   for d in tags["per_season"].values())]
+        if classes_with_geo:
+            L.append("Median box area per class, as a share of the frame "
+                     "(seasons differ in instance scale, not only appearance):")
+            L.append("")
+            L.append(_md_table(
+                ["Season"] + classes_with_geo + ["Small", "Medium", "Large"],
+                [[season]
+                 + [f"{d['median_geometry'][c]['area'] * 100:.2f}%"
+                    if c in d.get("median_geometry", {}) else "-"
+                    for c in classes_with_geo]
+                 + [f"{d.get('size_categories', {}).get(cat, 0):,}"
+                    for cat in SIZE_CATEGORIES]
+                 for season, d in tags["per_season"].items()]))
+            L.append("")
         if tags.get("other_tags"):
             L.append("Other tags on these images: "
                      + ", ".join(f"`{t}` ({n:,})" for t, n in tags["other_tags"].items())

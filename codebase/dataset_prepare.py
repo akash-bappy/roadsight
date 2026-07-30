@@ -7,9 +7,12 @@ import shutil
 import time
 from pathlib import Path
 
-TRAIN_RATIO = 0.8
-VAL_RATIO = 0.1
-TEST_RATIO = 0.1
+# 70:15:15. The larger validation and test shares are deliberate: the paper reports
+# per-season, per-class AP, which at 80:10:10 would rest on roughly twenty instances a
+# cell. They also match the ratio the manuscript has always stated.
+TRAIN_RATIO = 0.7
+VAL_RATIO = 0.15
+TEST_RATIO = 0.15
 SEED = 42
 
 # Default source when --source is not passed. "local" uses labels already in
@@ -65,6 +68,13 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 # therefore written beside data.yaml as part of the prepared dataset, and
 # dataset_analysis.py reads them from there. Written by write_tags_json().
 TAGS_PATH = DATA_DIR / "tags.json"
+# The capture-season tags, and the single definition of them: dataset_analysis.py
+# imports this rather than keeping its own copy, because a season the splitter
+# stratifies on but the report does not recognise (or vice versa) fails silently --
+# the images simply land in an "untagged" bucket and no error is raised. This is an
+# explicit list, never derived from the tag vocabulary, since `bg`, `crosswalk` and
+# `issue` are tags too.
+SEASONS = ("summer", "winter", "autumn")
 # The search API caps a page at 250 however large a limit is requested.
 SEARCH_PAGE_LIMIT = 250
 # search_all() pages by offset over an ordering the backend does not keep stable,
@@ -302,24 +312,60 @@ def project_image_ids(project) -> dict[str, tuple[str, str]]:
     }
 
 
+def load_tags() -> dict[str, list[str]]:
+    """Read data/tags.json into {stem: [tag, ...]}, or {} when it is absent.
+
+    A missing or unreadable file is not an error: --source local can run with no
+    Roboflow credentials at all, and the split falls back to foreground/background
+    strata only.
+    """
+    if not TAGS_PATH.exists():
+        return {}
+    try:
+        return json.loads(TAGS_PATH.read_text(encoding="utf-8")).get("tags", {})
+    except (OSError, json.JSONDecodeError):
+        print(f"warning: could not read {TAGS_PATH}; splitting without season strata")
+        return {}
+
+
+def stem_season(stem: str, tags: dict[str, list[str]]) -> str:
+    """The stem's capture season, or "untagged" when the tags do not give exactly one.
+
+    A stem carrying two seasons is "untagged" rather than resolved to either: the tags
+    disagree and guessing would put a mislabelled frame in a season stratum. Kept in
+    step with season_map_from_tags() in dataset_analysis.py.
+    """
+    found = sorted(set(SEASONS) & set(tags.get(stem, [])))
+    return found[0] if len(found) == 1 else "untagged"
+
+
+def project_tags_by_stem(project) -> dict[str, list[str]]:
+    """{stem: sorted tags} for every image in the project.
+
+    Stems whose duplicate uploads disagree on tags get the union, so a disagreement
+    surfaces as an image carrying two seasons -- which stem_season() then refuses to
+    resolve -- rather than being silently decided here. Cheap to call repeatedly:
+    fetch_project_images() caches for the run.
+    """
+    merged: dict[str, set[str]] = {}
+    for row in fetch_project_images(project):
+        stem = Path(row["name"]).stem
+        merged.setdefault(stem, set()).update(row.get("tags") or [])
+    return {stem: sorted(tags) for stem, tags in sorted(merged.items())}
+
+
 def write_tags_json(project) -> None:
     """Write data/tags.json: the project's per-image tags, keyed by stem.
 
-    This is the only place the tags are persisted (see TAGS_PATH). Stems whose
-    duplicate uploads disagree on tags are recorded with the union, so a
-    disagreement shows up in the report as an image carrying both seasons rather
-    than being silently resolved here.
+    This is the only place the tags are persisted (see TAGS_PATH).
     """
-    tags_by_stem: dict[str, set[str]] = {}
-    for row in fetch_project_images(project):
-        stem = Path(row["name"]).stem
-        tags_by_stem.setdefault(stem, set()).update(row.get("tags") or [])
+    tags_by_stem = project_tags_by_stem(project)
 
     payload = {
         "source": "roboflow project image tags",
         "generated": _stamp(time.time()),
         "images": len(tags_by_stem),
-        "tags": {stem: sorted(tags) for stem, tags in sorted(tags_by_stem.items())},
+        "tags": tags_by_stem,
     }
     TAGS_PATH.parent.mkdir(parents=True, exist_ok=True)
     TAGS_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
@@ -575,6 +621,47 @@ def split_items(items: list[str], train_ratio: float, val_ratio: float, test_rat
     return train_items, val_items, test_items
 
 
+def stratified_split(
+    matched: list[str],
+    is_background: dict[str, bool],
+    tags: dict[str, list[str]],
+) -> dict[str, tuple[list[str], list[str]]]:
+    """Split within (season x foreground/background) strata.
+
+    Returns {split: (foreground stems, background stems)}.
+
+    Stratifying on both keys at once, rather than on either alone, is the point. A
+    season-blind split put winter at 34% of test against 27% of the data. Season and
+    background are also correlated -- 23% of winter images are negatives against 4% of
+    summer -- so holding one fixed still lets the other drift. Each stratum gets its own
+    seed so its shuffle is independent and reproducible.
+
+    With no tags at all (--source local and no data/tags.json) this degrades to the
+    foreground/background split that preceded it rather than failing.
+    """
+    if not tags:
+        print("no season tags available -> splitting on foreground/background only")
+
+    strata: dict[tuple[str, str], list[str]] = {}
+    for stem in matched:
+        season = stem_season(stem, tags) if tags else "all"
+        strata.setdefault((season, "bg" if is_background[stem] else "fg"), []).append(stem)
+
+    per_split: dict[str, tuple[list[str], list[str]]] = {s: ([], []) for s in SPLITS}
+    for index, (key, stems) in enumerate(sorted(strata.items())):
+        # Sorted so the shuffle input does not depend on label_index insertion order.
+        stems.sort()
+        parts = split_items(stems, TRAIN_RATIO, VAL_RATIO, TEST_RATIO, SEED + index)
+        slot = 1 if key[1] == "bg" else 0
+        for split, part in zip(SPLITS, parts):
+            per_split[split][slot].extend(part)
+        print(
+            f"stratum {key[0]}/{key[1]}: n={len(stems)} -> "
+            + ", ".join(f"{s}={len(p)}" for s, p in zip(SPLITS, parts))
+        )
+    return per_split
+
+
 def reset_output_dirs(dry_run: bool) -> None:
     for split in SPLITS:
         for kind in ("images", "labels"):
@@ -693,19 +780,13 @@ def main() -> None:
     if missing:
         print(f"warning: {len(missing)} labels have no matching image (skipped)")
 
-    # Empty label files are background/negative samples; split them separately
-    # so they are distributed proportionally across train/valid/test.
-    foreground = [stem for stem in matched if label_index[stem].stat().st_size > 0]
-    background = [stem for stem in matched if label_index[stem].stat().st_size == 0]
+    # Empty label files are background/negative samples.
+    is_background = {stem: label_index[stem].stat().st_size == 0 for stem in matched}
+    foreground = [stem for stem in matched if not is_background[stem]]
+    background = [stem for stem in matched if is_background[stem]]
 
-    fg_train, fg_valid, fg_test = split_items(foreground, TRAIN_RATIO, VAL_RATIO, TEST_RATIO, SEED)
-    bg_train, bg_valid, bg_test = split_items(background, TRAIN_RATIO, VAL_RATIO, TEST_RATIO, SEED + 1)
-
-    per_split = {
-        "train": (fg_train, bg_train),
-        "valid": (fg_valid, bg_valid),
-        "test": (fg_test, bg_test),
-    }
+    tags = project_tags_by_stem(project) if project is not None else load_tags()
+    per_split = stratified_split(matched, is_background, tags)
 
     reset_output_dirs(args.dry_run)
 
