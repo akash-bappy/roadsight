@@ -658,12 +658,7 @@ def build_report():
     raw = {k: [] for k in (
         "widths", "heights", "areas", "aspect_ratios", "widths_px", "heights_px",
         "bbox_areas_px", "aspect_px", "x_centers", "y_centers", "class_ids",
-        "size_categories", "seasons", "objects_per_image")}
-    # Season per instance, parallel to the arrays above. The per-season table
-    # aggregates to medians; the season figure needs the distribution behind
-    # them, and re-deriving stem -> season at figure time would be a second
-    # lookup of the same map against a different set of instances.
-    instance_seasons = season_map()
+        "size_categories", "objects_per_image")}
     default_w = int(np.median(image_props["widths"])) if image_props["widths"] else 1
     default_h = int(np.median(image_props["heights"])) if image_props["heights"] else 1
 
@@ -690,7 +685,6 @@ def build_report():
             raw["y_centers"].append(inst.cy)
             raw["class_ids"].append(inst.class_id)
             raw["size_categories"].append(size_category(inst.bbox_area))
-            raw["seasons"].append(instance_seasons.get(inst.stem, "untagged"))
         per_split_instances[split] = instances_by_split[split]
 
     # --- Per-image structure: density and class co-occurrence ---
@@ -1003,6 +997,11 @@ RETIRED_ARTEFACTS = (
     # Superseded by the class_cooccurrence_matrix figure, whose annotated cells
     # carry every number this table did.
     "table_class_cooccurrence",
+    # Per-class area conditioned on capture season. The one thing it added over
+    # the season rows of the composition table -- that the summer/winter gap is
+    # 1.8x on roundabout but 1.1x on x_intersection, inside the spread -- is a
+    # clause in the Capture season paragraph, which is not worth a float.
+    "season_instance_scale",
 )
 
 
@@ -1064,20 +1063,11 @@ def _latex_table(name, columns, rows, align=None):
     return tex_path
 
 
-def _style_boxplot(bp, colors, hatch=None, edgecolors=None):
-    """Colour a boxplot's boxes and mute its whiskers.
-
-    `hatch` and `edgecolors` exist for the season figure, which needs two boxes
-    per class distinguished without spending a second colour channel: colour
-    stays bound to class (as in every other figure and both tables), and season
-    is carried by fill texture instead.
-    """
-    for i, (patch, color) in enumerate(zip(bp["boxes"], colors)):
+def _style_boxplot(bp, colors):
+    for patch, color in zip(bp["boxes"], colors):
         patch.set_facecolor(color)
         patch.set_alpha(0.85)
-        patch.set_edgecolor(edgecolors[i] if edgecolors else "#fcfcfb")
-        if hatch:
-            patch.set_hatch(hatch)
+        patch.set_edgecolor("#fcfcfb")
     for element in ("whiskers", "caps"):
         for line in bp[element]:
             line.set_color("#898781")
@@ -1322,10 +1312,6 @@ def generate_figures(report, raw):
     plt.close(fig)
 
     # Tables: composition, size categories, per-class geometry.
-    # 4. Instance scale by class and capture season: the distributions behind
-    # the season medians in the composition table.
-    add_season_scale_figure(figures, plt, raw)
-
     add_table_figures(figures, report, raw, plt)
 
     add_sample_montage(figures, plt)
@@ -1558,115 +1544,6 @@ def _render_table(figures, plt, name, title, columns, rows, data, note=None,
     fig.tight_layout()
     figures.append(_save(fig, name, data))
     _latex_table(name, columns, rows, align=tex_align)
-    plt.close(fig)
-
-
-def add_season_scale_figure(figures, plt, raw):
-    """Instance-area distribution per class, split by capture season.
-
-    This is the one claim the composition table asserts but cannot show. The
-    table has room for one median per season, so "summer boxes are larger, and
-    the gap holds within every class" arrives as a summary statistic the reader
-    has to trust. Here the distributions are drawn per class, which both
-    supports the claim and qualifies it: the gap is 1.8x on roundabout and 1.5x
-    on t_intersection, but x_intersection is 1.1x -- inside the spread, so the
-    class that is already hardest to detect is the one where season buys least.
-    A reader cannot get that from two medians.
-
-    Season is a confound for any season-conditioned detection result: winter
-    frames were flown higher, so a winter AP drop is partly a small-object
-    problem rather than an appearance problem. That is an argument about
-    distributions, so it needs the distributions.
-
-    Colour stays bound to class -- the same three-slot palette the montage,
-    scatter and both tables use -- and season is carried by fill texture, so the
-    figure adds a factor without adding a colour vocabulary to learn.
-    """
-    areas = np.array(raw["areas"], dtype=float) * 100.0  # % of frame
-    cls = np.array(raw["class_ids"])
-    seas = np.array(raw["seasons"], dtype=object)
-    present = [c for c in sorted(set(cls.tolist())) if 0 <= c < len(CLASS_NAMES)]
-    # Only the tagged seasons get a box. `untagged` is 4 frames / 8 instances --
-    # too few for a quartile, and drawing one anyway would imply a third
-    # population the data cannot support.
-    shown = [s for s in SEASONS if (seas == s).sum() > 0]
-    if not present or len(shown) < 2:
-        return
-
-    fig, ax = plt.subplots(figsize=(3.6, 2.34))
-    ax.set_yscale("log")
-    width = 0.34
-    offsets = np.linspace(-width / 2, width / 2, len(shown)) if len(shown) > 1 else [0]
-    manifest, group_top = {}, {}
-    for si, season in enumerate(shown):
-        data, colors = [], []
-        for cid in present:
-            m = (cls == cid) & (seas == season)
-            vals = areas[m]
-            data.append(vals)
-            colors.append(class_color(cid))
-            manifest.setdefault(class_name(cid), {})[season] = {
-                "instances": int(m.sum()),
-                "median_area_pct": round(float(np.median(vals)), 3) if m.sum() else None,
-                "q1_pct": round(float(np.percentile(vals, 25)), 3) if m.sum() else None,
-                "q3_pct": round(float(np.percentile(vals, 75)), 3) if m.sum() else None,
-            }
-        bp = ax.boxplot(data, positions=np.arange(len(present)) + offsets[si],
-                        widths=width * 0.85, patch_artist=True, showfliers=False,
-                        medianprops={"linewidth": 1.2})
-        # Summer solid, winter hatched: texture is the season channel.
-        _style_boxplot(bp, colors, hatch=None if si == 0 else "////",
-                       edgecolors=None if si == 0 else colors)
-        # Tallest drawn element per class, for placing the ratio label and for
-        # telling _clear_legend what it must not cover.
-        for i, cap in enumerate(bp["caps"][1::2]):
-            group_top[i] = max(group_top.get(i, 0), float(cap.get_ydata()[0]))
-
-    # State the finding on the figure: the summer:winter ratio of medians is what
-    # the panel exists to show, and it should not have to be measured off a log
-    # axis. Each label sits above its own group rather than on one shared line --
-    # the groups differ by an order of magnitude, so a shared line would float
-    # far above the two smaller classes and leave the panel half empty.
-    label_xy = []
-    for i, cid in enumerate(present):
-        med = [manifest[class_name(cid)][s]["median_area_pct"] for s in shown]
-        if all(med):
-            y = group_top[i] * 1.35
-            ax.text(i, y, f"{med[0] / med[1]:.1f}$\\times$", ha="center",
-                    va="bottom", fontsize=9, color="#52514e")
-            label_xy.append((i, y))
-    ax.set_ylabel("Box area (% of frame)", fontsize=10)
-    abbrev = class_abbrev_map([class_name(c) for c in present])
-    ax.set_xticks(np.arange(len(present)))
-    ax.set_xticklabels([abbrev[class_name(c)] for c in present], fontsize=10)
-    ax.tick_params(labelsize=9.5, length=0)
-    ax.grid(True, axis="y")
-    ax.set_axisbelow(True)
-    # Grey swatches, not class colours: the legend explains the texture channel
-    # only. Colour is already keyed to class by the x axis and by every other
-    # figure, and a coloured swatch here would suggest season had a colour too.
-    handles = [
-        plt.Rectangle((0, 0), 1, 1, fc="#b8b6ae", ec="#fcfcfb"),
-        plt.Rectangle((0, 0), 1, 1, fc="#b8b6ae", ec="#b8b6ae", hatch="////"),
-    ]
-    legend = ax.legend(handles, [s.capitalize() for s in shown], fontsize=9,
-                       frameon=False, loc="upper right", handlelength=1.5,
-                       handleheight=0.9, borderpad=0.2, labelspacing=0.3)
-    fig.tight_layout(pad=0.3)
-    # Lift the top until the legend clears both the whisker caps and the ratio
-    # labels, measured rather than guessed (see _clear_legend).
-    _clear_legend(ax, legend,
-                  [x for x, _ in label_xy] + list(group_top.keys()),
-                  [y for _, y in label_xy] + list(group_top.values()))
-    figures.append(_save(fig, "season_instance_scale",
-                         {"chart": "grouped_boxplot",
-                          "x": "class", "y": "bbox_area_pct_of_frame",
-                          "group": "capture_season", "y_scale": "log",
-                          "note": "whiskers 1.5 IQR, outliers hidden; untagged "
-                                  "frames excluded (8 instances). "
-                                  + class_abbrev_legend([class_name(c) for c in present]),
-                          "seasons_shown": shown,
-                          "per_class": manifest}))
     plt.close(fig)
 
 
@@ -2020,10 +1897,6 @@ FIGURE_META = [
      "Instance width against height in pixels, coloured by class."),
     ("object_center_heatmap", "Box centre spatial distribution",
      "Where object centres fall within the frame."),
-    ("season_instance_scale", "Instance scale by class and season",
-     "Box-area distribution per class, summer against winter, with the ratio of "
-     "medians; the scale gap is large on roundabout and marginal on "
-     "x_intersection."),
     ("class_cooccurrence_matrix", "Class co-occurrence",
      "How often pairs of classes share an image, with the row-conditional share."),
 ]
