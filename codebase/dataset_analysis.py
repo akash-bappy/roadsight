@@ -494,7 +494,22 @@ ISSUE_DESCRIPTIONS = {
 
 # ===== REPORT ASSEMBLY =====
 
-def build_tag_stats(instances_by_split, split_stats):
+def _season_median(per_class_boxes, idx, scale=None):
+    """Median of one box dimension over every instance of a season.
+
+    `per_class_boxes` is {class_name: [(w, h, area), ...]}; `idx` picks w or h.
+    The median is taken over the flattened list, not over per-class medians --
+    a median of medians is not a median, and the classes are far from equally
+    numerous (t_intersection outnumbers x_intersection two to one in summer).
+    """
+    vals = [v[idx] for boxes in per_class_boxes.values() for v in boxes]
+    if not vals:
+        return None
+    med = float(np.median(vals))
+    return round(med * scale, 1) if scale else round(med, 4)
+
+
+def build_tag_stats(instances_by_split, split_stats, common_w=0, common_h=0):
     """Cross-tabulate the Roboflow image tags against the splits and classes.
 
     Only stems actually present in the splits are counted, so these numbers
@@ -502,6 +517,13 @@ def build_tag_stats(instances_by_split, split_stats):
     also holds unassigned uploads). Coverage is reported explicitly because a
     tag source that misses part of the dataset makes every share below a
     share of the covered subset, not of the data.
+
+    `common_w`/`common_h` are the modal frame size, used to report per-season box
+    medians in pixels alongside the normalised ones. The paper's composition table
+    states split and season scale in the same pixel column, and per-split medians
+    are already produced this way (`bounding_boxes.per_split.width_px`); computing
+    the season half by hand from the same labels would be a second implementation
+    of one number, which is how the two halves drift apart.
     """
     tags = image_tags()
     seasons = season_map()
@@ -552,6 +574,10 @@ def build_tag_stats(instances_by_split, split_stats):
             "median_area": round(float(np.median(
                 [v[2] for vals in per_season_areas[season].values() for v in vals]
             )), 5) if per_season_areas[season] else None,
+            "median_width": _season_median(per_season_areas[season], 0),
+            "median_height": _season_median(per_season_areas[season], 1),
+            "median_width_px": _season_median(per_season_areas[season], 0, common_w),
+            "median_height_px": _season_median(per_season_areas[season], 1, common_h),
             "median_geometry": {
                 name: {
                     "width": round(float(np.median([v[0] for v in vals])), 4),
@@ -632,7 +658,12 @@ def build_report():
     raw = {k: [] for k in (
         "widths", "heights", "areas", "aspect_ratios", "widths_px", "heights_px",
         "bbox_areas_px", "aspect_px", "x_centers", "y_centers", "class_ids",
-        "size_categories", "objects_per_image")}
+        "size_categories", "seasons", "objects_per_image")}
+    # Season per instance, parallel to the arrays above. The per-season table
+    # aggregates to medians; the season figure needs the distribution behind
+    # them, and re-deriving stem -> season at figure time would be a second
+    # lookup of the same map against a different set of instances.
+    instance_seasons = season_map()
     default_w = int(np.median(image_props["widths"])) if image_props["widths"] else 1
     default_h = int(np.median(image_props["heights"])) if image_props["heights"] else 1
 
@@ -659,6 +690,7 @@ def build_report():
             raw["y_centers"].append(inst.cy)
             raw["class_ids"].append(inst.class_id)
             raw["size_categories"].append(size_category(inst.bbox_area))
+            raw["seasons"].append(instance_seasons.get(inst.stem, "untagged"))
         per_split_instances[split] = instances_by_split[split]
 
     # --- Per-image structure: density and class co-occurrence ---
@@ -776,7 +808,8 @@ def build_report():
         },
     }
 
-    tag_stats = build_tag_stats(instances_by_split, split_stats)
+    tag_stats = build_tag_stats(instances_by_split, split_stats,
+                                common_w=common_w, common_h=common_h)
 
     report = {
         "dataset_overview": {
@@ -923,14 +956,22 @@ FIGURE_DPI = 300
 VECTOR_FIGURES = False
 
 
-def _save(fig, name, data):
-    """Save a figure as PNG (+ optional vector PDF) and a companion JSON."""
+def _save(fig, name, data, pad_inches=None):
+    """Save a figure as PNG (+ optional vector PDF) and a companion JSON.
+
+    `pad_inches` overrides the border savefig leaves outside the tight bounding
+    box (matplotlib's default is 0.1in). Plots want that default -- their tick
+    labels sit right at the edge of the box. The photo montage does not: 0.1in of
+    white on a figure whose whole job is image area is 0.1in of image area given
+    away, and the float already has the caption's leading below it.
+    """
     png_path = FIGURE_DIR / f"{name}.png"
     json_path = FIGURE_DIR / f"{name}.json"
     pdf_path = FIGURE_DIR / f"{name}.pdf"
-    fig.savefig(png_path, dpi=FIGURE_DPI, bbox_inches="tight")
+    pad = {} if pad_inches is None else {"pad_inches": pad_inches}
+    fig.savefig(png_path, dpi=FIGURE_DPI, bbox_inches="tight", **pad)
     if VECTOR_FIGURES:
-        fig.savefig(pdf_path, bbox_inches="tight")
+        fig.savefig(pdf_path, bbox_inches="tight", **pad)
     elif pdf_path.exists():
         # Self-correcting: a stale PDF from a previous VECTOR_FIGURES run would
         # otherwise keep winning, because pdflatex prefers .pdf over .png for an
@@ -1023,11 +1064,20 @@ def _latex_table(name, columns, rows, align=None):
     return tex_path
 
 
-def _style_boxplot(bp, colors):
-    for patch, color in zip(bp["boxes"], colors):
+def _style_boxplot(bp, colors, hatch=None, edgecolors=None):
+    """Colour a boxplot's boxes and mute its whiskers.
+
+    `hatch` and `edgecolors` exist for the season figure, which needs two boxes
+    per class distinguished without spending a second colour channel: colour
+    stays bound to class (as in every other figure and both tables), and season
+    is carried by fill texture instead.
+    """
+    for i, (patch, color) in enumerate(zip(bp["boxes"], colors)):
         patch.set_facecolor(color)
         patch.set_alpha(0.85)
-        patch.set_edgecolor("#fcfcfb")
+        patch.set_edgecolor(edgecolors[i] if edgecolors else "#fcfcfb")
+        if hatch:
+            patch.set_hatch(hatch)
     for element in ("whiskers", "caps"):
         for line in bp[element]:
             line.set_color("#898781")
@@ -1272,6 +1322,10 @@ def generate_figures(report, raw):
     plt.close(fig)
 
     # Tables: composition, size categories, per-class geometry.
+    # 4. Instance scale by class and capture season: the distributions behind
+    # the season medians in the composition table.
+    add_season_scale_figure(figures, plt, raw)
+
     add_table_figures(figures, report, raw, plt)
 
     add_sample_montage(figures, plt)
@@ -1381,8 +1435,9 @@ def _select_montage_samples(per_class=2):
        stem distance from frames already chosen, so panels spread across sites.
 
     2. *Season coverage*, when the data can supply it. Frames are grouped by
-       season and drawn round-robin, so a class with both seasons available
-       contributes one of each rather than two of whichever is more common.
+       season and drawn round-robin over the tagged seasons, so a class with both
+       seasons available contributes one of each before it contributes a second
+       of either. Untagged frames are only drawn once the tagged buckets run dry.
 
     Returns [(img, split, class_id, season|None), ...] ordered class-major.
     """
@@ -1414,22 +1469,29 @@ def _select_montage_samples(per_class=2):
         buckets = defaultdict(list)
         for entry in pool:
             buckets[entry[3]].append(entry)
-        order = [s for s in SEASONS if s in buckets] + \
-                [k for k in buckets if k not in SEASONS]
+        order = [s for s in SEASONS if s in buckets]
+        # Untagged frames are a last resort, drawn only once every tagged season
+        # is exhausted. Putting them in the same round-robin as the seasons spent
+        # a whole row on them at per_class=3 -- there are four such frames in the
+        # dataset, so that row said nothing about season, which is what the rows
+        # are for. With two seasons tagged and three rows the draw is
+        # summer, winter, summer: a repeat of the larger season, not a filler row.
+        fallback = [k for k in buckets if k not in SEASONS]
         picked = []
-        while len(picked) < per_class and any(buckets[k] for k in order):
-            for key in order:
-                if len(picked) >= per_class or not buckets[key]:
-                    continue
-                taken = {stem_number(e) for e in picked + chosen}
-                # Farthest stem from anything already shown = most likely a
-                # different site; instance count only breaks ties.
-                best = max(buckets[key], key=lambda e: (
-                    min((abs(stem_number(e) - t) for t in taken), default=10**6),
-                    e[4]))
-                buckets[key].remove(best)
-                picked.append(best)
-                used_images.add(best[0])
+        for keys in (order, fallback):
+            while len(picked) < per_class and any(buckets[k] for k in keys):
+                for key in keys:
+                    if len(picked) >= per_class or not buckets[key]:
+                        continue
+                    taken = {stem_number(e) for e in picked + chosen}
+                    # Farthest stem from anything already shown = most likely a
+                    # different site; instance count only breaks ties.
+                    best = max(buckets[key], key=lambda e: (
+                        min((abs(stem_number(e) - t) for t in taken), default=10**6),
+                        e[4]))
+                    buckets[key].remove(best)
+                    picked.append(best)
+                    used_images.add(best[0])
         chosen.extend(picked)
     return [(img, split, cid, season) for img, split, cid, season, _ in chosen]
 
@@ -1496,6 +1558,115 @@ def _render_table(figures, plt, name, title, columns, rows, data, note=None,
     fig.tight_layout()
     figures.append(_save(fig, name, data))
     _latex_table(name, columns, rows, align=tex_align)
+    plt.close(fig)
+
+
+def add_season_scale_figure(figures, plt, raw):
+    """Instance-area distribution per class, split by capture season.
+
+    This is the one claim the composition table asserts but cannot show. The
+    table has room for one median per season, so "summer boxes are larger, and
+    the gap holds within every class" arrives as a summary statistic the reader
+    has to trust. Here the distributions are drawn per class, which both
+    supports the claim and qualifies it: the gap is 1.8x on roundabout and 1.5x
+    on t_intersection, but x_intersection is 1.1x -- inside the spread, so the
+    class that is already hardest to detect is the one where season buys least.
+    A reader cannot get that from two medians.
+
+    Season is a confound for any season-conditioned detection result: winter
+    frames were flown higher, so a winter AP drop is partly a small-object
+    problem rather than an appearance problem. That is an argument about
+    distributions, so it needs the distributions.
+
+    Colour stays bound to class -- the same three-slot palette the montage,
+    scatter and both tables use -- and season is carried by fill texture, so the
+    figure adds a factor without adding a colour vocabulary to learn.
+    """
+    areas = np.array(raw["areas"], dtype=float) * 100.0  # % of frame
+    cls = np.array(raw["class_ids"])
+    seas = np.array(raw["seasons"], dtype=object)
+    present = [c for c in sorted(set(cls.tolist())) if 0 <= c < len(CLASS_NAMES)]
+    # Only the tagged seasons get a box. `untagged` is 4 frames / 8 instances --
+    # too few for a quartile, and drawing one anyway would imply a third
+    # population the data cannot support.
+    shown = [s for s in SEASONS if (seas == s).sum() > 0]
+    if not present or len(shown) < 2:
+        return
+
+    fig, ax = plt.subplots(figsize=(3.6, 2.34))
+    ax.set_yscale("log")
+    width = 0.34
+    offsets = np.linspace(-width / 2, width / 2, len(shown)) if len(shown) > 1 else [0]
+    manifest, group_top = {}, {}
+    for si, season in enumerate(shown):
+        data, colors = [], []
+        for cid in present:
+            m = (cls == cid) & (seas == season)
+            vals = areas[m]
+            data.append(vals)
+            colors.append(class_color(cid))
+            manifest.setdefault(class_name(cid), {})[season] = {
+                "instances": int(m.sum()),
+                "median_area_pct": round(float(np.median(vals)), 3) if m.sum() else None,
+                "q1_pct": round(float(np.percentile(vals, 25)), 3) if m.sum() else None,
+                "q3_pct": round(float(np.percentile(vals, 75)), 3) if m.sum() else None,
+            }
+        bp = ax.boxplot(data, positions=np.arange(len(present)) + offsets[si],
+                        widths=width * 0.85, patch_artist=True, showfliers=False,
+                        medianprops={"linewidth": 1.2})
+        # Summer solid, winter hatched: texture is the season channel.
+        _style_boxplot(bp, colors, hatch=None if si == 0 else "////",
+                       edgecolors=None if si == 0 else colors)
+        # Tallest drawn element per class, for placing the ratio label and for
+        # telling _clear_legend what it must not cover.
+        for i, cap in enumerate(bp["caps"][1::2]):
+            group_top[i] = max(group_top.get(i, 0), float(cap.get_ydata()[0]))
+
+    # State the finding on the figure: the summer:winter ratio of medians is what
+    # the panel exists to show, and it should not have to be measured off a log
+    # axis. Each label sits above its own group rather than on one shared line --
+    # the groups differ by an order of magnitude, so a shared line would float
+    # far above the two smaller classes and leave the panel half empty.
+    label_xy = []
+    for i, cid in enumerate(present):
+        med = [manifest[class_name(cid)][s]["median_area_pct"] for s in shown]
+        if all(med):
+            y = group_top[i] * 1.35
+            ax.text(i, y, f"{med[0] / med[1]:.1f}$\\times$", ha="center",
+                    va="bottom", fontsize=9, color="#52514e")
+            label_xy.append((i, y))
+    ax.set_ylabel("Box area (% of frame)", fontsize=10)
+    abbrev = class_abbrev_map([class_name(c) for c in present])
+    ax.set_xticks(np.arange(len(present)))
+    ax.set_xticklabels([abbrev[class_name(c)] for c in present], fontsize=10)
+    ax.tick_params(labelsize=9.5, length=0)
+    ax.grid(True, axis="y")
+    ax.set_axisbelow(True)
+    # Grey swatches, not class colours: the legend explains the texture channel
+    # only. Colour is already keyed to class by the x axis and by every other
+    # figure, and a coloured swatch here would suggest season had a colour too.
+    handles = [
+        plt.Rectangle((0, 0), 1, 1, fc="#b8b6ae", ec="#fcfcfb"),
+        plt.Rectangle((0, 0), 1, 1, fc="#b8b6ae", ec="#b8b6ae", hatch="////"),
+    ]
+    legend = ax.legend(handles, [s.capitalize() for s in shown], fontsize=9,
+                       frameon=False, loc="upper right", handlelength=1.5,
+                       handleheight=0.9, borderpad=0.2, labelspacing=0.3)
+    fig.tight_layout(pad=0.3)
+    # Lift the top until the legend clears both the whisker caps and the ratio
+    # labels, measured rather than guessed (see _clear_legend).
+    _clear_legend(ax, legend,
+                  [x for x, _ in label_xy] + list(group_top.keys()),
+                  [y for _, y in label_xy] + list(group_top.values()))
+    figures.append(_save(fig, "season_instance_scale",
+                         {"chart": "grouped_boxplot",
+                          "x": "class", "y": "bbox_area_pct_of_frame",
+                          "group": "capture_season", "y_scale": "log",
+                          "note": "whiskers 1.5 IQR, outliers hidden; untagged "
+                                  "frames excluded (8 instances). "
+                                  + class_abbrev_legend([class_name(c) for c in present]),
+                          "seasons_shown": shown,
+                          "per_class": manifest}))
     plt.close(fig)
 
 
@@ -1664,13 +1835,24 @@ def add_table_figures(figures, report, raw, plt):
     # percentage, so the matrix is a superset of the table it replaced.
 
 
-def add_sample_montage(figures, plt, per_class=2):
+def add_sample_montage(figures, plt, per_class=3):
     """Qualitative figure: real annotated frames with ground-truth boxes drawn.
 
     Laid out class-major -- one column per class, `per_class` rows -- so the
     grid reads as a taxonomy: each column is what that class looks like, each
-    row a different site (and a different season once the labelled data carries
-    season tags). With three classes and per_class=2 that is the 3x2 grid.
+    row a different site drawn from a different season where the tags allow.
+    With three classes and per_class=3 that is the 3x3 grid.
+
+    Nothing is written on the canvas but the legend under it: the figure prints at
+    a 237pt single column, where a per-panel caption or an axis heading lands at
+    3-6pt and costs image height to say what the paper's caption says in body
+    type. So the class is carried by the box colour, the legend decodes it, and
+    the row/column structure is stated in the caption -- with the per-panel
+    season, frame ID and split in the companion JSON, which `row_seasons` records
+    for the caption to be checked against.
+
+    Boxes carry no text either. The per-box name badges this replaced covered a
+    good part of every small x_intersection they sat on.
     """
     from matplotlib.patches import Rectangle
 
@@ -1684,9 +1866,41 @@ def add_sample_montage(figures, plt, per_class=2):
     # Size each cell from the first frame's aspect so the grid stays proportional.
     first = _load_display(samples[0][0])
     cell_aspect = first.shape[0] / first.shape[1]
-    cell_w = 10.0 / cols
-    fig, axes = plt.subplots(rows, cols, squeeze=False,
-                             figsize=(10, rows * cell_w * cell_aspect + 0.9))
+    # Canvas 4.0in wide, not the 10in this used to be authored at. The paper prints
+    # it at a 237pt single column, so a 10in canvas was downscaled 0.33x and the
+    # legend with it -- 9pt reached the page at 3pt. 4.0in lands at the 0.7-0.85
+    # downscale the rest of the figures in this file are authored for (see
+    # FIGURE_DPI), which keeps the legend near 7pt on the page.
+    #
+    # Every margin is only what something actually occupies: the legend strip at
+    # the bottom, and a hairline elsewhere so the panel spines are not clipped.
+    # The height is then solved from the panel geometry rather than guessed, and
+    # the margins are set directly instead of by tight_layout, because imshow holds
+    # each panel to the frame's aspect: any row whose axes box is taller than
+    # width * aspect letterboxes the photo and opens a white band under every panel
+    # in it. tight_layout divides the leftovers evenly and knows nothing about the
+    # image aspect, which is exactly how those bands appeared. Solving instead means
+    # the axes box already has the photo's aspect, so nothing letterboxes and the
+    # 9 frames use the whole float -- the point of a qualitative figure in a
+    # single column is image area, and text on the canvas is image area spent.
+    #
+    # The bottom margin is the legend strip: its own height (~0.15in at 8pt) plus
+    # the gap that separates it from the last row of panels. Legend text hard
+    # against the frames read as a fourth row of the grid, so the gap is the
+    # larger half of this number, not a rounding of it.
+    MARGINS = {"left": 0.01, "right": 0.01, "top": 0.01, "bottom": 0.36}
+    GAP = 0.012  # inter-panel gap, as a fraction of a cell
+    fig_w = 4.0
+    cell_w = ((fig_w - MARGINS["left"] - MARGINS["right"])
+              / (cols + (cols - 1) * GAP))
+    cell_h = cell_w * cell_aspect
+    fig_h = (rows + (rows - 1) * GAP) * cell_h + MARGINS["top"] + MARGINS["bottom"]
+    fig, axes = plt.subplots(rows, cols, squeeze=False, figsize=(fig_w, fig_h))
+    fig.subplots_adjust(left=MARGINS["left"] / fig_w,
+                        right=1 - MARGINS["right"] / fig_w,
+                        top=1 - MARGINS["top"] / fig_h,
+                        bottom=MARGINS["bottom"] / fig_h,
+                        wspace=GAP, hspace=GAP)
 
     # Place each sample in its class's column, in pick order down the rows.
     slots, row_of = {}, defaultdict(int)
@@ -1696,6 +1910,22 @@ def add_sample_montage(figures, plt, per_class=2):
         row_of[cid] += 1
         if r < rows:
             slots[(r, class_ids.index(cid))] = entry
+
+    # What each row is, from the seasons the row actually holds: unanimous -> that
+    # season; disagreeing -> "mixed"; none tagged -> "untagged". Nothing is drawn
+    # from this -- it goes into the companion JSON, so the caption's claim about
+    # the rows can be checked against the artefact rather than trusted.
+    row_seasons = []
+    for r in range(rows):
+        found = {slots[(r, c)][3] for c in range(cols) if (r, c) in slots}
+        tagged = {s for s in found if s}
+        if len(tagged) == 1:
+            row_seasons.append(tagged.pop())
+        elif tagged:
+            row_seasons.append("mixed")
+        else:
+            row_seasons.append("untagged")
+
     ordered = [slots.get((r, c)) for r in range(rows) for c in range(cols)]
     axes = axes.ravel()
     for ax, entry in zip(axes, ordered):
@@ -1717,13 +1947,10 @@ def add_sample_montage(figures, plt, per_class=2):
         instances, _ = parse_label_file(label_path, split)
         boxes = []
         for inst in instances:
-            col = class_color(inst.class_id)
             x0, y0 = (inst.cx - inst.w / 2) * w, (inst.cy - inst.h / 2) * h
             ax.add_patch(Rectangle((x0, y0), inst.w * w, inst.h * h, fill=False,
-                                   edgecolor=col, linewidth=1.6))
-            ax.text(x0 + 1, max(y0 - 2, 8), class_name(inst.class_id), fontsize=7,
-                    color="#ffffff", va="bottom",
-                    bbox=dict(boxstyle="square,pad=0.12", fc=col, ec="none"))
+                                   edgecolor=class_color(inst.class_id),
+                                   linewidth=0.8))
             used_classes.add(inst.class_id)
             boxes.append({"class": class_name(inst.class_id),
                           "bbox": [round(inst.cx, 4), round(inst.cy, 4),
@@ -1732,11 +1959,6 @@ def add_sample_montage(figures, plt, per_class=2):
         ax.grid(False)
         for s in ax.spines.values():
             s.set_edgecolor("#c3c2b7")
-        # Caption the panel with what it is an example of, then its provenance.
-        caption = f"{class_name(focus_cid)} · {img_path.stem} · {split}"
-        if season:
-            caption += f" · {season}"
-        ax.set_xlabel(caption, fontsize=8, color="#898781")
         manifest.append({"image": img_path.name, "split": split,
                          "example_of": class_name(focus_cid), "season": season,
                          "instances": boxes})
@@ -1748,17 +1970,27 @@ def add_sample_montage(figures, plt, per_class=2):
     handles = [Rectangle((0, 0), 1, 1, fc=class_color(c), ec="none")
                for c in sorted(used_classes)]
     labels = [class_name(c) for c in sorted(used_classes)]
+    # Legend pinned to the floor of the bottom margin reserved for it above, so
+    # the gap it leaves under the panels is that margin less the legend's own
+    # height. No tight_layout, which would undo the solved margins.
     fig.legend(handles, labels, loc="lower center", ncol=len(labels),
-               frameon=False, fontsize=9)
-    fig.tight_layout(rect=(0, 0.045, 1, 1))
+               frameon=False, fontsize=8, handlelength=1.4, handleheight=0.8,
+               columnspacing=1.2, handletextpad=0.5,
+               bbox_to_anchor=(0.5, 0.0))
     seasons_shown = sorted({m["season"] for m in manifest if m["season"]})
     figures.append(_save(fig, "sample_annotated_frames",
                          {"chart": "image_montage",
-                          "layout": f"{rows} rows x {cols} columns, one column per class",
+                          "layout": f"{rows} rows x {cols} columns, one row per "
+                                    f"capture season, one column per class",
                           "note": "qualitative examples; boxes in YOLO-normalised cx cy w h",
+                          "columns": [class_name(c) for c in class_ids],
+                          # What the row labels in the figure actually claim, so
+                          # the caption can be checked against the artefact.
+                          "row_seasons": row_seasons,
                           "seasons_shown": seasons_shown,
                           "season_source": tag_source(),
-                          "samples": manifest}))
+                          "samples": manifest},
+                         pad_inches=0.015))
     if not seasons_shown:
         print("  note: no season tag covers the labelled data — montage rows are "
               "distinct sites, not seasons (see season_map()).")
@@ -1788,6 +2020,10 @@ FIGURE_META = [
      "Instance width against height in pixels, coloured by class."),
     ("object_center_heatmap", "Box centre spatial distribution",
      "Where object centres fall within the frame."),
+    ("season_instance_scale", "Instance scale by class and season",
+     "Box-area distribution per class, summer against winter, with the ratio of "
+     "medians; the scale gap is large on roundabout and marginal on "
+     "x_intersection."),
     ("class_cooccurrence_matrix", "Class co-occurrence",
      "How often pairs of classes share an image, with the row-conditional share."),
 ]
