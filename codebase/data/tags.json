@@ -1,6 +1,6 @@
 {
   "source": "roboflow project image tags",
-  "generated": "2026-07-30 00:28:27",
+  "generated": "2026-08-03 18:40:50",
   "images": 1147,
   "tags": {
     "0001": [
@@ -461,18 +461,28 @@
       "winter"
     ],
     "0126": [
+      "issue",
+      "resolved",
       "winter"
     ],
     "0127": [
+      "issue",
+      "resolved",
       "winter"
     ],
     "0128": [
+      "issue",
+      "resolved",
       "winter"
     ],
     "0129": [
+      "issue",
+      "resolved",
       "winter"
     ],
     "0130": [
+      "issue",
+      "resolved",
       "winter"
     ],
     "0131": [
@@ -558,10 +568,12 @@
     ],
     "0158": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0159": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0160": [
@@ -571,14 +583,17 @@
     ],
     "0161": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0162": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0163": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0164": [
@@ -586,14 +601,17 @@
     ],
     "0165": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0166": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0167": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0168": [
@@ -601,10 +619,12 @@
     ],
     "0169": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0170": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0171": [
@@ -612,26 +632,32 @@
     ],
     "0172": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0173": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0174": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0175": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0176": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0177": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0181": [
@@ -639,14 +665,17 @@
     ],
     "0182": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0183": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0184": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0185": [
@@ -657,10 +686,12 @@
     ],
     "0187": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0188": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0189": [
@@ -668,10 +699,12 @@
     ],
     "0190": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0191": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0192": [
@@ -679,6 +712,7 @@
     ],
     "0193": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0194": [
@@ -1522,11 +1556,13 @@
     "0417": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0418": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0419": [
@@ -1536,6 +1572,7 @@
     "0420": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0421": [
@@ -1551,126 +1588,151 @@
     "0423": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0424": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0425": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0426": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0427": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0428": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0429": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0430": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0431": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0432": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0433": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0434": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0435": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0436": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0437": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0438": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0439": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0440": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0441": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0442": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0443": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0444": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0445": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0446": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0447": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0448": [
@@ -1682,16 +1744,19 @@
     "0449": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0450": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0451": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0452": [
@@ -1701,11 +1766,13 @@
     "0453": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0454": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0455": [
@@ -1715,36 +1782,43 @@
     "0456": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0457": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0458": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0459": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0460": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0461": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0462": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0463": [
@@ -1754,31 +1828,37 @@
     "0464": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0465": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0466": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0467": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0468": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0469": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0470": [
@@ -1792,6 +1872,7 @@
     "0472": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0473": [
@@ -1808,6 +1889,7 @@
     ],
     "0476": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0477": [
@@ -1827,6 +1909,7 @@
     "0481": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0482": [
@@ -1847,6 +1930,7 @@
     ],
     "0487": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0488": [
@@ -1860,10 +1944,12 @@
     ],
     "0491": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0492": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0493": [
@@ -1877,6 +1963,7 @@
     ],
     "0496": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0497": [
@@ -1930,6 +2017,7 @@
     ],
     "0513": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0514": [
@@ -1938,16 +2026,19 @@
     "0515": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0516": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0517": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0518": [
@@ -1978,6 +2069,7 @@
     ],
     "0526": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0527": [
@@ -1985,6 +2077,7 @@
     ],
     "0528": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0530": [
@@ -1992,20 +2085,24 @@
     ],
     "0531": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0532": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0533": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0534": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0535": [
@@ -2030,16 +2127,19 @@
     ],
     "0541": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0542": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0543": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0544": [
@@ -2049,6 +2149,7 @@
     "0545": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0546": [
@@ -2089,10 +2190,12 @@
     ],
     "0558": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0559": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0560": [
@@ -2157,11 +2260,13 @@
     ],
     "0580": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0581": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0582": [
@@ -2174,18 +2279,22 @@
     ],
     "0584": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0585": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0586": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0587": [
       "issue",
+      "resolved",
       "summer"
     ],
     "0588": [
@@ -2225,26 +2334,31 @@
     "0598": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0599": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0600": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0601": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0603": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0604": [
@@ -2254,6 +2368,7 @@
     "0605": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0606": [
@@ -2263,6 +2378,7 @@
     "0607": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0608": [
@@ -2272,11 +2388,13 @@
     "0609": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0610": [
       "crosswalk",
       "issue",
+      "resolved",
       "summer"
     ],
     "0611": [
@@ -2292,51 +2410,81 @@
       "summer"
     ],
     "0615": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0616": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0617": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0618": [
       "summer"
     ],
     "0619": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0620": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0621": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0622": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0623": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0624": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0625": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0626": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0627": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0628": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0629": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0630": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0631": [
@@ -2349,6 +2497,8 @@
       "summer"
     ],
     "0634": [
+      "issue",
+      "resolved",
       "summer"
     ],
     "0635": [
@@ -2424,720 +2574,966 @@
       "summer"
     ],
     "0655": [
+      "autumn",
       "summer"
     ],
     "0656": [
+      "autumn",
       "summer"
     ],
     "0657": [
+      "autumn",
       "summer"
     ],
     "0658": [
+      "autumn",
       "summer"
     ],
     "0659": [
+      "autumn",
       "summer"
     ],
     "0660": [
+      "autumn",
       "summer"
     ],
     "0661": [
+      "autumn",
       "summer"
     ],
     "0662": [
+      "autumn",
       "summer"
     ],
     "0663": [
+      "autumn",
       "summer"
     ],
     "0664": [
+      "autumn",
       "summer"
     ],
     "0665": [
+      "autumn",
       "summer"
     ],
     "0666": [
+      "autumn",
       "summer"
     ],
     "0667": [
+      "autumn",
       "summer"
     ],
     "0668": [
+      "autumn",
       "summer"
     ],
     "0669": [
+      "autumn",
       "summer"
     ],
     "0670": [
+      "autumn",
       "summer"
     ],
     "0671": [
+      "autumn",
       "summer"
     ],
     "0672": [
+      "autumn",
       "summer"
     ],
     "0673": [
+      "autumn",
       "summer"
     ],
     "0674": [
+      "autumn",
       "summer"
     ],
     "0675": [
+      "autumn",
       "summer"
     ],
     "0676": [
+      "autumn",
       "summer"
     ],
     "0677": [
+      "autumn",
       "summer"
     ],
     "0678": [
+      "autumn",
       "summer"
     ],
     "0679": [
+      "autumn",
       "summer"
     ],
     "0680": [
+      "autumn",
       "summer"
     ],
     "0681": [
+      "autumn",
       "summer"
     ],
     "0682": [
+      "autumn",
       "summer"
     ],
     "0683": [
+      "autumn",
       "summer"
     ],
     "0684": [
+      "autumn",
       "summer"
     ],
     "0685": [
+      "autumn",
       "summer"
     ],
     "0686": [
+      "autumn",
       "summer"
     ],
     "0687": [
+      "autumn",
       "summer"
     ],
     "0688": [
+      "autumn",
       "summer"
     ],
     "0689": [
+      "autumn",
       "summer"
     ],
     "0690": [
+      "autumn",
       "summer"
     ],
     "0691": [
+      "autumn",
       "summer"
     ],
     "0692": [
+      "autumn",
       "summer"
     ],
     "0693": [
+      "autumn",
       "summer"
     ],
     "0694": [
+      "autumn",
       "summer"
     ],
     "0695": [
+      "autumn",
       "summer"
     ],
     "0696": [
+      "autumn",
       "summer"
     ],
     "0697": [
+      "autumn",
       "summer"
     ],
     "0698": [
+      "autumn",
       "summer"
     ],
     "0699": [
+      "autumn",
       "summer"
     ],
     "0700": [
+      "autumn",
       "summer"
     ],
     "0701": [
+      "autumn",
       "summer"
     ],
     "0702": [
+      "autumn",
       "summer"
     ],
     "0703": [
+      "autumn",
       "summer"
     ],
     "0704": [
+      "autumn",
       "summer"
     ],
     "0705": [
+      "autumn",
       "summer"
     ],
     "0706": [
+      "autumn",
       "summer"
     ],
     "0707": [
+      "autumn",
       "summer"
     ],
     "0708": [
+      "autumn",
       "summer"
     ],
     "0709": [
+      "autumn",
       "summer"
     ],
     "0710": [
+      "autumn",
       "summer"
     ],
     "0711": [
+      "autumn",
       "summer"
     ],
     "0712": [
+      "autumn",
       "summer"
     ],
     "0713": [
+      "autumn",
       "summer"
     ],
     "0714": [
+      "autumn",
       "summer"
     ],
     "0715": [
+      "autumn",
       "summer"
     ],
     "0716": [
+      "autumn",
       "summer"
     ],
     "0717": [
+      "autumn",
       "summer"
     ],
     "0718": [
+      "autumn",
       "summer"
     ],
     "0719": [
+      "autumn",
       "summer"
     ],
     "0720": [
+      "autumn",
       "summer"
     ],
     "0721": [
+      "autumn",
       "summer"
     ],
     "0722": [
+      "autumn",
       "summer"
     ],
     "0723": [
+      "autumn",
       "summer"
     ],
     "0724": [
+      "autumn",
       "summer"
     ],
     "0725": [
+      "autumn",
       "summer"
     ],
     "0726": [
+      "autumn",
       "summer"
     ],
     "0727": [
+      "autumn",
       "summer"
     ],
     "0728": [
+      "autumn",
       "summer"
     ],
     "0729": [
+      "autumn",
       "summer"
     ],
     "0730": [
+      "autumn",
       "summer"
     ],
     "0731": [
+      "autumn",
       "summer"
     ],
     "0732": [
+      "autumn",
       "summer"
     ],
     "0733": [
+      "autumn",
       "summer"
     ],
     "0734": [
+      "autumn",
       "summer"
     ],
     "0735": [
+      "autumn",
       "summer"
     ],
     "0736": [
+      "autumn",
       "summer"
     ],
     "0737": [
+      "autumn",
       "summer"
     ],
     "0738": [
+      "autumn",
       "summer"
     ],
     "0739": [
+      "autumn",
       "summer"
     ],
     "0740": [
+      "autumn",
       "summer"
     ],
     "0741": [
+      "autumn",
       "summer"
     ],
     "0742": [
+      "autumn",
       "summer"
     ],
     "0743": [
+      "autumn",
       "summer"
     ],
     "0744": [
+      "autumn",
+      "issue",
       "summer"
     ],
     "0745": [
+      "autumn",
       "summer"
     ],
     "0746": [
+      "autumn",
       "summer"
     ],
     "0747": [
+      "autumn",
       "summer"
     ],
     "0748": [
+      "autumn",
       "summer"
     ],
     "0749": [
+      "autumn",
       "summer"
     ],
     "0750": [
+      "autumn",
       "summer"
     ],
     "0751": [
+      "autumn",
       "summer"
     ],
     "0752": [
+      "autumn",
       "summer"
     ],
     "0753": [
+      "autumn",
       "summer"
     ],
     "0754": [
+      "autumn",
       "summer"
     ],
     "0755": [
+      "autumn",
       "summer"
     ],
     "0756": [
+      "autumn",
       "summer"
     ],
     "0757": [
+      "autumn",
       "summer"
     ],
     "0758": [
+      "autumn",
       "summer"
     ],
     "0759": [
+      "autumn",
       "summer"
     ],
     "0760": [
+      "autumn",
       "summer"
     ],
     "0761": [
+      "autumn",
       "summer"
     ],
     "0762": [
+      "autumn",
       "summer"
     ],
     "0763": [
+      "autumn",
       "summer"
     ],
     "0764": [
+      "autumn",
       "summer"
     ],
     "0765": [
+      "autumn",
       "summer"
     ],
     "0766": [
+      "autumn",
       "summer"
     ],
     "0767": [
+      "autumn",
       "summer"
     ],
     "0768": [
+      "autumn",
       "summer"
     ],
     "0769": [
+      "autumn",
       "summer"
     ],
     "0770": [
+      "autumn",
       "summer"
     ],
     "0771": [
+      "autumn",
       "summer"
     ],
     "0772": [
+      "autumn",
       "summer"
     ],
     "0773": [
+      "autumn",
       "summer"
     ],
     "0774": [
+      "autumn",
       "summer"
     ],
     "0775": [
+      "autumn",
       "summer"
     ],
     "0776": [
+      "autumn",
       "summer"
     ],
     "0777": [
+      "autumn",
       "summer"
     ],
     "0778": [
+      "autumn",
       "summer"
     ],
     "0779": [
+      "autumn",
       "summer"
     ],
     "0780": [
+      "autumn",
       "summer"
     ],
     "0781": [
+      "autumn",
       "summer"
     ],
     "0782": [
+      "autumn",
       "summer"
     ],
     "0783": [
+      "autumn",
       "summer"
     ],
     "0784": [
+      "autumn",
       "summer"
     ],
     "0785": [
+      "autumn",
       "summer"
     ],
     "0786": [
+      "autumn",
       "summer"
     ],
     "0787": [
+      "autumn",
       "summer"
     ],
     "0788": [
+      "autumn",
       "summer"
     ],
     "0789": [
+      "autumn",
       "summer"
     ],
     "0790": [
+      "autumn",
       "summer"
     ],
     "0791": [
+      "autumn",
       "summer"
     ],
     "0792": [
+      "autumn",
       "summer"
     ],
     "0793": [
+      "autumn",
       "summer"
     ],
     "0794": [
+      "autumn",
       "summer"
     ],
     "0795": [
+      "autumn",
       "summer"
     ],
     "0796": [
+      "autumn",
       "summer"
     ],
     "0797": [
+      "autumn",
       "summer"
     ],
     "0798": [
+      "autumn",
       "summer"
     ],
     "0799": [
+      "autumn",
       "summer"
     ],
     "0800": [
+      "autumn",
       "summer"
     ],
     "0801": [
+      "autumn",
       "summer"
     ],
     "0802": [
+      "autumn",
       "summer"
     ],
     "0803": [
+      "autumn",
       "summer"
     ],
     "0804": [
+      "autumn",
       "summer"
     ],
     "0805": [
+      "autumn",
       "summer"
     ],
     "0806": [
+      "autumn",
       "summer"
     ],
     "0807": [
+      "autumn",
       "summer"
     ],
     "0808": [
+      "autumn",
       "summer"
     ],
     "0809": [
+      "autumn",
       "summer"
     ],
     "0810": [
+      "autumn",
       "summer"
     ],
     "0811": [
+      "autumn",
+      "issue",
       "summer"
     ],
     "0812": [
+      "autumn",
+      "issue",
       "summer"
     ],
     "0813": [
+      "autumn",
       "summer"
     ],
     "0814": [
+      "autumn",
       "summer"
     ],
     "0815": [
+      "autumn",
       "summer"
     ],
     "0816": [
+      "autumn",
       "summer"
     ],
     "0817": [
+      "autumn",
       "summer"
     ],
     "0818": [
+      "autumn",
       "summer"
     ],
     "0819": [
+      "autumn",
       "summer"
     ],
     "0820": [
+      "autumn",
       "summer"
     ],
     "0821": [
+      "autumn",
       "summer"
     ],
     "0822": [
+      "autumn",
       "summer"
     ],
     "0823": [
+      "autumn",
       "summer"
     ],
     "0824": [
+      "autumn",
       "summer"
     ],
     "0825": [
+      "autumn",
       "summer"
     ],
     "0826": [
+      "autumn",
       "summer"
     ],
     "0827": [
+      "autumn",
       "summer"
     ],
     "0828": [
+      "autumn",
       "summer"
     ],
     "0829": [
+      "autumn",
       "summer"
     ],
     "0830": [
+      "autumn",
       "summer"
     ],
     "0831": [
+      "autumn",
       "summer"
     ],
     "0832": [
+      "autumn",
       "summer"
     ],
     "0833": [
+      "autumn",
       "summer"
     ],
     "0834": [
+      "autumn",
       "summer"
     ],
     "0835": [
+      "autumn",
       "summer"
     ],
     "0836": [
+      "autumn",
       "summer"
     ],
     "0837": [
+      "autumn",
       "summer"
     ],
     "0838": [
+      "autumn",
       "summer"
     ],
     "0839": [
+      "autumn",
       "summer"
     ],
     "0840": [
+      "autumn",
       "summer"
     ],
     "0841": [
+      "autumn",
       "summer"
     ],
     "0842": [
+      "autumn",
       "summer"
     ],
     "0843": [
+      "autumn",
       "summer"
     ],
     "0844": [
+      "autumn",
       "summer"
     ],
     "0845": [
+      "autumn",
       "summer"
     ],
     "0846": [
+      "autumn",
       "summer"
     ],
     "0847": [
+      "autumn",
       "summer"
     ],
     "0848": [
+      "autumn",
       "summer"
     ],
     "0849": [
+      "autumn",
       "summer"
     ],
     "0850": [
+      "autumn",
       "summer"
     ],
     "0851": [
+      "autumn",
       "summer"
     ],
     "0852": [
+      "autumn",
       "summer"
     ],
     "0853": [
+      "autumn",
       "summer"
     ],
     "0854": [
+      "autumn",
       "summer"
     ],
     "0855": [
+      "autumn",
       "summer"
     ],
     "0856": [
+      "autumn",
       "summer"
     ],
     "0857": [
+      "autumn",
       "summer"
     ],
     "0858": [
+      "autumn",
       "summer"
     ],
     "0859": [
+      "autumn",
       "summer"
     ],
     "0860": [
+      "autumn",
       "summer"
     ],
     "0861": [
+      "autumn",
       "summer"
     ],
     "0862": [
+      "autumn",
       "summer"
     ],
     "0863": [
+      "autumn",
       "summer"
     ],
     "0864": [
+      "autumn",
       "summer"
     ],
     "0865": [
+      "autumn",
       "summer"
     ],
     "0866": [
+      "autumn",
       "summer"
     ],
     "0867": [
+      "autumn",
       "summer"
     ],
     "0868": [
+      "autumn",
       "summer"
     ],
     "0869": [
+      "autumn",
       "summer"
     ],
     "0870": [
+      "autumn",
+      "crosswalk",
       "summer"
     ],
     "0871": [
+      "autumn",
       "summer"
     ],
     "0872": [
+      "autumn",
+      "crosswalk",
       "summer"
     ],
     "0873": [
+      "autumn",
       "summer"
     ],
     "0874": [
+      "autumn",
       "summer"
     ],
     "0875": [
+      "autumn",
       "summer"
     ],
     "0876": [
+      "autumn",
       "summer"
     ],
     "0877": [
+      "autumn",
       "summer"
     ],
     "0878": [
+      "autumn",
       "summer"
     ],
     "0879": [
+      "autumn",
       "summer"
     ],
     "0880": [
+      "autumn",
+      "issue",
       "summer"
     ],
     "0881": [
+      "autumn",
       "summer"
     ],
     "0882": [
+      "autumn",
       "summer"
     ],
     "0883": [
+      "autumn",
       "summer"
     ],
     "0884": [
+      "autumn",
+      "crosswalk",
       "summer"
     ],
     "0885": [
+      "autumn",
       "summer"
     ],
     "0886": [
+      "autumn",
       "summer"
     ],
     "0887": [
+      "autumn",
       "summer"
     ],
     "0888": [
+      "autumn",
       "summer"
     ],
     "0889": [
+      "autumn",
       "summer"
     ],
     "0890": [
+      "autumn",
       "summer"
     ],
     "0891": [
+      "autumn",
       "summer"
     ],
     "0892": [
+      "autumn",
       "summer"
     ],
     "0893": [
+      "autumn",
       "summer"
     ],
     "0900": [

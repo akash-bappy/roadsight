@@ -10,4 +10,8 @@ optuna
 hyperopt
 streamlit
 seaborn
-matplotlibPillow
+matplotlib
+Pillow
+numpy
+requests
+roboflow
