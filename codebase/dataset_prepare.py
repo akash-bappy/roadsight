@@ -7,6 +7,8 @@ import shutil
 import time
 from pathlib import Path
 
+from image_metadata import write_metadata
+
 # 70:15:15. The larger validation and test shares are deliberate: the paper reports
 # per-season, per-class AP, which at 80:10:10 would rest on roughly twenty instances a
 # cell. They also match the ratio the manuscript has always stated.
@@ -68,6 +70,13 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 # therefore written beside data.yaml as part of the prepared dataset, and
 # dataset_analysis.py reads them from there. Written by write_tags_json().
 TAGS_PATH = DATA_DIR / "tags.json"
+# The dataset manifest: one row per split image, joining the tags above with the
+# DJI flight telemetry still embedded in the JPEGs (GPS, altitude, gimbal angles).
+# Neither survives into a YOLO label file, which holds only `class cx cy w h`, so
+# without this nothing on disk records where a frame was shot or how high. Written
+# by image_metadata.write_metadata(), which owns the path and the schema. See that
+# module for why the metadata sits in a sidecar instead of being written back into
+# the images.
 # The capture-season tags, and the single definition of them: dataset_analysis.py
 # imports this rather than keeping its own copy, because a season the splitter
 # stratifies on but the report does not recognise (or vice versa) fails silently --
@@ -743,11 +752,72 @@ def parse_args() -> argparse.Namespace:
             "image; leave them as leftovers instead."
         ),
     )
+    parser.add_argument(
+        "--metadata-only",
+        action="store_true",
+        help=(
+            "Rebuild data/metadata.json (and data/tags.json with --source roboflow) "
+            "from the dataset already in data/, without downloading, re-splitting or "
+            "re-copying anything. Use this to pick up tags edited in Roboflow: tags "
+            "change often, the split should not, and a full run reassigns every image "
+            "to a new split."
+        ),
+    )
     return parser.parse_args()
+
+
+def split_from_disk() -> tuple[dict[str, str], dict[str, Path], dict[str, Path]]:
+    """Read the split that already exists in data/: (split_of, images, labels).
+
+    The manifest describes the dataset as it stands on disk, so --metadata-only takes
+    the split from there rather than recomputing it. That matters because the split
+    in data/ is not what stratified_split() would produce today -- it was built at an
+    earlier train/val/test ratio -- and refreshing metadata must not silently reshuffle
+    it.
+    """
+    split_of: dict[str, str] = {}
+    image_index: dict[str, Path] = {}
+    label_index: dict[str, Path] = {}
+
+    for split in SPLITS:
+        images_dir = DATA_DIR / split / "images"
+        if not images_dir.is_dir():
+            raise SystemExit(f"no dataset on disk: {images_dir} not found")
+        for image_path in sorted(images_dir.iterdir()):
+            if image_path.suffix.lower() not in IMAGE_EXTENSIONS:
+                continue
+            stem = image_path.stem
+            label_path = DATA_DIR / split / "labels" / f"{stem}.txt"
+            if not label_path.exists():
+                raise SystemExit(f"{image_path} has no label at {label_path}")
+            split_of[stem] = split
+            image_index[stem] = image_path
+            label_index[stem] = label_path
+
+    if not split_of:
+        raise SystemExit(f"no images found under {DATA_DIR}")
+    return split_of, image_index, label_index
 
 
 def main() -> None:
     args = parse_args()
+
+    if args.metadata_only:
+        split_of, image_index, label_index = split_from_disk()
+        project = open_project(roboflow_config()) if args.source == "roboflow" else None
+        tags = project_tags_by_stem(project) if project is not None else load_tags()
+        if project is not None and not args.dry_run:
+            write_tags_json(project)
+        write_metadata(
+            split_of,
+            image_index,
+            label_index,
+            tags,
+            season_of=lambda stem: stem_season(stem, tags),
+            seasons=SEASONS,
+            dry_run=args.dry_run,
+        )
+        return
 
     export_dir: Path | None = None
     project = None
@@ -808,6 +878,24 @@ def main() -> None:
             f"{split}: labeled={len(fg_stems)}, background={len(bg_stems)}, "
             f"total={len(fg_stems) + len(bg_stems)}, copied={copied[split]}"
         )
+
+    # The manifest of everything a YOLO label file cannot hold. Written on the
+    # --source local path too, so a run without Roboflow credentials still refreshes
+    # it from data/tags.json and the images' own XMP.
+    split_of = {
+        stem: split
+        for split in SPLITS
+        for stem in per_split[split][0] + per_split[split][1]
+    }
+    write_metadata(
+        split_of,
+        image_index,
+        label_index,
+        tags,
+        season_of=lambda stem: stem_season(stem, tags),
+        seasons=SEASONS,
+        dry_run=args.dry_run,
+    )
 
     if export_dir is not None:
         if not args.dry_run:

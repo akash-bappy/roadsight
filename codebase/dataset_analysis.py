@@ -65,6 +65,9 @@ DATA_DIR = ROOT_DIR / "data"
 # recognises but this report does not would fail silently — the images would just be
 # counted as untagged, with nothing raised.
 from dataset_prepare import SEASONS, TAGS_PATH  # noqa: E402
+# The manifest (per-image season, tags, GPS, altitude) and its reader, from the
+# module that writes it — same reasoning as above.
+from image_metadata import METADATA_PATH, load_metadata  # noqa: E402
 ARCHIVE_DIR = ROOT_DIR / "archive"
 # Every generated artefact — figures, their companion JSON, and the JSON/HTML
 # reports — goes here, so data/ holds only the dataset itself. `paper` is a
@@ -610,6 +613,81 @@ def build_tag_stats(instances_by_split, split_stats, common_w=0, common_h=0):
     }
 
 
+def build_geography_stats(instances_by_split):
+    """Cross-tabulate capture site and flight altitude against splits and classes.
+
+    Both come from the DJI XMP still embedded in the frames, via data/metadata.json.
+    Coverage is partial -- 394 of 702 images carry a packet, the rest none at all --
+    so `covered_images` is reported alongside and every share below is a share of
+    the covered subset. Returns {} when the manifest is absent, which is the honest
+    answer rather than a table of zeros.
+
+    Two things here are confounds a season-conditioned result has to be read
+    against, which is why they are computed rather than described. Locations span
+    splits: the split is stratified on season x foreground/background only, so
+    frames of one intersection can sit in both train and test. And the altitude
+    bands are not spread evenly across seasons.
+    """
+    metadata = load_metadata()
+    if not metadata:
+        return {}
+
+    on_disk = {split: {p.stem for p in list_images(split)} for split in SPLITS}
+    all_stems = set().union(*on_disk.values()) if on_disk else set()
+    rows = {stem: row for stem, row in metadata.items() if stem in all_stems}
+    if not rows:
+        return {}
+
+    per_location_classes = defaultdict(Counter)
+    per_band_classes = defaultdict(Counter)
+    for split in SPLITS:
+        for inst in instances_by_split[split]:
+            row = rows.get(inst.stem)
+            if row is None:
+                continue
+            name = class_name(inst.class_id)
+            per_location_classes[row["location_id"]][name] += 1
+            per_band_classes[row["alt_band"]][name] += 1
+
+    def bucket(key, class_counts):
+        out = {}
+        for value in sorted({row[key] for row in rows.values()}):
+            stems = [stem for stem, row in rows.items() if row[key] == value]
+            altitudes = [
+                rows[stem]["rel_alt_m"] for stem in stems if rows[stem]["rel_alt_m"] is not None
+            ]
+            out[value] = {
+                "images": len(stems),
+                "image_pct": len(stems) / len(rows) * 100,
+                "background_images": sum(1 for s in stems if rows[s]["background"]),
+                "per_split": {
+                    split: sum(1 for s in stems if rows[s]["split"] == split) for split in SPLITS
+                },
+                "splits_spanned": sorted({rows[s]["split"] for s in stems}),
+                "instances": dict(class_counts.get(value, Counter())),
+                "total_instances": sum(class_counts.get(value, Counter()).values()),
+                "median_rel_alt_m": round(float(np.median(altitudes)), 1) if altitudes else None,
+            }
+        return out
+
+    per_location = bucket("location_id", per_location_classes)
+    covered = sum(1 for row in rows.values() if row["geo_source"] == "xmp")
+    spanning = [
+        location for location, data in per_location.items()
+        if location != "unknown" and len(data["splits_spanned"]) > 1
+    ]
+
+    return {
+        "source": str(METADATA_PATH.relative_to(ROOT_DIR)),
+        "covered_images": covered,
+        "uncovered_images": len(rows) - covered,
+        "locations": len([k for k in per_location if k != "unknown"]),
+        "locations_spanning_splits": spanning,
+        "per_location": per_location,
+        "per_alt_band": bucket("alt_band", per_band_classes),
+    }
+
+
 def build_report():
     """Run the full analysis and return (report_dict, raw_arrays)."""
     class_ids_sorted = sorted(range(len(CLASS_NAMES)))
@@ -804,6 +882,7 @@ def build_report():
 
     tag_stats = build_tag_stats(instances_by_split, split_stats,
                                 common_w=common_w, common_h=common_h)
+    geography_stats = build_geography_stats(instances_by_split)
 
     report = {
         "dataset_overview": {
@@ -858,6 +937,7 @@ def build_report():
         "bounding_boxes": bbox_summary,
         "class_geometry": geometry,
         "tags": tag_stats,
+        "geography": geography_stats,
         "validation": validation.to_dict(),
     }
     raw["image_props"] = image_props
@@ -1354,11 +1434,29 @@ def image_tags():
 
 def tag_source():
     """Where season/tag information came from, for report provenance."""
+    if season_map_from_metadata():
+        return str(METADATA_PATH.relative_to(ROOT_DIR))
     if season_map_from_tags():
         return str(TAGS_PATH.relative_to(ROOT_DIR))
     if season_map_from_sidecars():
         return "archive/**/ingest_log.csv"
     return "none"
+
+
+def season_map_from_metadata():
+    """stem -> season, from the data/metadata.json manifest.
+
+    Preferred over the raw tags because the manifest covers exactly the images in
+    the split and has already applied stem_season() to them, whereas tags.json is a
+    snapshot of all 1147 project images including ones no split contains. "untagged"
+    is dropped here so the result means the same thing as the other two sources: a
+    stem is absent when its season is unknown.
+    """
+    return {
+        stem: row["season"]
+        for stem, row in load_metadata().items()
+        if row.get("season") in SEASONS
+    }
 
 
 def season_map_from_tags():
@@ -1398,12 +1496,12 @@ def season_map_from_sidecars():
 
 
 def season_map():
-    """stem -> capture season, preferring the Roboflow tags over the sidecars.
+    """stem -> capture season: the manifest first, then the tags, then the sidecars.
 
-    Returns {} when neither source covers the data, which is the honest answer:
-    guessing a season from a filename would be fabrication.
+    Returns {} when no source covers the data, which is the honest answer: guessing
+    a season from a filename would be fabrication.
     """
-    return season_map_from_tags() or season_map_from_sidecars()
+    return season_map_from_metadata() or season_map_from_tags() or season_map_from_sidecars()
 
 
 def _select_montage_samples(per_class=2):
@@ -1624,6 +1722,40 @@ def add_table_figures(figures, report, raw, plt):
                  f"{tags.get('covered_images', 0) + tags.get('uncovered_images', 0):,} images. "
                  "Med. area is the median box area over the season's instances, as a "
                  "share of the frame; per-class medians are in the JSON.")
+
+    # --- 1c. Capture geography -----------------------------------------------
+    # Where the frames were shot and how high, from the DJI XMP the ingest resize
+    # left intact. It carries two things the season table cannot: whether the
+    # dataset covers several intersections or re-photographs one, and whether a
+    # site's frames are spread across the splits -- the split is stratified on
+    # season and foreground/background only, so nothing prevents train and test
+    # sharing an intersection. Both bear on how a per-season result should be read.
+    geo_stats = report.get("geography", {})
+    if geo_stats.get("per_location"):
+        geo_rows = []
+        for location, d in geo_stats["per_location"].items():
+            altitude = d.get("median_rel_alt_m")
+            geo_rows.append([
+                "Unknown" if location == "unknown" else location,
+                f"{d['images']:,}", f"{d['image_pct']:.1f}%", f"{d['background_images']:,}",
+                *[f"{d['per_split'].get(s, 0):,}" for s in SPLITS],
+                *[f"{d['instances'].get(n, 0):,}" for n in names],
+                f"{d['total_instances']:,}",
+                f"{altitude:.0f} m" if altitude else "-",
+            ])
+        spanning = geo_stats.get("locations_spanning_splits", [])
+        _render_table(
+            figures, plt, "table_capture_geography", "Dataset composition by capture site",
+            ["Site", "Images", "Share", "Bkgd."]
+            + [s.capitalize() for s in SPLITS] + names + ["Instances", "Med. alt."],
+            geo_rows,
+            {"table": "capture_geography", "classes": names, **geo_stats},
+            note=f"Sites are GPS clusters from {geo_stats.get('source')}; "
+                 f"telemetry covers {geo_stats.get('covered_images', 0):,} of "
+                 f"{geo_stats.get('covered_images', 0) + geo_stats.get('uncovered_images', 0):,} "
+                 "images and the rest are grouped as Unknown. "
+                 f"{len(spanning)} of {geo_stats.get('locations', 0)} sites appear in more "
+                 "than one split. Med. alt. is the median relative flight altitude.")
 
     # --- 2. Instance size categories per class -------------------------------
     thresholds = report["class_geometry"]["size_category_thresholds"]
@@ -1887,6 +2019,8 @@ FIGURE_META = [
      "Images, annotation coverage and per-class instance counts for each split."),
     ("table_capture_season", "Dataset composition by capture season (table)",
      "Images, splits, per-class instances and median box area for each season."),
+    ("table_capture_geography", "Dataset composition by capture site (table)",
+     "Images, splits, per-class instances and median flight altitude for each GPS cluster."),
     ("table_class_geometry", "Bounding-box geometry by class (table)",
      "Mean±std, median and range per metric per class, in normalised units."),
     ("table_instance_size_categories", "Instance size categories (table)",

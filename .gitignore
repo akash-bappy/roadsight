@@ -1,5 +1,4 @@
-# /run/
-/run/
+codebase/run/
 /wandb/
 *.zip
 *.tar.gz
