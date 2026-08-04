@@ -1,5 +1,6 @@
 codebase/run/
 /wandb/
+codebase/wandb/
 *.zip
 *.tar.gz
 # /data/
