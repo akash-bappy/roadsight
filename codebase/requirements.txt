@@ -1,5 +1,5 @@
 torch
-wandb
+wandb>=0.28.1  # <0.24 fails artifact upload with "Invalid Client ID digest"
 ultralytics
 pandas
 scikit-learn
