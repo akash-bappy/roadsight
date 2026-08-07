@@ -21,3 +21,5 @@ __pycache__/
 /codebase/kfold
 *.DS_Store
 /codebase/archive/
+
+/codebase/wandb
