@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 from ultralytics import YOLO
 from ultralytics.engine.tuner import Tuner
 import os
@@ -8,7 +9,10 @@ import wandb
 
 os.system("clear")  # clear terminal
 
-CONFIG = "tune.yaml"
+# Everything is anchored to this file's directory, not the cwd, so the script
+# runs the same from the repo root as from codebase/.
+ROOT_DIR = Path(__file__).resolve().parent
+CONFIG = ROOT_DIR / "tune.yaml"
 
 
 # The search algorithm this subclasses (BLX-alpha crossover + log-normal
@@ -45,12 +49,17 @@ tuner_cfg = cfg.get("tuner", {})
 train_cfg = cfg.get("train", {})
 space = cfg[tuner_cfg.get("use_space", "space")]
 
-TRIALS = tuner_cfg.get("iterations", 300)
-MODEL = train_cfg.get("model", "yolo26m-seg.pt")
+TRIALS = tuner_cfg.get("iterations", 100)
+MODEL = train_cfg.get("model", "yolo26n.pt")
+
+# Relative dataset paths in tune.yaml are read as relative to this file, matching
+# how train.py resolves data/data.yaml.
+if train_cfg.get("data") and not os.path.isabs(train_cfg["data"]):
+    train_cfg["data"] = str(ROOT_DIR / train_cfg["data"])
 
 SESSION_NAME = f"fine-tune-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{TRIALS}"
-PROJECT_NAME = f"polesight-tune-{os.path.splitext(os.path.basename(MODEL))[0]}-{TRIALS}"
-PROJECT_DIR = f"tune/{PROJECT_NAME}"
+PROJECT_NAME = f"RoadSight-tune-{os.path.splitext(os.path.basename(MODEL))[0]}-{TRIALS}"
+PROJECT_DIR = str(ROOT_DIR / "run/tune" / PROJECT_NAME)
 
 model = YOLO(MODEL)
 tune_args = {
