@@ -37,6 +37,7 @@ Coverage relative to NVIDIA TAO's Data Analytics module (analyze/validate):
 import os
 import csv
 import json
+import math
 import textwrap
 import argparse
 import datetime as dt
@@ -84,9 +85,23 @@ SPLIT_ALIASES = {
 
 SPLITS = ["train", "valid", "test"]
 IMAGE_EXTS = (".jpg", ".jpeg", ".png")
+# Column order for season-crossed figures. Fixed rather than sorted by count so
+# the columns do not reshuffle between runs; matches per_season in the tables.
+SEASON_ORDER = ("summer", "winter", "autumn")
 
 # Reported in the dataset summary; keep in sync with imgsz in train.py.
 TRAINING_RESOLUTION = "640 x 640 pixels (resized)"
+
+# Roboflow stores each box as pixel centre + size rounded to 2 dp. When the size
+# has an odd hundredth, half of it needs 3 dp, so a box drawn flush against the
+# frame edge round-trips to exactly 0.005 px outside it. Verified against the
+# project API: 0191.jpg box 4 is stored y=74.16 h=148.33 on a 640 px frame, i.e.
+# a top edge of -0.005 px -- already out of bounds before the export. Fixable
+# only by rewriting the annotation in the project and regenerating the version,
+# which is not worth it: the error is 1/200 of a pixel and Ultralytics clips it
+# at load time. Overflow within half a pixel is therefore treated as that
+# artefact and not reported; anything larger is a genuinely mis-drawn box.
+EDGE_ROUNDING_TOLERANCE_PX = 0.5
 
 # Cap on how many offending files are named per validation issue type.
 MAX_ISSUE_EXAMPLES = 10
@@ -127,6 +142,14 @@ TEST_DIR = resolve_split_dir("test")
 # palette slots 1-5, in fixed class-id order — never cycled/re-assigned).
 CLASS_NAMES = load_classes_from_yaml()
 CLASS_PALETTE = ["#2a78d6", "#1baf7a", "#eda100", "#008300", "#4a3aa7"]
+# Diverging ramp for signed quantities (residuals, correlations): warm = above
+# zero, cool = below, neutral grey at zero so "no effect" reads as nothing. Both
+# arms are stepped to the SAME OKLCH lightnesses (0.905/0.764/0.622/0.433), the
+# midpoint is a true grey (chroma 0.004), the poles are 257deg vs 25deg apart,
+# and every fill takes an ink clearing 4.5:1 for its label (worst 5.07:1).
+DIVERGING_STEPS = ["#184f95", "#3987e5", "#86b6ef", "#cde2fb",
+                   "#f0efec",
+                   "#fad6d2", "#ea9a93", "#d75853", "#892b2a"]
 SPLIT_PALETTE = {"train": "#2a78d6", "valid": "#1baf7a", "test": "#eda100"}
 
 
@@ -184,7 +207,7 @@ class Instance:
         return self.w * self.h
 
 
-def parse_label_file(path, split):
+def parse_label_file(path, split, frame_size=None):
     """Parse one YOLO label file into instances plus any per-row issues found.
 
     Exactly 4 coordinates is a bounding box — the expected form. An even
@@ -194,10 +217,20 @@ def parse_label_file(path, split):
 
     Issues come back as ``(issue_type, lineno, detail)`` so the caller can emit
     a per-row fix list, not just aggregate counts.
+
+    ``frame_size`` is the (width, height) of the matching image; it turns
+    EDGE_ROUNDING_TOLERANCE_PX into normalized units so flush-to-edge rounding
+    is separable from a real out-of-frame box. Omitting it means no tolerance.
     """
     instances, issues = [], []
     seen_rows = set()
     stem = path.stem
+
+    tol_x = tol_y = 0.0
+    if frame_size:
+        frame_w, frame_h = frame_size
+        tol_x = EDGE_ROUNDING_TOLERANCE_PX / frame_w if frame_w else 0.0
+        tol_y = EDGE_ROUNDING_TOLERANCE_PX / frame_h if frame_h else 0.0
 
     for lineno, raw_line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw_line.strip()
@@ -243,12 +276,17 @@ def parse_label_file(path, split):
                         cx=cx, cy=cy, w=w, h=h)
         x0, y0, x1, y1 = cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2
         if min(x0, y0) < 0 or max(x1, y1) > 1:
-            # Record how far outside the frame it lands: a rounding artefact
-            # (~1e-3) and a genuinely mis-drawn box need different fixes.
-            over = max(-min(x0, y0, 0.0), max(x1, y1, 1.0) - 1.0)
-            issues.append(("coord_out_of_range", lineno,
-                           f"overflow {over:.2e} "
-                           f"(x=[{x0:.6f},{x1:.6f}] y=[{y0:.6f},{y1:.6f}])"))
+            # Record how far outside the frame it lands, per axis. Sub-pixel
+            # overflow is Roboflow's flush-to-edge rounding (see
+            # EDGE_ROUNDING_TOLERANCE_PX) and is passed over silently; only a
+            # box that misses the frame by more than that is a real issue.
+            over_x = max(-min(x0, 0.0), max(x1, 1.0) - 1.0)
+            over_y = max(-min(y0, 0.0), max(y1, 1.0) - 1.0)
+            if over_x > tol_x or over_y > tol_y:
+                over = max(over_x, over_y)
+                issues.append(("coord_out_of_range", lineno,
+                               f"overflow {over:.2e} "
+                               f"(x=[{x0:.6f},{x1:.6f}] y=[{y0:.6f},{y1:.6f}])"))
 
         if inst.w <= 0 or inst.h <= 0:
             issues.append(("degenerate_extent", lineno, f"w={inst.w:.6g} h={inst.h:.6g}"))
@@ -702,7 +740,9 @@ def build_report():
         stems = set()
         for path in list_labels(split):
             stems.add(path.stem)
-            parsed, issues = parse_label_file(path, split)
+            props = image_props["by_image"].get(f"{split}/{path.stem}")
+            frame = (props["width"], props["height"]) if props else None
+            parsed, issues = parse_label_file(path, split, frame)
             found.extend(parsed)
             rel = path.relative_to(DATA_DIR)
             for issue_type, lineno, detail in issues:
@@ -765,19 +805,34 @@ def build_report():
             raw["size_categories"].append(size_category(inst.bbox_area))
         per_split_instances[split] = instances_by_split[split]
 
-    # --- Per-image structure: density and class co-occurrence ---
-    cooccurrence = Counter()
+    # --- Per-image structure: object density ---
     for split in SPLITS:
         per_image = defaultdict(list)
         for inst in instances_by_split[split]:
             per_image[inst.stem].append(inst.class_id)
         for classes in per_image.values():
             raw["objects_per_image"].append(len(classes))
-            present = sorted(set(classes))
-            for i, a in enumerate(present):
-                for b in present[i:]:
-                    cooccurrence[f"{a},{b}"] += 1
-    raw["cooccurrence"] = dict(cooccurrence)
+
+    # Exclusive class-set membership per image, backgrounds included. This is the
+    # only co-occurrence structure kept, because it is the complete one: a
+    # pairwise count is a sum of these buckets, while these also carry the triple
+    # overlap and the empty set, neither of which a pairwise matrix can express.
+    # Driven off label_stems, not the instances, so images with an empty label
+    # land in the "" bucket instead of vanishing.
+    class_sets = Counter()
+    class_set_by_stem = {}
+    for split in SPLITS:
+        classes_for = defaultdict(set)
+        for inst in instances_by_split[split]:
+            classes_for[inst.stem].add(inst.class_id)
+        for stem in label_stems[split]:
+            key = ",".join(str(c) for c in sorted(classes_for.get(stem, ())))
+            class_sets[key] += 1
+            class_set_by_stem[stem] = key
+    raw["class_sets"] = dict(class_sets)
+    # Kept per-stem as well so the combination can be crossed with any other
+    # per-image attribute (season, split, site) without re-reading the labels.
+    raw["class_set_by_stem"] = class_set_by_stem
 
     # --- Instance counts per class ---
     counts_by_split = {
@@ -1074,9 +1129,29 @@ RETIRED_ARTEFACTS = (
     # quartiles and outliers on top of that, which was not worth ~100pt of
     # column height on a page-limited submission.
     "bbox_area_by_class",
-    # Superseded by the class_cooccurrence_matrix figure, whose annotated cells
-    # carry every number this table did.
+    # Every view of the class-presence partition there has ever been here, now
+    # superseded by the single faceted Venn (class_season_venn). Each of these
+    # showed a strict subset of what that figure and its JSON carry:
+    #   table_class_cooccurrence  -> pairwise counts, a sum of the Venn regions
+    #   class_cooccurrence_matrix -> the same, as a symmetric matrix
+    #   class_association_phi     -> phi per pair, kept in the Venn's JSON
+    #   class_venn                -> the same Venn, unfaceted (no season)
+    #   class_combination_upset   -> the overall partition, now the "All" panel
+    #   class_combination_mosaic  -> the 2^k table, now the seven Venn regions
+    #                                plus the background count
+    #   class_combination_by_season -> combination x season, now one panel per
+    #                                season; its residuals stay in the JSON
+    # Three of them were retired for repeating a number: a symmetric association
+    # matrix shows k(k-1)/2 values in k(k-1) cells. The Venn shows each of the
+    # 2^k combinations exactly once, in a fixed position that is the same in
+    # every panel -- which is what makes the seasons comparable by eye.
     "table_class_cooccurrence",
+    "class_cooccurrence_matrix",
+    "class_venn",
+    "class_association_phi",
+    "class_combination_upset",
+    "class_combination_mosaic",
+    "class_combination_by_season",
     # Per-class area conditioned on capture season. The one thing it added over
     # the season rows of the composition table -- that the summer/winter gap is
     # 1.8x on roundabout but 1.1x on x_intersection, inside the spread -- is a
@@ -1159,9 +1234,10 @@ def _style_boxplot(bp, colors):
 def generate_figures(report, raw):
     """Render figures and tables into paper/fig/dataset/.
 
-    Three plots and four tables. Plots get PNG + JSON; tables additionally get a
-    booktabs `.tex` for the paper to \\input. Artefacts of retired figures are
-    pruned first so a stale PNG cannot keep resolving in \\includegraphics.
+    Three plots, five tables and the sample montage. Plots get PNG + JSON;
+    tables additionally get a booktabs `.tex` for the paper to \\input.
+    Artefacts of retired figures are pruned first so a stale PNG cannot keep
+    resolving in \\includegraphics.
     """
     import matplotlib
     matplotlib.use("Agg")
@@ -1199,10 +1275,10 @@ def generate_figures(report, raw):
     #   image_file_size_distribution-> one overview row (file size min/avg/max)
     #
     # What survives is what a table states poorly or not at all: a joint
-    # distribution (scatter), a spatial pattern (heatmap), and a conditional
-    # asymmetry (co-occurrence matrix). The JSON companions of the removed
-    # figures disappear with them; the underlying numbers all remain in
-    # dataset_analysis_report.json.
+    # distribution (scatter), a spatial pattern (heatmap), and a set partition
+    # crossed with the capture season (Venn small multiples). The JSON companions
+    # of the removed figures disappear with them; the underlying numbers all
+    # remain in dataset_analysis_report.json.
 
     # 1. Width vs height scatter, coloured by class (identity -> categorical).
     # The joint distribution: no table shows whether the classes separate.
@@ -1253,103 +1329,9 @@ def generate_figures(report, raw):
                               } for cid in present_ids}}))
     plt.close(fig)
 
-    # 2. Class co-occurrence matrix. Six unique numbers, so a table would
-    # normally win -- but the cells are annotated with their counts, which makes
-    # this figure a superset of the table it replaces, and the asymmetry it
-    # exposes is the point: x_intersection shares a frame with a roundabout in
-    # 86% of the images it appears in, so the classes are nowhere near
-    # independently sampled. That reads instantly off a matrix and not at all
-    # off a list of pairs.
-    names = [class_name(cid) for cid in present_ids]
-    abbrev = class_abbrev_map(names)
-    short = [abbrev[n] for n in names]
-    legend = class_abbrev_legend(names, abbrev)
-    k = len(present_ids)
-    matrix = np.zeros((k, k), dtype=int)
-    index = {cid: i for i, cid in enumerate(present_ids)}
-    for key, count in raw["cooccurrence"].items():
-        a, b = (int(v) for v in key.split(","))
-        if a in index and b in index:
-            matrix[index[a], index[b]] = count
-            matrix[index[b], index[a]] = count
-    # Colour encodes the ROW-CONDITIONAL SHARE, not the raw count. Three reasons:
-    # the counts are symmetric so colouring them wastes half the matrix; the
-    # share is the asymmetric quantity and therefore the finding (86% one way,
-    # 57% the other); and a 0-100% scale is self-describing where a count scale
-    # is not. The diagonal is a *different quantity* -- images containing the
-    # class at all, 100% by definition -- so it is masked out of the ramp
-    # entirely rather than saturating it. One scale, one meaning.
-    share = np.full((k, k), np.nan)
-    for i in range(k):
-        for j in range(k):
-            if i != j and matrix[i, i]:
-                share[i, j] = matrix[i, j] / matrix[i, i] * 100
-    masked = np.ma.masked_invalid(share)
-    ramp = blue_ramp.copy()
-    ramp.set_bad("#f0efec")  # neutral: reads as "not on this scale"
-    # Chrome is stripped to the grid, the R/T/X ticks, the counts, and one thin
-    # scale. No suptitle, no axis titles, no in-figure key -- the caption carries
-    # all three for free, and every one of them was taking width from the cells.
-    #
-    # The scale is the one piece that has to stay. Cells print the COUNT, but
-    # colour encodes the SHARE, so the coloured quantity appears nowhere as a
-    # number: without a scale the two "181" cells differ in colour with nothing
-    # to say by how much. (When cells carried "n / pct" the bar was redundant and
-    # was correctly dropped; removing the percentages puts it back.) It is kept
-    # as narrow as a readable tick allows.
-    fig, ax = plt.subplots(figsize=(2.5, 2.15))
-    # 2px surface gap between cells, per the mark spec -- no borders around marks.
-    mesh = ax.pcolormesh(np.arange(k + 1), np.arange(k + 1), masked, cmap=ramp,
-                         vmin=0, vmax=100, edgecolors="#fcfcfb", linewidth=2)
-    ax.set_aspect("equal")
-    ax.invert_yaxis()
-    ticks = np.arange(k) + 0.5
-    ax.set_xticks(ticks); ax.set_xticklabels(short, fontsize=11)
-    ax.set_yticks(ticks); ax.set_yticklabels(short, fontsize=11)
-    ax.tick_params(length=0, pad=2)
-    ax.grid(False)
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-    for i in range(k):
-        for j in range(k):
-            if i == j:
-                # The class's own image count. Grey, off the colour scale, and
-                # in muted ink -- three signals that it is a different quantity
-                # from its neighbours, so it needs no word to say so.
-                text, color = f"{matrix[i, i]:,}", "#898781"
-            else:
-                # A label inside a coloured fill is the one case where text
-                # takes its colour from the mark's luminance rather than an ink
-                # token. The switch is at 70, not the midpoint: the ramp only
-                # clears 4.5:1 against white above roughly step 500, so a 57%
-                # cell still wants dark ink.
-                text = f"{matrix[i, j]:,}"
-                color = "#ffffff" if share[i, j] >= 70 else "#0b0b0b"
-            ax.text(j + 0.5, i + 0.5, text, ha="center", va="center",
-                    fontsize=9, color=color)
-    cbar = fig.colorbar(mesh, ax=ax, fraction=0.040, pad=0.04, ticks=[0, 50, 100])
-    cbar.ax.set_yticklabels(["0", "50", "100%"], fontsize=9)
-    cbar.ax.tick_params(length=0, pad=2)
-    cbar.outline.set_visible(False)
-    figures.append(_save(fig, "class_cooccurrence_matrix",
-                         {"chart": "matrix", "measure": "images",
-                          "classes": short, "classes_full": names,
-                          "legend": legend, "matrix": matrix.tolist(),
-                          "row_conditional_share_pct": [
-                              [None if i == j else round(float(share[i, j]), 1)
-                               for j in range(k)] for i in range(k)],
-                          "note": "Axis labels are abbreviated; `legend` and "
-                                  "`classes_full` give the full names, in the "
-                                  "same order as `classes` and the matrix rows/"
-                                  "columns. `matrix` diagonal = images "
-                                  "containing the class; off-diagonal = images "
-                                  "containing both, and is symmetric. Colour "
-                                  "encodes `row_conditional_share_pct` = "
-                                  "matrix[i][j] / matrix[i][i], which is NOT "
-                                  "symmetric; the diagonal is excluded from the "
-                                  "colour scale because it is a different "
-                                  "quantity (100% by definition)."}))
-    plt.close(fig)
+    # 2. Class combinations x capture season, as a Venn per season. See
+    # add_class_season_venn() for why this form and not the three it replaced.
+    add_class_season_venn(figures, raw, plt, present_ids)
 
     # 3. Box-centre spatial heatmap (where objects sit in the frame). The
     # numeric summary lives in bounding_boxes.center_{x,y} / center_band_*_pct,
@@ -1397,6 +1379,387 @@ def generate_figures(report, raw):
     add_sample_montage(figures, plt)
 
     return figures
+
+
+# Venn geometry: equal circles in the canonical symmetric arrangement, so all
+# 2^k regions exist and each one sits at the SAME place in every panel. Equal
+# circles rather than area-proportional ones is a deliberate choice and the
+# thing that makes the small multiples work -- see add_class_season_venn.
+VENN_CIRCLES = {
+    2: (((-0.26, 0.0), 0.52), ((0.26, 0.0), 0.52)),
+    3: (((-0.22, 0.13), 0.46), ((0.22, 0.13), 0.46), ((0.0, -0.25), 0.46)),
+}
+# Half-extent of the universe box each Venn is drawn inside. The box is not
+# decoration: the images carrying no class at all are a real region of this
+# partition and they live outside every circle, so the diagram needs an outside.
+VENN_LIMIT = 0.94
+# Sampling grid per panel. The regions are rasterised rather than constructed as
+# boolean geometry: circle-circle intersections are curved polygons that
+# matplotlib cannot build without a geometry library, while a membership test on
+# a grid is three comparisons and exact to the pixel at this resolution.
+VENN_GRID = 420
+
+
+def _venn_region_anchor(gx, gy, selected, circles):
+    """Deepest point of a Venn region, to hang its label on.
+
+    Not the centroid: several regions are crescents, and a crescent's centroid
+    can fall outside it -- which is how a label ends up on top of a boundary or,
+    worse, inside the neighbouring region where it reads as that region's
+    number. Depth here is the distance to the nearest circle boundary, so the
+    winning pixel is the one furthest from any edge of the region.
+    """
+    depth = np.full(gx.shape, np.inf)
+    for (cx, cy), r in circles:
+        depth = np.minimum(depth, np.abs(np.hypot(gx - cx, gy - cy) - r))
+    depth = np.where(selected, depth, -1.0)
+    row, col = np.unravel_index(int(np.argmax(depth)), depth.shape)
+    return float(gx[row, col]), float(gy[row, col])
+
+
+def _venn_statistics(overall, per_season, seasons, k, short, n_images):
+    """Every number the three retired combination figures carried, unplotted.
+
+    The Venn draws the counts; these are the tests those counts support, and the
+    paper's captions quote them. Kept in the companion JSON rather than on the
+    canvas because each is a single scalar per pair or per table -- a sentence,
+    not a figure.
+
+    Three things come back:
+
+    * ``mutual_independence`` -- the mosaic's test. Expected count of a
+      combination under [R][T][X], i.e. N times the product of the per-class
+      presence rates, and the Pearson residual against it. This is the model the
+      dataset is claimed not to follow.
+    * ``pairwise_phi`` -- phi (Pearson's r for two binary variables, bounded
+      -1..+1) per class pair, with a Fisher-z CI and the odds ratio, which is
+      marginal-independent where phi is attenuated by unequal prevalence.
+    * ``combination_by_season`` -- the chi-square of independence between the
+      combination and the capture season, with the adjusted standardised
+      residual per cell. Because the split is stratified by season, a
+      season-correlated combination structure is a confound a reviewer will
+      look for, so it is reported rather than left to be found.
+    """
+    masks = list(range(2 ** k))
+    class_totals = {i: sum(c for m, c in overall.items() if m >> i & 1)
+                    for i in range(k)}
+    both = {(i, j): sum(c for m, c in overall.items()
+                        if m >> i & 1 and m >> j & 1)
+            for i in range(k) for j in range(i + 1, k)}
+
+    presence = {i: class_totals[i] / n_images for i in range(k)}
+    cells, chi_square = [], 0.0
+    for mask in masks:
+        expected = n_images * float(np.prod(
+            [presence[i] if mask >> i & 1 else 1 - presence[i] for i in range(k)]))
+        observed = overall.get(mask, 0)
+        if expected > 0:
+            # Accumulated from the full-precision expectation, not from the
+            # 1-dp value published below: rounding first moves the statistic.
+            chi_square += (observed - expected) ** 2 / expected
+        cells.append({
+            "set": [short[i] for i in range(k) if mask >> i & 1],
+            "observed": int(observed),
+            "expected": round(expected, 1),
+            "residual": round((observed - expected) / math.sqrt(expected), 2)
+                        if expected > 0 else 0.0,
+        })
+
+    pairwise = []
+    for (i, j), n11 in sorted(both.items()):
+        n10 = class_totals[i] - n11
+        n01 = class_totals[j] - n11
+        n00 = n_images - n11 - n10 - n01
+        denominator = math.sqrt((n11 + n10) * (n01 + n00)
+                                * (n11 + n01) * (n10 + n00))
+        if denominator <= 0:
+            continue
+        value = (n11 * n00 - n10 * n01) / denominator
+        se = 1 / math.sqrt(n_images - 3)
+        z = 0.5 * math.log((1 + value) / (1 - value)) if abs(value) < 1 else 0.0
+        pairwise.append({
+            "pair": [short[i], short[j]],
+            "table": {"both": n11, "only_a": n10, "only_b": n01, "neither": n00},
+            "phi": round(value, 3),
+            "ci95": [round(float(np.tanh(z - 1.96 * se)), 3),
+                     round(float(np.tanh(z + 1.96 * se)), 3)],
+            "chi_square": round(n_images * value ** 2, 1),
+            "p_value": math.erfc(abs(value) * math.sqrt(n_images / 2)),
+            "odds_ratio": (round((n11 * n00) / (n10 * n01), 3)
+                           if n10 and n01 else None),
+        })
+
+    stats = {
+        "class_totals": {short[i]: int(class_totals[i]) for i in range(k)},
+        "mutual_independence": {
+            "model": "mutual independence [" + "][".join(short[:k]) + "]",
+            "test": "Pearson chi-square",
+            "chi_square": round(chi_square, 1),
+            "dof": 2 ** k - 1 - k,
+            "cells": sorted(cells, key=lambda c: -abs(c["residual"])),
+            "cells_abs_resid_ge_2": sum(1 for c in cells if abs(c["residual"]) >= 2),
+            "cells_abs_resid_ge_4": sum(1 for c in cells if abs(c["residual"]) >= 4),
+        },
+        "pairwise_phi": pairwise,
+    }
+
+    # A combination no image carries is a row of zeros: it contributes nothing to
+    # the statistic but would still cost a degree of freedom, which deflates the
+    # p-value. Only combinations that actually occur are crossed with the season.
+    occurring = [m for m in masks
+                 if any(per_season[s].get(m, 0) for s in seasons)]
+    if len(seasons) > 1 and occurring:
+        observed = np.array([[per_season[s].get(m, 0) for s in seasons]
+                             for m in occurring], dtype=float)
+        rows_n = observed.sum(axis=1, keepdims=True)
+        cols_n = observed.sum(axis=0, keepdims=True)
+        grand = observed.sum()
+        expected = rows_n * cols_n / grand if grand else np.zeros_like(observed)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            resid = np.where(
+                expected > 0,
+                (observed - expected) / np.sqrt(
+                    expected * (1 - rows_n / grand) * (1 - cols_n / grand)),
+                0.0)
+        chi2 = float(np.where(expected > 0,
+                              (observed - expected) ** 2 / expected, 0).sum())
+        stats["combination_by_season"] = {
+            "test": "Pearson chi-square of independence",
+            "chi_square": round(chi2, 1),
+            "dof": (len(occurring) - 1) * (len(seasons) - 1),
+            "cramers_v": round(float(np.sqrt(chi2 / (grand * min(observed.shape) - grand))), 3)
+                         if grand and min(observed.shape) > 1 else 0.0,
+            "cells_abs_resid_ge_2": int((np.abs(resid) >= 2).sum()),
+            "cells_abs_resid_ge_3": int((np.abs(resid) >= 3).sum()),
+            "rows": [{"set": [short[i] for i in range(k) if mask >> i & 1],
+                      "total": int(rows_n[r, 0]),
+                      "counts": {s: int(observed[r, c]) for c, s in enumerate(seasons)},
+                      "expected": {s: round(float(expected[r, c]), 1)
+                                   for c, s in enumerate(seasons)},
+                      "residual": {s: round(float(resid[r, c]), 2)
+                                   for c, s in enumerate(seasons)}}
+                     for r, mask in enumerate(occurring)],
+        }
+    return stats
+
+
+def add_class_season_venn(figures, raw, plt, present_ids):
+    """Class combinations as a Venn, drawn once for the dataset and once per season.
+
+    Every image carries some subset of the k classes -- all of them, one, or
+    none -- so the dataset partitions into 2^k disjoint buckets, and a Venn is
+    the diagram of exactly that partition: one region per bucket, each shown
+    once, with the empty set as the area outside every circle. Crossing it with
+    the capture season is small multiples, not a fourth circle: seasons are
+    mutually exclusive, so a season "set" would never overlap anything and the
+    diagram would degenerate into three disjoint blobs. One panel per season is
+    the honest form of that cross, and it needs no third dimension -- a 3-D Venn
+    would encode the same 2^k numbers while adding foreshortening and occlusion
+    to the reading of them.
+
+    The classic objection to a Venn is that it sizes regions by area, and
+    unaligned irregular areas are the worst way to answer "is this one bigger".
+    That objection is answered here by not doing it: the circles are equal and
+    fixed, so region area carries no meaning and no reader is invited to read
+    one. Magnitude is carried twice, both times honestly -- as the count printed
+    in the region, and as a sequential fill on the region's share of its own
+    panel. The two are the same number in different units (count = share x the
+    panel's n, which is in its title), so they cannot disagree.
+
+    Fixed geometry is also what makes the panels comparable: a region sits at
+    the same coordinates in all of them, so "did T-only grow in autumn" is read
+    by looking at one spot down the row -- a position comparison, which is the
+    encoding people read most accurately, rather than a shape comparison, which
+    is the one they read worst.
+
+    Circle outline = class identity (the categorical palette, in fixed class-id
+    order); fill = share (one hue, light to dark); a 2px surface-coloured ring
+    under each outline is the mark spec's gap between adjacent fills. Regions
+    are direct-labelled with the abbreviated class letters, so identity is never
+    carried by colour alone. Every circle touches every other, so the palette
+    has to hold for ALL pairs, not just adjacent ones -- that is the same
+    requirement the width/height scatter was validated against, on the same
+    three slots and the same light surface (worst CVD dE 9.1, worst
+    normal-vision dE 22.9), so the result carries over unchanged.
+    """
+    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.patches import Circle, Rectangle
+
+    k = len(present_ids)
+    circles = VENN_CIRCLES.get(k)
+    if circles is None:
+        # 1 class has no combinations; >3 needs ellipses and stops being legible
+        # at the size this prints. The JSON stats are the k > 3 fallback.
+        print(f"  skipped class_season_venn: no Venn geometry for {k} classes")
+        return
+
+    names = [class_name(cid) for cid in present_ids]
+    abbrev = class_abbrev_map(names)
+    short = [abbrev[n] for n in names]
+    legend = class_abbrev_legend(names, abbrev)
+    index = {cid: i for i, cid in enumerate(present_ids)}
+
+    def mask_of(key):
+        """Class-set key from raw['class_sets'] -> bitmask over present_ids."""
+        ids = [int(v) for v in key.split(",")] if key else []
+        if any(cid not in index for cid in ids):
+            return None
+        mask = 0
+        for cid in ids:
+            mask |= 1 << index[cid]
+        return mask
+
+    overall = Counter()
+    for key, count in raw["class_sets"].items():
+        mask = mask_of(key)
+        if mask is not None:
+            overall[mask] += count
+    n_images = sum(overall.values())
+    if not n_images:
+        return
+
+    # Season panels cover only the images whose season is known; the "All" panel
+    # covers every image. That is why each panel states its own n and every
+    # share below is a share of that panel, not of the dataset.
+    season_of = season_map()
+    per_season = defaultdict(Counter)
+    for stem, key in raw["class_set_by_stem"].items():
+        season = season_of.get(stem)
+        mask = mask_of(key)
+        if season and mask is not None:
+            per_season[season][mask] += 1
+    seasons = [s for s in SEASON_ORDER if per_season.get(s)]
+    seasons += sorted(set(per_season) - set(seasons))
+
+    panels = [("All images", overall)] + [(s.title(), per_season[s]) for s in seasons]
+    stats = _venn_statistics(overall, per_season, seasons, k, short, n_images)
+
+    # One colour scale across every panel -- a per-panel scale would repaint the
+    # same share differently in each and destroy the comparison the row exists
+    # to make. Rounded up to a 5-point step so the bar ends on a round number.
+    peak = max((c / max(sum(counts.values()), 1)
+                for _, counts in panels for m, c in counts.items() if m), default=0.0)
+    vmax = max(math.ceil(peak * 20) / 20, 0.05)
+
+    ramp = LinearSegmentedColormap.from_list(
+        "viz_blue", ["#fcfcfb", "#cde2fb", "#86b6ef", "#3987e5", "#184f95", "#0d366b"])
+
+    axis = np.linspace(-VENN_LIMIT, VENN_LIMIT, VENN_GRID)
+    gx, gy = np.meshgrid(axis, axis)
+    region = np.zeros(gx.shape, dtype=int)
+    for i, ((cx, cy), r) in enumerate(circles):
+        region |= (np.hypot(gx - cx, gy - cy) <= r).astype(int) << i
+    anchors = {mask: _venn_region_anchor(gx, gy, region == mask, circles)
+               for mask in range(1, 2 ** k)}
+    # Class letters go outside their own circle, on the side facing away from
+    # the others, which is the only direction guaranteed to be clear of them.
+    hub = np.mean([c for c, _ in circles], axis=0)
+    letters = {}
+    for i, ((cx, cy), r) in enumerate(circles):
+        away = np.array([cx, cy]) - hub
+        away = away / (np.linalg.norm(away) or 1.0)
+        letters[i] = tuple(np.array([cx, cy]) + away * (r + 0.11))
+
+    # Sized so bbox_inches="tight" trims to ~6.9in -- the full-width float --
+    # and the panels therefore place at scale 1.0, landing the explicit 7-8.5pt
+    # type at 7-8.5pt on the page rather than shrinking it.
+    fig, axes = plt.subplots(1, len(panels), figsize=(8.35, 2.7),
+                             gridspec_kw={"wspace": 0.12})
+    axes = np.atleast_1d(axes)
+
+    for ax, (title, counts) in zip(axes, panels):
+        total = sum(counts.values())
+        shares = np.full(region.shape, np.nan)
+        for mask in range(1, 2 ** k):
+            shares[region == mask] = counts.get(mask, 0) / total if total else 0.0
+        ax.imshow(np.ma.masked_invalid(shares), origin="lower",
+                  extent=[-VENN_LIMIT, VENN_LIMIT, -VENN_LIMIT, VENN_LIMIT],
+                  cmap=ramp, vmin=0, vmax=vmax, interpolation="nearest", zorder=1)
+
+        # The universe: background images are outside every circle, so the box
+        # is where their count belongs. Its edge doubles as the panel's frame.
+        ax.add_patch(Rectangle((-VENN_LIMIT, -VENN_LIMIT), 2 * VENN_LIMIT,
+                               2 * VENN_LIMIT, fill=False, edgecolor="#dcdbd6",
+                               linewidth=0.8, zorder=0))
+        # Top right, where the box is empty: the bottom of it is not, because
+        # the lowest circle's letter hangs below the diagram at dead centre and
+        # a count sharing that baseline reads as part of the same line.
+        ax.text(VENN_LIMIT - 0.05, VENN_LIMIT - 0.05,
+                f"no class  {counts.get(0, 0):,}", ha="right", va="top",
+                fontsize=6.5, color="#52514e", zorder=4)
+
+        # Surface-coloured ring first, class colour on top. The ring is the 2px
+        # gap the mark spec asks for between touching fills, and it is also what
+        # lets the identity hues stay legible over a sequential fill of the same
+        # family: the outline is read against its own surface halo, not against
+        # whatever share happens to sit under it, so the blue circle does not
+        # dissolve into the blue ramp.
+        for (cx, cy), r in circles:
+            ax.add_patch(Circle((cx, cy), r, fill=False, edgecolor="#fcfcfb",
+                                linewidth=3.4, zorder=2))
+        for i, ((cx, cy), r) in enumerate(circles):
+            ax.add_patch(Circle((cx, cy), r, fill=False,
+                                edgecolor=class_color(present_ids[i]),
+                                linewidth=1.8, zorder=3))
+            ax.text(*letters[i], short[i], ha="center", va="center",
+                    fontsize=8, color="#0b0b0b", zorder=4)
+
+        for mask, (lx, ly) in anchors.items():
+            count = counts.get(mask, 0)
+            fill = ramp((count / total if total else 0.0) / vmax)
+            lum = 0.2126 * fill[0] + 0.7152 * fill[1] + 0.0722 * fill[2]
+            ax.text(lx, ly, f"{count:,}", ha="center", va="center", fontsize=7.5,
+                    color="#ffffff" if lum < 0.45 else "#0b0b0b", zorder=4)
+
+        ax.set_title(f"{title}\nn = {total:,}", fontsize=8, fontweight="normal",
+                     color="#0b0b0b", pad=4)
+        ax.set_xlim(-VENN_LIMIT - 0.02, VENN_LIMIT + 0.02)
+        ax.set_ylim(-VENN_LIMIT - 0.02, VENN_LIMIT + 0.02)
+        ax.set_aspect("equal")
+        ax.grid(False)
+        ax.axis("off")
+
+    scale = fig.colorbar(plt.cm.ScalarMappable(norm=plt.Normalize(0, vmax), cmap=ramp),
+                         ax=list(axes), orientation="horizontal", fraction=0.055,
+                         pad=0.03, aspect=60, ticks=[0, vmax / 2, vmax])
+    scale.ax.set_xticklabels([f"{t:.0%}" for t in (0, vmax / 2, vmax)], fontsize=7)
+    scale.ax.tick_params(length=0, pad=2)
+    scale.outline.set_visible(False)
+    scale.set_label("share of the panel's images", fontsize=7.5, color="#52514e")
+
+    figures.append(_save(fig, "class_season_venn", {
+        "chart": "venn_small_multiples", "measure": "images",
+        "classes": short, "classes_full": names, "legend": legend,
+        "seasons": seasons, "n_images": n_images,
+        "panels": [
+            {"panel": title,
+             "n_images": sum(counts.values()),
+             "regions": [
+                 {"set": [short[i] for i in range(k) if mask >> i & 1],
+                  "count": int(counts.get(mask, 0)),
+                  "pct": round(counts.get(mask, 0) / sum(counts.values()) * 100, 1)
+                         if sum(counts.values()) else 0.0}
+                 for mask in sorted(range(2 ** k),
+                                    key=lambda m: -overall.get(m, 0))]}
+            for title, counts in panels],
+        **stats,
+        "note": "Each panel is a Venn of the class-presence partition: a region "
+                "is the set of images carrying EXACTLY that combination of "
+                "classes, so the regions are disjoint and, with the empty set "
+                "(drawn outside the circles, labelled 'no class'), sum to the "
+                "panel's n. Circles are EQUAL and fixed -- region area encodes "
+                "nothing, and is identical in every panel so the same region is "
+                "always in the same place. The printed number is the image "
+                "count and the fill is that count as a share of the panel's n, "
+                "which is the same quantity in another unit. The 'All images' "
+                "panel covers the dataset; each season panel covers only the "
+                "images whose season is known, hence its own n. Class labels "
+                "are abbreviated; `legend` and `classes_full` give the full "
+                "names. `mutual_independence`, `pairwise_phi` and "
+                "`combination_by_season` are the tests these counts support; "
+                "they are not plotted because each is a single scalar per pair "
+                "or per table."}))
+    plt.close(fig)
 
 
 def _load_display(path):
@@ -1839,9 +2202,10 @@ def add_table_figures(figures, report, raw, plt):
              "which differs from pixel w/h by the frame aspect.",
         tex_align="llccc")
 
-    # Class co-occurrence is a figure now (class_cooccurrence_matrix), not a
-    # table: its cells carry the same counts plus the row-conditional
-    # percentage, so the matrix is a superset of the table it replaced.
+    # Class co-occurrence is a figure now (class_season_venn), not a table:
+    # every pairwise count this table carried is a sum of that figure's disjoint
+    # regions, which also hold the triple overlap and the backgrounds — and the
+    # phi statistics it quoted are in that figure's companion JSON.
 
 
 def add_sample_montage(figures, plt, per_class=3):
@@ -2011,9 +2375,11 @@ def add_sample_montage(figures, plt, per_class=3):
 # Figure display order + human-readable titles/captions for the HTML report.
 #
 # Tables first, then the three plots that carry something no table can: a joint
-# distribution, per-class dispersion with outliers, and a spatial prior. Seven
-# earlier figures were dropped because a table already stated their numbers in
-# full -- see the note in generate_figures() for the mapping.
+# distribution, a spatial prior, and the class-combination partition crossed
+# with the capture season. Seven earlier figures were dropped because a table
+# already stated their numbers in full -- see the note in generate_figures() for
+# the mapping -- and three more because this one Venn subsumes them, which
+# RETIRED_ARTEFACTS records.
 FIGURE_META = [
     ("table_dataset_composition", "Dataset composition by split (table)",
      "Images, annotation coverage and per-class instance counts for each split."),
@@ -2031,8 +2397,9 @@ FIGURE_META = [
      "Instance width against height in pixels, coloured by class."),
     ("object_center_heatmap", "Box centre spatial distribution",
      "Where object centres fall within the frame."),
-    ("class_cooccurrence_matrix", "Class co-occurrence",
-     "How often pairs of classes share an image, with the row-conditional share."),
+    ("class_season_venn", "Class combinations by capture season",
+     "How many images carry each exact combination of classes — for the dataset "
+     "and for each capture season, backgrounds included."),
 ]
 
 
