@@ -5,9 +5,11 @@ import json
 import random
 import shutil
 import time
+from collections import Counter
 from pathlib import Path
 
-from image_metadata import write_metadata
+from image_metadata import (cluster_locations, resolve_telemetry, split_leakage,
+                            write_metadata)
 
 # 70:15:15. The larger validation and test shares are deliberate: the paper reports
 # per-season, per-class AP, which at 80:10:10 would rest on roughly twenty instances a
@@ -58,9 +60,13 @@ ROBOFLOW_DOWNLOAD_DIR = DRAFT_DIR / "_roboflow"
 # here after the split.
 LEFTOVER_LABELS_DIR = DRAFT_DIR / "leftover"
 ENV_PATH = ROOT_DIR / ".env"
-# Images live under codebase/archive/... (scanned recursively). Drop new
-# datasets anywhere under archive/ and rerun to include them.
-SOURCE_IMAGES_DIR = ROOT_DIR / "archive"
+# The flat master image pool, keyed by the numeric stem that pairs each image
+# with its label. Scanned non-recursively: the rest of archive/ is a working
+# area (raw DJI_*.JPG originals, skip/ piles, and dataset_ingest.py's per-batch
+# <batch>/sorted/ staging folders whose renamed copies are also merged in here).
+# Recursing would see every staged image twice and abort on a duplicate stem.
+# Run dataset_ingest.py to add a new batch, then merge it into this directory.
+SOURCE_IMAGES_DIR = ROOT_DIR / "archive" / "sorted"
 SPLITS = ("train", "valid", "test")
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
@@ -574,7 +580,7 @@ def save_leftover_labels(label_index: dict[str, Path], missing: list[str]) -> No
 
 def build_image_index(images_dir: Path) -> dict[str, Path]:
     image_index: dict[str, Path] = {}
-    for image_path in sorted(images_dir.rglob("*")):
+    for image_path in sorted(images_dir.glob("*")):
         if not image_path.is_file() or image_path.suffix.lower() not in IMAGE_EXTENSIONS:
             continue
 
@@ -634,16 +640,31 @@ def stratified_split(
     matched: list[str],
     is_background: dict[str, bool],
     tags: dict[str, list[str]],
+    location_of: dict[str, str] | None = None,
 ) -> dict[str, tuple[list[str], list[str]]]:
-    """Split within (season x foreground/background) strata.
+    """Split within (season x foreground/background) strata, never splitting a site.
 
     Returns {split: (foreground stems, background stems)}.
 
-    Stratifying on both keys at once, rather than on either alone, is the point. A
-    season-blind split put winter at 34% of test against 27% of the data. Season and
-    background are also correlated -- 23% of winter images are negatives against 4% of
-    summer -- so holding one fixed still lets the other drift. Each stratum gets its own
-    seed so its shuffle is independent and reproducible.
+    Stratifying on season and background at once, rather than on either alone, is the
+    point. A season-blind split put winter at 34% of test against 27% of the data.
+    Season and background are also correlated, so holding one fixed still lets the
+    other drift.
+
+    `location_of` adds the constraint that matters most: every image of one capture
+    site goes to one split. The drone orbits a junction for tens of frames, so
+    without it the *same intersection* sits in train and test -- 17 of 20 known sites
+    did -- and a detector scores on frames it has effectively already seen. That also
+    manufactured the class-co-occurrence structure, because a site has a fixed
+    layout: one location was 60 of its 72 frames roundabout+x_intersection.
+
+    Grouping and exact stratification cannot both hold: a site spans several strata
+    and cannot be divided, so the per-stratum split_items() call gives way to a
+    greedy assignment -- biggest group first, each to whichever split is furthest
+    below its target across the strata that group occupies. Biggest-first is what
+    keeps it honest: the largest site is 6.1% of the dataset against a 15% test
+    target, so a large group placed late would overshoot with nothing left to
+    compensate. Images with no known site stay singletons and so still split freely.
 
     With no tags at all (--source local and no data/tags.json) this degrades to the
     foreground/background split that preceded it rather than failing.
@@ -651,23 +672,88 @@ def stratified_split(
     if not tags:
         print("no season tags available -> splitting on foreground/background only")
 
-    strata: dict[tuple[str, str], list[str]] = {}
-    for stem in matched:
-        season = stem_season(stem, tags) if tags else "all"
-        strata.setdefault((season, "bg" if is_background[stem] else "fg"), []).append(stem)
+    stratum_of = {
+        stem: (stem_season(stem, tags) if tags else "all",
+               "bg" if is_background[stem] else "fg")
+        for stem in matched
+    }
+    strata = sorted({stratum_of[stem] for stem in matched})
+    targets = dict(zip(SPLITS, (TRAIN_RATIO, VAL_RATIO, TEST_RATIO)))
+
+    # An unknown location is not a group: those stems each become their own, so
+    # they are placed as freely as before rather than all landing together.
+    groups: dict[str, list[str]] = {}
+    for stem in sorted(matched):
+        site = (location_of or {}).get(stem)
+        key = f"loc:{site}" if site and site != "unknown" else f"img:{stem}"
+        groups.setdefault(key, []).append(stem)
+
+    # Deterministic order: size first, then a seeded shuffle to break ties without
+    # letting stem order decide, then the key so the result is fully reproducible.
+    order = sorted(groups)
+    random.Random(SEED).shuffle(order)
+    order.sort(key=lambda key: -len(groups[key]))
+
+    assigned: dict[str, str] = {}
+    placed = {split: Counter() for split in SPLITS}
+    wanted = {split: Counter({s: targets[split] * sum(
+        1 for stem in matched if stratum_of[stem] == s) for s in strata})
+        for split in SPLITS}
+
+    for key in order:
+        members = groups[key]
+        profile = Counter(stratum_of[stem] for stem in members)
+        # Place the group where it does least damage to the targets, scored rather
+        # than guessed: cost is the chi-square-like sum of squared deviations from
+        # each stratum's target, and the group goes to whichever split's cost rises
+        # least. Dividing by the target is what makes the scales comparable -- a
+        # raw shortfall lets a 367-image stratum drown out a 13-image one (which
+        # emptied autumn/bg into train entirely), while a purely relative one
+        # ignores the big strata and drags the overall ratio off 70/15/15. The
+        # squared form penalises a split that is already past its target, so the
+        # global ratio falls out of the per-stratum objective instead of needing a
+        # second rule.
+        def cost_increase(split: str) -> tuple[float, str]:
+            delta = 0.0
+            for stratum, count in profile.items():
+                target = max(1.0, wanted[split][stratum])
+                before = placed[split][stratum] - wanted[split][stratum]
+                delta += ((before + count) ** 2 - before ** 2) / target
+            return (delta, split)
+
+        split = min(SPLITS, key=cost_increase)
+        assigned[key] = split
+        placed[split].update(profile)
 
     per_split: dict[str, tuple[list[str], list[str]]] = {s: ([], []) for s in SPLITS}
-    for index, (key, stems) in enumerate(sorted(strata.items())):
-        # Sorted so the shuffle input does not depend on label_index insertion order.
-        stems.sort()
-        parts = split_items(stems, TRAIN_RATIO, VAL_RATIO, TEST_RATIO, SEED + index)
-        slot = 1 if key[1] == "bg" else 0
-        for split, part in zip(SPLITS, parts):
-            per_split[split][slot].extend(part)
-        print(
-            f"stratum {key[0]}/{key[1]}: n={len(stems)} -> "
-            + ", ".join(f"{s}={len(p)}" for s, p in zip(SPLITS, parts))
-        )
+    for key, split in assigned.items():
+        for stem in groups[key]:
+            per_split[split][1 if is_background[stem] else 0].append(stem)
+    for split in SPLITS:
+        per_split[split][0].sort()
+        per_split[split][1].sort()
+
+    sites = sum(1 for key in groups if key.startswith("loc:"))
+    print(f"grouped split: {len(groups)} groups ({sites} capture sites, "
+          f"{len(groups) - sites} ungrouped images), no site spans a split")
+    empty: list[str] = []
+    for stratum in strata:
+        total = sum(1 for stem in matched if stratum_of[stem] == stratum)
+        counts = ", ".join(f"{s}={placed[s][stratum]}" for s in SPLITS)
+        print(f"stratum {stratum[0]}/{stratum[1]}: n={total} -> {counts}")
+        empty += [f"{stratum[0]}/{stratum[1]} missing from {s}"
+                  for s in SPLITS if not placed[s][stratum]]
+    if empty:
+        # Grouping can starve a small stratum outright: if its images live in a
+        # handful of sites, reaching a split means dragging that whole site along
+        # and distorting several larger strata to do it. Ungrouped, the stratum
+        # would have divided cleanly -- so this is a real cost of the constraint,
+        # and it is printed rather than buried because it silently removes a cell
+        # from any per-season, per-split evaluation.
+        print("warning: grouping left strata unrepresented -> "
+              + "; ".join(empty)
+              + "\n  (their images sit in too few sites to reach every split; "
+                "coarsen the strata or accept the gap)")
     return per_split
 
 
@@ -856,7 +942,19 @@ def main() -> None:
     background = [stem for stem in matched if is_background[stem]]
 
     tags = project_tags_by_stem(project) if project is not None else load_tags()
-    per_split = stratified_split(matched, is_background, tags)
+
+    # Locations have to exist BEFORE the split, because the split is grouped on
+    # them; write_metadata() clusters them too, but it runs after the copy. Resolve
+    # once here and hand the telemetry down so the originals are read a single time.
+    telemetry = resolve_telemetry(matched, image_index)
+    coords = {stem: (values["lat"], values["lon"])
+              for stem, values in telemetry.items()
+              if values.get("geo_source") == "xmp"}
+    location_of = cluster_locations(coords)
+    print(f"sites: {len(set(location_of.values()))} clusters over {len(coords)} "
+          f"located images ({len(matched) - len(coords)} without a location)")
+
+    per_split = stratified_split(matched, is_background, tags, location_of)
 
     reset_output_dirs(args.dry_run)
 
@@ -887,7 +985,7 @@ def main() -> None:
         for split in SPLITS
         for stem in per_split[split][0] + per_split[split][1]
     }
-    write_metadata(
+    records = write_metadata(
         split_of,
         image_index,
         label_index,
@@ -895,7 +993,24 @@ def main() -> None:
         season_of=lambda stem: stem_season(stem, tags),
         seasons=SEASONS,
         dry_run=args.dry_run,
+        telemetry=telemetry,
     )
+
+    # The grouped split exists to make this impossible, so a violation means the
+    # grouping silently stopped working -- which is exactly how the dataset reached
+    # the state that motivated it. Fail rather than print a warning nobody reads.
+    leaked = split_leakage(records)
+    if leaked:
+        raise SystemExit(
+            "site leakage: these capture sites span more than one split, so the "
+            "same intersection is in train and test:\n"
+            + "\n".join(f"  {site}: {', '.join(splits)}"
+                        for site, splits in sorted(leaked.items()))
+            + "\nstratified_split() groups on location_id to prevent this; if "
+              "locations changed after the split was made, re-run dataset_prepare.py."
+        )
+    sites = {r["location_id"] for r in records.values()} - {"unknown"}
+    print(f"site leakage: none ({len(sites)} sites, each within one split)")
 
     if export_dir is not None:
         if not args.dry_run:

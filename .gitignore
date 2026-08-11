@@ -23,3 +23,5 @@ __pycache__/
 /codebase/archive/
 
 /codebase/wandb
+
+/codebase/data/

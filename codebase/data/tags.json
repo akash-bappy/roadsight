@@ -1,7 +1,7 @@
 {
   "source": "roboflow project image tags",
-  "generated": "2026-08-03 18:40:50",
-  "images": 1147,
+  "generated": "2026-08-11 01:44:29",
+  "images": 1199,
   "tags": {
     "0001": [
       "crosswalk",
@@ -461,7 +461,6 @@
       "winter"
     ],
     "0126": [
-      "issue",
       "resolved",
       "winter"
     ],
@@ -540,125 +539,125 @@
       "winter"
     ],
     "0149": [
-      "summer"
+      "autumn"
     ],
     "0150": [
-      "summer"
+      "autumn"
     ],
     "0151": [
-      "summer"
+      "autumn"
     ],
     "0152": [
-      "summer"
+      "autumn"
     ],
     "0153": [
-      "summer"
+      "autumn"
     ],
     "0154": [
-      "summer"
+      "autumn"
     ],
     "0155": [
-      "summer"
+      "autumn"
     ],
     "0156": [
-      "summer"
+      "autumn"
     ],
     "0157": [
-      "summer"
+      "autumn"
     ],
     "0158": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0159": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0160": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0161": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0162": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0163": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0164": [
-      "summer"
+      "autumn"
     ],
     "0165": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0166": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0167": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0168": [
-      "summer"
+      "autumn"
     ],
     "0169": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0170": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0171": [
-      "summer"
+      "autumn"
     ],
     "0172": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0173": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0174": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0175": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0176": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0177": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0181": [
       "summer"
@@ -695,803 +694,806 @@
       "summer"
     ],
     "0189": [
-      "summer"
+      "autumn"
     ],
     "0190": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0191": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0192": [
-      "summer"
+      "autumn"
     ],
     "0193": [
+      "autumn",
       "issue",
-      "resolved",
-      "summer"
+      "resolved"
     ],
     "0194": [
-      "summer"
+      "autumn"
     ],
     "0195": [
-      "summer"
+      "autumn"
     ],
     "0199": [
-      "summer"
+      "autumn"
     ],
     "0200": [
-      "summer"
+      "autumn"
     ],
     "0201": [
-      "summer"
+      "autumn"
     ],
     "0202": [
-      "summer"
+      "autumn"
     ],
     "0203": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0204": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0205": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0206": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0207": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0208": [
-      "summer"
+      "autumn"
     ],
     "0209": [
-      "summer"
+      "autumn"
     ],
     "0210": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0211": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0212": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0213": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0214": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0215": [
-      "summer"
+      "autumn"
     ],
     "0216": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0217": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0218": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0219": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0220": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0221": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0222": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0223": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0224": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0225": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0226": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0227": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0228": [
-      "summer"
+      "autumn"
     ],
     "0229": [
-      "summer"
+      "autumn"
     ],
     "0230": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0231": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0232": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0233": [
-      "summer"
+      "autumn"
     ],
     "0234": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0235": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0236": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0237": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0238": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0239": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0240": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0241": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0242": [
+      "autumn",
       "crosswalk"
     ],
     "0243": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0244": [
+      "autumn",
       "crosswalk"
     ],
     "0245": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0246": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0247": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0248": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0249": [
-      "summer"
+      "autumn"
     ],
     "0250": [
-      "summer"
+      "autumn"
     ],
     "0251": [
-      "summer"
+      "autumn"
     ],
     "0252": [
-      "summer"
+      "autumn"
     ],
     "0253": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0254": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0255": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0256": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0257": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0258": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0259": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0260": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0261": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0262": [
-      "summer"
+      "autumn"
     ],
     "0263": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0264": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0265": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0266": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0267": [
-      "summer"
+      "autumn"
     ],
     "0268": [
-      "summer"
+      "autumn"
     ],
     "0269": [
-      "summer"
+      "autumn"
     ],
     "0270": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0271": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0272": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0273": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0274": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0275": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0276": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0277": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0278": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0279": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0280": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0281": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0282": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0283": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0284": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0285": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0286": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0287": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0288": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0289": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0290": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0291": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0292": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0293": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0294": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0295": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0296": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0297": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0298": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0299": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0300": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0301": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0302": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0303": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0304": [
-      "summer"
+      "autumn"
     ],
     "0305": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0306": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0307": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0308": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0309": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0310": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0311": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0312": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0313": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0314": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0315": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0316": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0317": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0318": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0319": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0320": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0321": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0322": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0323": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0324": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0325": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0326": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0327": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0328": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0329": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0330": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0331": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0332": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0333": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0334": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0335": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0336": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0337": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0338": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0339": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0340": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0341": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0342": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0343": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0344": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0345": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0346": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0347": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0348": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0349": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0350": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0351": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0352": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0353": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0354": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0355": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0356": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0357": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0358": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0359": [
+      "autumn",
       "crosswalk"
     ],
     "0360": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0361": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0362": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0363": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0364": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0365": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0366": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0367": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0368": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0369": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0370": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0371": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0372": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0373": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0374": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0375": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0376": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0377": [
-      "summer"
+      "autumn"
     ],
     "0378": [
-      "summer"
+      "autumn"
     ],
     "0379": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0380": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0381": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0382": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0383": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0384": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0385": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0386": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0387": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0388": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0389": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0390": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0391": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0392": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0393": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0394": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0395": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0396": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0397": [
-      "crosswalk",
-      "summer"
+      "autumn",
+      "crosswalk"
     ],
     "0398": [
       "crosswalk",
@@ -2057,13 +2059,14 @@
       "summer"
     ],
     "0522": [
-      "bg",
       "summer"
     ],
     "0523": [
       "summer"
     ],
-    "0524": [],
+    "0524": [
+      "summer"
+    ],
     "0525": [
       "summer"
     ],
@@ -2574,966 +2577,745 @@
       "summer"
     ],
     "0655": [
-      "autumn",
       "summer"
     ],
     "0656": [
-      "autumn",
+      "bg",
       "summer"
     ],
     "0657": [
-      "autumn",
       "summer"
     ],
     "0658": [
-      "autumn",
       "summer"
     ],
     "0659": [
-      "autumn",
       "summer"
     ],
     "0660": [
-      "autumn",
       "summer"
     ],
     "0661": [
-      "autumn",
       "summer"
     ],
     "0662": [
-      "autumn",
       "summer"
     ],
     "0663": [
-      "autumn",
       "summer"
     ],
     "0664": [
-      "autumn",
       "summer"
     ],
     "0665": [
-      "autumn",
       "summer"
     ],
     "0666": [
-      "autumn",
       "summer"
     ],
     "0667": [
-      "autumn",
       "summer"
     ],
     "0668": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0669": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0670": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0671": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0672": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0673": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0674": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0675": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0676": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0677": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0678": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0679": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0680": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0681": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0682": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0683": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0684": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0685": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0686": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0687": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0688": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0689": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0690": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0691": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0692": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0693": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0694": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0695": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0696": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0697": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0698": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0699": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0700": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0701": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0702": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0703": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0704": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0705": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0706": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0707": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0708": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0709": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0710": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0711": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0712": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0713": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0714": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0715": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0716": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0717": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0718": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0719": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0720": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0721": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0722": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0723": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0724": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0725": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0726": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0727": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0728": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0729": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0730": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0731": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0732": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0733": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0734": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0735": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0736": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0737": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0738": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0739": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0740": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0741": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0742": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0743": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0744": [
-      "autumn",
-      "issue",
-      "summer"
+      "autumn"
     ],
     "0745": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0746": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0747": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0748": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0749": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0750": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0751": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0752": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0753": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0754": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0755": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0756": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0757": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0758": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0759": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0760": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0761": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0762": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0763": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0764": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0765": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0766": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0767": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0768": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0769": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0770": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0771": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0772": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0773": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0774": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0775": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0776": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0777": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0778": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0779": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0780": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0781": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0782": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0783": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0784": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0785": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0786": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0787": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0788": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0789": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0790": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0791": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0792": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0793": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0794": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0795": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0796": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0797": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0798": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0799": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0800": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0801": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0802": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0803": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0804": [
-      "autumn",
       "summer"
     ],
     "0805": [
-      "autumn",
       "summer"
     ],
     "0806": [
-      "autumn",
-      "summer"
+      "autumn"
     ],
     "0807": [
-      "autumn",
       "summer"
     ],
     "0808": [
-      "autumn",
       "summer"
     ],
     "0809": [
-      "autumn",
       "summer"
     ],
     "0810": [
-      "autumn",
       "summer"
     ],
     "0811": [
-      "autumn",
       "issue",
+      "resolved",
       "summer"
     ],
     "0812": [
-      "autumn",
       "issue",
+      "resolved",
       "summer"
     ],
     "0813": [
-      "autumn",
       "summer"
     ],
     "0814": [
-      "autumn",
+      "bg",
       "summer"
     ],
     "0815": [
-      "autumn",
       "summer"
     ],
     "0816": [
-      "autumn",
       "summer"
     ],
     "0817": [
-      "autumn",
       "summer"
     ],
     "0818": [
-      "autumn",
       "summer"
     ],
     "0819": [
-      "autumn",
       "summer"
     ],
     "0820": [
-      "autumn",
       "summer"
     ],
     "0821": [
-      "autumn",
       "summer"
     ],
     "0822": [
-      "autumn",
       "summer"
     ],
     "0823": [
-      "autumn",
       "summer"
     ],
     "0824": [
-      "autumn",
       "summer"
     ],
     "0825": [
-      "autumn",
       "summer"
     ],
     "0826": [
-      "autumn",
       "summer"
     ],
     "0827": [
-      "autumn",
+      "bg",
       "summer"
     ],
     "0828": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0829": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0830": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0831": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0832": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0833": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0834": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0835": [
       "autumn",
-      "summer"
+      "bg"
     ],
     "0836": [
-      "autumn",
       "summer"
     ],
     "0837": [
-      "autumn",
       "summer"
     ],
     "0838": [
-      "autumn",
       "summer"
     ],
     "0839": [
-      "autumn",
       "summer"
     ],
     "0840": [
-      "autumn",
       "summer"
     ],
     "0841": [
-      "autumn",
       "summer"
     ],
     "0842": [
-      "autumn",
       "summer"
     ],
     "0843": [
-      "autumn",
       "summer"
     ],
     "0844": [
-      "autumn",
       "summer"
     ],
     "0845": [
-      "autumn",
       "summer"
     ],
     "0846": [
-      "autumn",
       "summer"
     ],
     "0847": [
-      "autumn",
       "summer"
     ],
     "0848": [
-      "autumn",
       "summer"
     ],
     "0849": [
-      "autumn",
       "summer"
     ],
     "0850": [
-      "autumn",
       "summer"
     ],
     "0851": [
-      "autumn",
       "summer"
     ],
     "0852": [
-      "autumn",
       "summer"
     ],
     "0853": [
-      "autumn",
       "summer"
     ],
     "0854": [
-      "autumn",
       "summer"
     ],
     "0855": [
-      "autumn",
       "summer"
     ],
     "0856": [
-      "autumn",
       "summer"
     ],
     "0857": [
-      "autumn",
       "summer"
     ],
     "0858": [
-      "autumn",
       "summer"
     ],
     "0859": [
-      "autumn",
       "summer"
     ],
     "0860": [
-      "autumn",
       "summer"
     ],
     "0861": [
-      "autumn",
       "summer"
     ],
     "0862": [
-      "autumn",
       "summer"
     ],
     "0863": [
-      "autumn",
       "summer"
     ],
     "0864": [
-      "autumn",
       "summer"
     ],
     "0865": [
-      "autumn",
       "summer"
     ],
     "0866": [
-      "autumn",
       "summer"
     ],
     "0867": [
-      "autumn",
       "summer"
     ],
     "0868": [
-      "autumn",
       "summer"
     ],
     "0869": [
-      "autumn",
       "summer"
     ],
     "0870": [
-      "autumn",
       "crosswalk",
       "summer"
     ],
     "0871": [
-      "autumn",
       "summer"
     ],
     "0872": [
-      "autumn",
       "crosswalk",
       "summer"
     ],
     "0873": [
-      "autumn",
       "summer"
     ],
     "0874": [
-      "autumn",
       "summer"
     ],
     "0875": [
-      "autumn",
       "summer"
     ],
     "0876": [
-      "autumn",
       "summer"
     ],
     "0877": [
-      "autumn",
       "summer"
     ],
     "0878": [
-      "autumn",
       "summer"
     ],
     "0879": [
-      "autumn",
       "summer"
     ],
     "0880": [
-      "autumn",
       "issue",
+      "resolved",
       "summer"
     ],
     "0881": [
-      "autumn",
       "summer"
     ],
     "0882": [
-      "autumn",
       "summer"
     ],
     "0883": [
-      "autumn",
       "summer"
     ],
     "0884": [
-      "autumn",
       "crosswalk",
       "summer"
     ],
     "0885": [
-      "autumn",
       "summer"
     ],
     "0886": [
-      "autumn",
       "summer"
     ],
     "0887": [
-      "autumn",
       "summer"
     ],
     "0888": [
-      "autumn",
       "summer"
     ],
     "0889": [
-      "autumn",
       "summer"
     ],
     "0890": [
-      "autumn",
       "summer"
     ],
     "0891": [
-      "autumn",
       "summer"
     ],
     "0892": [
-      "autumn",
       "summer"
     ],
     "0893": [
-      "autumn",
       "summer"
     ],
     "0900": [
@@ -3879,45 +3661,59 @@
       "winter"
     ],
     "1014": [
+      "bg",
       "winter"
     ],
     "1015": [
+      "bg",
       "winter"
     ],
     "1016": [
+      "bg",
       "winter"
     ],
     "1017": [
+      "bg",
       "winter"
     ],
     "1018": [
+      "bg",
       "winter"
     ],
     "1019": [
+      "bg",
       "winter"
     ],
     "1020": [
+      "bg",
       "winter"
     ],
     "1021": [
+      "bg",
       "winter"
     ],
     "1022": [
+      "bg",
       "winter"
     ],
     "1023": [
+      "bg",
       "winter"
     ],
     "1024": [
+      "bg",
       "winter"
     ],
     "1025": [
+      "bg",
       "winter"
     ],
     "1026": [
+      "bg",
       "winter"
     ],
     "1027": [
+      "bg",
       "winter"
     ],
     "1028": [
@@ -3948,6 +3744,7 @@
       "winter"
     ],
     "1037": [
+      "bg",
       "winter"
     ],
     "1038": [
@@ -3960,12 +3757,14 @@
       "winter"
     ],
     "1041": [
+      "bg",
       "winter"
     ],
     "1042": [
       "winter"
     ],
     "1043": [
+      "bg",
       "winter"
     ],
     "1044": [
@@ -3975,6 +3774,7 @@
       "winter"
     ],
     "1046": [
+      "bg",
       "winter"
     ],
     "1047": [
@@ -4154,6 +3954,45 @@
     "1105": [
       "winter"
     ],
+    "1106": [
+      "summer"
+    ],
+    "1107": [
+      "summer"
+    ],
+    "1108": [
+      "summer"
+    ],
+    "1109": [
+      "summer"
+    ],
+    "1110": [
+      "summer"
+    ],
+    "1111": [
+      "summer"
+    ],
+    "1112": [
+      "summer"
+    ],
+    "1113": [
+      "summer"
+    ],
+    "1114": [
+      "summer"
+    ],
+    "1115": [
+      "summer"
+    ],
+    "1116": [
+      "summer"
+    ],
+    "1117": [
+      "summer"
+    ],
+    "1118": [
+      "summer"
+    ],
     "9001": [
       "bg",
       "winter"
@@ -4200,7 +4039,7 @@
     ],
     "9012": [
       "bg",
-      "summer"
+      "winter"
     ],
     "9013": [
       "bg",
@@ -4315,7 +4154,6 @@
       "winter"
     ],
     "9041": [
-      "bg",
       "summer"
     ],
     "9042": [
@@ -4391,6 +4229,160 @@
       "summer"
     ],
     "9060": [
+      "summer"
+    ],
+    "9061": [
+      "summer"
+    ],
+    "9062": [
+      "bg",
+      "summer"
+    ],
+    "9063": [
+      "bg",
+      "summer"
+    ],
+    "9064": [
+      "bg",
+      "summer"
+    ],
+    "9065": [
+      "bg",
+      "summer"
+    ],
+    "9066": [
+      "bg",
+      "summer"
+    ],
+    "9067": [
+      "bg",
+      "summer"
+    ],
+    "9068": [
+      "bg",
+      "summer"
+    ],
+    "9069": [
+      "bg",
+      "summer"
+    ],
+    "9070": [
+      "bg",
+      "summer"
+    ],
+    "9071": [
+      "bg",
+      "summer"
+    ],
+    "9072": [
+      "bg",
+      "summer"
+    ],
+    "9073": [
+      "bg",
+      "summer"
+    ],
+    "9074": [
+      "bg",
+      "summer"
+    ],
+    "9075": [
+      "bg",
+      "summer"
+    ],
+    "9076": [
+      "bg",
+      "summer"
+    ],
+    "9077": [
+      "bg",
+      "summer"
+    ],
+    "9078": [
+      "bg",
+      "summer"
+    ],
+    "9079": [
+      "bg",
+      "summer"
+    ],
+    "9080": [
+      "bg",
+      "summer"
+    ],
+    "9081": [
+      "bg",
+      "summer"
+    ],
+    "9082": [
+      "bg",
+      "summer"
+    ],
+    "9083": [
+      "bg",
+      "summer"
+    ],
+    "9084": [
+      "bg",
+      "summer"
+    ],
+    "9085": [
+      "bg",
+      "summer"
+    ],
+    "9086": [
+      "bg",
+      "summer"
+    ],
+    "9087": [
+      "bg",
+      "summer"
+    ],
+    "9088": [
+      "bg",
+      "summer"
+    ],
+    "9089": [
+      "bg",
+      "summer"
+    ],
+    "9090": [
+      "bg",
+      "summer"
+    ],
+    "9091": [
+      "bg",
+      "summer"
+    ],
+    "9092": [
+      "bg",
+      "summer"
+    ],
+    "9093": [
+      "bg",
+      "summer"
+    ],
+    "9094": [
+      "bg",
+      "summer"
+    ],
+    "9095": [
+      "bg",
+      "summer"
+    ],
+    "9096": [
+      "bg",
+      "summer"
+    ],
+    "9097": [
+      "bg",
+      "summer"
+    ],
+    "9098": [
+      "bg",
+      "summer"
+    ],
+    "9099": [
       "bg",
       "summer"
     ]
