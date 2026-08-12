@@ -54,7 +54,7 @@ DATA_DIR = ROOT_DIR / "data"
 # data/tags.json is written by dataset_prepare.py from the Roboflow project's
 # image tags and covers essentially the whole dataset. It is the primary source.
 #
-# The ingest_log.csv sidecars under archive/ are the older mechanism:
+# The ingest_log.csv sidecars under images/ are the older mechanism:
 # dataset_ingest.py renames DJI_0157.JPG to 0703.jpg, destroying every trace of
 # where a frame came from, so each ingest run logged the season it wrote into.
 # They survive as a fallback for a dataset prepared before tags.json existed,
@@ -69,7 +69,9 @@ from dataset_prepare import SEASONS, TAGS_PATH  # noqa: E402
 # The manifest (per-image season, tags, GPS, altitude) and its reader, from the
 # module that writes it — same reasoning as above.
 from image_metadata import METADATA_PATH, load_metadata  # noqa: E402
-ARCHIVE_DIR = ROOT_DIR / "archive"
+# The raw capture tree is a sibling of codebase/ at the repo root, not a child
+# of it: it was codebase/archive/ until it was renamed and moved up one level.
+IMAGES_DIR = ROOT_DIR.parent / "images"
 # Every generated artefact — figures, their companion JSON, and the JSON/HTML
 # reports — goes here, so data/ holds only the dataset itself. `paper` is a
 # relative symlink to the paper repo, so figures land where LaTeX picks them up.
@@ -1802,7 +1804,7 @@ def tag_source():
     if season_map_from_tags():
         return str(TAGS_PATH.relative_to(ROOT_DIR))
     if season_map_from_sidecars():
-        return "archive/**/ingest_log.csv"
+        return "images/**/ingest_log.csv"
     return "none"
 
 
@@ -1837,14 +1839,14 @@ def season_map_from_tags():
 
 
 def season_map_from_sidecars():
-    """stem -> capture season, from the ingest_log.csv sidecars under archive/."""
+    """stem -> capture season, from the ingest_log.csv sidecars under images/."""
     mapping = {}
-    if not ARCHIVE_DIR.exists():
+    if not IMAGES_DIR.exists():
         return mapping
-    for log in ARCHIVE_DIR.rglob("ingest_log.csv"):
-        # The season is the archive sub-tree the run wrote into, e.g.
-        # archive/winter/winter/ingest_log.csv -> winter.
-        parts = {p.lower() for p in log.relative_to(ARCHIVE_DIR).parts}
+    for log in IMAGES_DIR.rglob("ingest_log.csv"):
+        # The season is the images/ sub-tree the run wrote into, e.g.
+        # images/winter/winter/ingest_log.csv -> winter.
+        parts = {p.lower() for p in log.relative_to(IMAGES_DIR).parts}
         season = next((s for s in SEASONS if s in parts), None)
         if season is None:
             continue
@@ -1867,29 +1869,15 @@ def season_map():
     return season_map_from_metadata() or season_map_from_tags() or season_map_from_sidecars()
 
 
-def _select_montage_samples(per_class=2):
-    """Pick `per_class` frames per class for the montage.
+def _labelled_frames():
+    """Every frame that carries at least one box, with its season and class mix.
 
-    Two properties matter more than object count, and the previous greedy
-    "most uncovered classes, then most objects" rule delivered neither:
-
-    1. *Site diversity.* Once every class was covered the key collapsed to
-       "most objects", and because the candidate list is in filename order and
-       Python's sort is stable, that returned consecutive frames from whichever
-       site was busiest -- five of six panels came from one roundabout at
-       0253-0258. Consecutive stems are the same site seconds apart, so the
-       figure showed one intersection six times. Here each pick is scored on its
-       stem distance from frames already chosen, so panels spread across sites.
-
-    2. *Season coverage*, when the data can supply it. Frames are grouped by
-       season and drawn round-robin over the tagged seasons, so a class with both
-       seasons available contributes one of each before it contributes a second
-       of either. Untagged frames are only drawn once the tagged buckets run dry.
-
-    Returns [(img, split, class_id, season|None), ...] ordered class-major.
+    Returns [(img, split, season|None, Counter{class_id: n}, [instance, ...]),
+    ...]. Background-only frames are dropped: a montage panel with no box in it
+    shows nothing about the annotation.
     """
     seasons = season_map()
-    by_class = defaultdict(list)
+    frames = []
     for split in SPLITS:
         labels_dir = resolve_split_dir(split) / "labels"
         for img in list_images(split):
@@ -1897,50 +1885,224 @@ def _select_montage_samples(per_class=2):
             if not label.exists():
                 continue
             instances, _ = parse_label_file(label, split)
-            if not instances:  # skip background-only frames for the montage
+            if not instances:
                 continue
-            counts = Counter(i.class_id for i in instances)
-            for cid in counts:
-                by_class[cid].append((img, split, cid, seasons.get(img.stem),
-                                      counts[cid]))
+            frames.append((img, split, seasons.get(img.stem),
+                           Counter(i.class_id for i in instances), instances))
+    return frames
 
-    def stem_number(entry):
-        return int(entry[0].stem) if entry[0].stem.isdigit() else 0
 
-    chosen, used_images = [], set()
-    for cid in sorted(by_class):
-        # A frame holding two classes qualifies for both columns; showing it
-        # twice would read as a duplicate panel, so first column to claim it wins.
-        pool = [e for e in by_class[cid] if e[0] not in used_images]
-        # Round-robin across seasons so both are represented where they exist.
-        buckets = defaultdict(list)
-        for entry in pool:
-            buckets[entry[3]].append(entry)
-        order = [s for s in SEASONS if s in buckets]
-        # Untagged frames are a last resort, drawn only once every tagged season
-        # is exhausted. Putting them in the same round-robin as the seasons spent
-        # a whole row on them at per_class=3 -- there are four such frames in the
-        # dataset, so that row said nothing about season, which is what the rows
-        # are for. With two seasons tagged and three rows the draw is
-        # summer, winter, summer: a repeat of the larger season, not a filler row.
-        fallback = [k for k in buckets if k not in SEASONS]
-        picked = []
-        for keys in (order, fallback):
-            while len(picked) < per_class and any(buckets[k] for k in keys):
-                for key in keys:
-                    if len(picked) >= per_class or not buckets[key]:
-                        continue
-                    taken = {stem_number(e) for e in picked + chosen}
-                    # Farthest stem from anything already shown = most likely a
-                    # different site; instance count only breaks ties.
-                    best = max(buckets[key], key=lambda e: (
-                        min((abs(stem_number(e) - t) for t in taken), default=10**6),
-                        e[4]))
-                    buckets[key].remove(best)
-                    picked.append(best)
-                    used_images.add(best[0])
-        chosen.extend(picked)
-    return [(img, split, cid, season) for img, split, cid, season, _ in chosen]
+def _stem_number(img):
+    return int(img.stem) if img.stem.isdigit() else 0
+
+
+# Coarse quantisation for the "how well does this frame show the class" score
+# below. Rounding is the point: at full precision the best-showing frame in a
+# season wins outright and the site-diversity tie-break never runs, so the grid
+# drifts back towards consecutive stems of one busy intersection. A 0.02 step in
+# normalised box area is well past the size where a panel reads as a clear
+# example, so everything at that plateau stays tied and diversity decides.
+EXEMPLAR_AREA_STEP = 0.02
+
+
+def _exemplar_score(instances, class_id):
+    """How well one frame shows `class_id`: the area of its clearest box.
+
+    Area alone picked frames whose one big box was half outside the frame -- an
+    intersection sliced by the image edge is not what the class looks like, so a
+    box running off the edge is discounted rather than dropped (some seasons
+    have little else to offer). Quantised, see EXEMPLAR_AREA_STEP.
+    """
+    best = 0.0
+    for inst in instances:
+        if inst.class_id != class_id:
+            continue
+        clipped = (inst.cx - inst.w / 2 < 0.02 or inst.cx + inst.w / 2 > 0.98
+                   or inst.cy - inst.h / 2 < 0.02 or inst.cy + inst.h / 2 > 0.98)
+        best = max(best, inst.bbox_area * (0.5 if clipped else 1.0))
+    return round(best / EXEMPLAR_AREA_STEP)
+
+
+# ----- Hand-picking montage panels -------------------------------------------
+# Leave empty for the automatic selection below. To pin panels yourself, give
+# frame stems (or filenames -- "0625", "0625.jpg", both work) in grid order.
+# Either shape is accepted:
+#
+#   MONTAGE_FRAMES = [                 # rows x columns, None = pick this one
+#       ["0625", "0145", "0705"],      # roundabout  | summer, winter, autumn
+#       ["0184", None,   "0174"],      # t_intersection
+#       [None,   "1036", "0166"],      # x_intersection
+#       ["0419", "0122", "0287"],      # all classes
+#   ]
+#   MONTAGE_FRAMES = {("x_intersection", "winter"): "1036"}   # sparse, by name
+#
+# Row names are the class names plus "all_classes"; column names are the
+# seasons. Rows and columns you leave out are still solved automatically, and
+# the automatic picks route around whatever you pinned. A frame with no labels,
+# or one that does not exist, is reported and falls back to an automatic pick
+# rather than silently blanking the cell. Whatever ends up on the canvas is
+# listed per panel in sample_annotated_frames.json.
+MONTAGE_FRAMES = []
+
+
+def _normalise_overrides(overrides, n_rows, n_cols, row_names=None,
+                         column_names=None):
+    """MONTAGE_FRAMES in either shape -> [((row, col), frame_ref), ...].
+
+    Accepts the nested-list form (grid order, None to skip a cell) and the dict
+    form keyed by (row, column) as names or as indices. Out-of-range cells are
+    reported rather than dropped: a typo in a hand-set grid should not look like
+    the selector quietly disagreeing with you.
+    """
+    if not overrides:
+        return []
+    row_names = list(row_names or [])
+    column_names = list(column_names or [])
+
+    def index(value, names, limit, axis):
+        if isinstance(value, str):
+            if value in names:
+                return names.index(value)
+            print(f"  note: montage override names {axis} {value!r}, which is "
+                  f"not one of {names} — ignored.")
+            return None
+        if isinstance(value, int) and -limit <= value < limit:
+            return value % limit
+        print(f"  note: montage override {axis} {value!r} is outside the "
+              f"{limit}-{axis} grid — ignored.")
+        return None
+
+    pairs = []
+    if isinstance(overrides, dict):
+        items = overrides.items()
+    else:
+        items = (((r, c), ref)
+                 for r, row in enumerate(overrides)
+                 for c, ref in enumerate(row))
+    for key, ref in items:
+        if ref is None:
+            continue
+        r, c = index(key[0], row_names, n_rows, "row"), \
+            index(key[1], column_names, n_cols, "column")
+        if r is not None and c is not None:
+            pairs.append(((r, c), ref))
+    return pairs
+
+
+def _select_montage_grid(class_ids, columns, overrides=None, row_names=None):
+    """Fill the season x class grid: one frame per (row, column) cell.
+
+    Columns are capture seasons, rows are classes with a final row of frames
+    holding as many distinct classes at once as the season can supply. So a cell
+    is a *constraint pair*, not a free pick: column `c` fixes the season, row `r`
+    fixes what the frame must contain, and the panel is the best frame meeting
+    both -- which is what makes the grid readable across either axis.
+
+    Within a cell three things are scored, in this order:
+
+    1. *Fitness for the row.* A class row wants a frame where that class is the
+       one you see: dominant by instance count, and then showing a box big
+       enough and whole enough to read as an example (`_exemplar_score`).
+       Dominance alone left panels whose only roundabout was a sliver at the
+       frame edge -- legally labelled, but not a picture of a roundabout. The
+       last row wants the most distinct classes present and then the largest
+       *smallest* class box, so no class in it is a speck; it degrades
+       gracefully, and a season with no all-three frame contributes its richest
+       two-class frame rather than leaving a hole. What each column actually
+       achieved is recorded in the companion JSON.
+
+    2. *Site diversity.* Consecutive stems are the same intersection seconds
+       apart, so scoring each pick on its stem distance from every frame already
+       placed keeps the grid from showing one roundabout four times. This was a
+       real failure of the earlier "most objects" rule, which returned frames
+       0253-0258 for five of six panels. The fitness scores above are quantised
+       precisely so this tie-break still gets to run.
+
+    3. *Instance count*, purely as a tie-break.
+
+    The scarce row is filled first for each column (the all-class row: winter
+    has no three-class frame at all and only 22-29 exist per season elsewhere),
+    so a class row cannot consume the one frame the last row needed. No frame is
+    used twice -- a repeated panel reads as a mistake even when it is a legal
+    example of both its cells.
+
+    `overrides` is {(row, col): "0625"} -- see MONTAGE_FRAMES. A pinned frame is
+    placed before anything is auto-picked, so the automatic picks route around
+    it rather than duplicating it, and only the cells left empty are solved.
+
+    Returns {(row, col): (img, split, focus_class_id|None, season, counts)}.
+    """
+    frames = _labelled_frames()
+    by_season = defaultdict(list)
+    for entry in frames:
+        by_season[entry[2]].append(entry)
+
+    rows = list(class_ids) + [None]          # None = the "all classes" row
+    grid, used = {}, set()
+
+    # Pinned frames first, so auto-picks see them in `used` and in the stem
+    # distances they score against -- otherwise a hand-set panel could be
+    # repeated by the selector, or the whole grid could cluster around it.
+    by_stem = {entry[0].stem: entry for entry in frames}
+    pinned = _normalise_overrides(overrides, len(rows), len(columns),
+                                  row_names=row_names,
+                                  column_names=[s or "untagged" for s in columns])
+    for (r, c), ref in pinned:
+        entry = by_stem.get(Path(str(ref)).stem)
+        if entry is None:
+            print(f"  note: montage override {ref!r} for row {r}, column {c} is "
+                  f"not a labelled frame — falling back to an automatic pick.")
+            continue
+        if entry[2] != columns[c]:
+            # The columns are seasons and the figure no longer says so on the
+            # canvas, so a mismatch here is invisible in the PNG and wrong in
+            # the caption. Honour the pin -- it is an explicit instruction --
+            # but say so, and the companion JSON records the real season.
+            print(f"  note: montage override {ref!r} is {entry[2] or 'untagged'}, "
+                  f"placed in the {columns[c] or 'untagged'} column.")
+        focus = None if r == len(rows) - 1 else rows[r]
+        grid[(r, c)] = (entry[0], entry[1], focus, entry[2], entry[3])
+        used.add(entry[0])
+
+    def pick(candidates, key):
+        pool = [e for e in candidates if e[0] not in used]
+        if not pool:
+            return None
+        taken = {_stem_number(g[0]) for g in grid.values()}
+        best = max(pool, key=lambda e: (
+            key(e),
+            min((abs(_stem_number(e[0]) - t) for t in taken), default=10 ** 6),
+            sum(e[3].values())))
+        used.add(best[0])
+        return best
+
+    def multi_class_key(entry):
+        # Most classes present, then the weakest of them shown as well as
+        # possible: a three-class frame whose x_intersection is four pixels
+        # across does not show three classes to a reader.
+        return (len(entry[3]),
+                min(_exemplar_score(entry[4], cid) for cid in entry[3]))
+
+    for c, season in enumerate(columns):
+        pool = by_season.get(season, [])
+        # Last row first: all-class frames are the scarce resource here.
+        r_all = len(rows) - 1
+        if (r_all, c) not in grid:
+            best = pick([e for e in pool if len(e[3]) > 1], multi_class_key)
+            if best is None:                  # season has no multi-class frame
+                best = pick(pool, multi_class_key)
+            if best is not None:
+                grid[(r_all, c)] = (best[0], best[1], None, best[2], best[3])
+        for r, cid in enumerate(class_ids):
+            if (r, c) in grid:
+                continue
+            best = pick([e for e in pool if cid in e[3]],
+                        lambda e, cid=cid: (e[3][cid] == max(e[3].values()),
+                                            _exemplar_score(e[4], cid),
+                                            e[3][cid]))
+            if best is not None:
+                grid[(r, c)] = (best[0], best[1], cid, best[2], best[3])
+    return grid
 
 
 def _render_table(figures, plt, name, title, columns, rows, data, note=None,
@@ -2208,36 +2370,53 @@ def add_table_figures(figures, report, raw, plt):
     # phi statistics it quoted are in that figure's companion JSON.
 
 
-def add_sample_montage(figures, plt, per_class=3):
+def add_sample_montage(figures, plt, panels=None):
     """Qualitative figure: real annotated frames with ground-truth boxes drawn.
 
-    Laid out class-major -- one column per class, `per_class` rows -- so the
-    grid reads as a taxonomy: each column is what that class looks like, each
-    row a different site drawn from a different season where the tags allow.
-    With three classes and per_class=3 that is the 3x3 grid.
+    A season x class grid: one column per capture season, one row per class,
+    and a final row of frames carrying several classes at once. Read down a
+    column and it is what one season looks like across the taxonomy; read
+    across a row and it is what one class looks like as the ground cover
+    changes -- which is the claim the paper makes about the dataset, so the
+    figure is laid out as that claim rather than as an unordered sample sheet.
 
-    Nothing is written on the canvas but the legend under it: the figure prints at
-    a 237pt single column, where a per-panel caption or an axis heading lands at
-    3-6pt and costs image height to say what the paper's caption says in body
-    type. So the class is carried by the box colour, the legend decodes it, and
-    the row/column structure is stated in the caption -- with the per-panel
-    season, frame ID and split in the companion JSON, which `row_seasons` records
-    for the caption to be checked against.
+    `panels` overrides which frame goes in which cell; it defaults to
+    MONTAGE_FRAMES, where the accepted shapes are documented. Anything left
+    unset is picked by `_select_montage_grid`.
 
-    Boxes carry no text either. The per-box name badges this replaced covered a
-    good part of every small x_intersection they sat on.
+    Nothing is written on the canvas but the legend under it. The figure prints
+    at a 237pt single column, where a row or column heading lands at 5-6pt and
+    costs image height to say what the paper's caption already says in body
+    type -- so the class is carried by the box colour, the legend decodes it,
+    and the row/column structure is stated in the caption, with per-panel frame
+    ID, split, season and class mix in the companion JSON for it to be checked
+    against. Boxes carry no text either: the per-box name badges this replaced
+    covered a good part of every small x_intersection they sat on.
     """
     from matplotlib.patches import Rectangle
 
-    samples = _select_montage_samples(per_class=per_class)
-    if not samples:
+    class_ids = sorted(range(len(CLASS_NAMES))) or [0]
+    frames = _labelled_frames()
+    if not frames:
+        return
+    # Columns are the seasons the labelled data actually has, in calendar order.
+    # Untagged frames get a column only when nothing is tagged at all, so the
+    # grid never spends a column of a three-column float on "unknown".
+    present = {entry[2] for entry in frames}
+    columns = [s for s in SEASONS if s in present] or [None]
+    row_names = [class_name(c) for c in class_ids] + ["all_classes"]
+
+    grid = _select_montage_grid(
+        class_ids, columns,
+        overrides=MONTAGE_FRAMES if panels is None else panels,
+        row_names=row_names)
+    if not grid:
         return
 
-    class_ids = sorted({cid for _, _, cid, _ in samples})
-    cols = len(class_ids)
-    rows = per_class
+    cols = len(columns)
+    rows = len(class_ids) + 1
     # Size each cell from the first frame's aspect so the grid stays proportional.
-    first = _load_display(samples[0][0])
+    first = _load_display(next(iter(grid.values()))[0])
     cell_aspect = first.shape[0] / first.shape[1]
     # Canvas 4.0in wide, not the 10in this used to be authored at. The paper prints
     # it at a 237pt single column, so a 10in canvas was downscaled 0.33x and the
@@ -2254,14 +2433,14 @@ def add_sample_montage(figures, plt, per_class=3):
     # in it. tight_layout divides the leftovers evenly and knows nothing about the
     # image aspect, which is exactly how those bands appeared. Solving instead means
     # the axes box already has the photo's aspect, so nothing letterboxes and the
-    # 9 frames use the whole float -- the point of a qualitative figure in a
+    # 12 frames use the whole float -- the point of a qualitative figure in a
     # single column is image area, and text on the canvas is image area spent.
     #
     # The bottom margin is the legend strip: its own height (~0.15in at 8pt) plus
     # the gap that separates it from the last row of panels. Legend text hard
-    # against the frames read as a fourth row of the grid, so the gap is the
+    # against the frames read as another row of the grid, so the gap is the
     # larger half of this number, not a rounding of it.
-    MARGINS = {"left": 0.01, "right": 0.01, "top": 0.01, "bottom": 0.36}
+    MARGINS = {"left": 0.01, "right": 0.01, "top": 0.01, "bottom": 0.34}
     GAP = 0.012  # inter-panel gap, as a fraction of a cell
     fig_w = 4.0
     cell_w = ((fig_w - MARGINS["left"] - MARGINS["right"])
@@ -2275,66 +2454,53 @@ def add_sample_montage(figures, plt, per_class=3):
                         bottom=MARGINS["bottom"] / fig_h,
                         wspace=GAP, hspace=GAP)
 
-    # Place each sample in its class's column, in pick order down the rows.
-    slots, row_of = {}, defaultdict(int)
-    for entry in samples:
-        cid = entry[2]
-        r = row_of[cid]
-        row_of[cid] += 1
-        if r < rows:
-            slots[(r, class_ids.index(cid))] = entry
-
-    # What each row is, from the seasons the row actually holds: unanimous -> that
-    # season; disagreeing -> "mixed"; none tagged -> "untagged". Nothing is drawn
-    # from this -- it goes into the companion JSON, so the caption's claim about
-    # the rows can be checked against the artefact rather than trusted.
-    row_seasons = []
-    for r in range(rows):
-        found = {slots[(r, c)][3] for c in range(cols) if (r, c) in slots}
-        tagged = {s for s in found if s}
-        if len(tagged) == 1:
-            row_seasons.append(tagged.pop())
-        elif tagged:
-            row_seasons.append("mixed")
-        else:
-            row_seasons.append("untagged")
-
-    ordered = [slots.get((r, c)) for r in range(rows) for c in range(cols)]
-    axes = axes.ravel()
-    for ax, entry in zip(axes, ordered):
-        if entry is None:
-            ax.axis("off")
-
     used_classes, manifest = set(), []
-    for ax, entry in zip(axes, ordered):
-        if entry is None:
-            continue
-        img_path, split, focus_cid, season = entry
-        disp = _load_display(img_path)
-        h, w = disp.shape[:2]
-        if disp.ndim == 2:
-            ax.imshow(disp, cmap="gray", vmin=0, vmax=1)
-        else:
-            ax.imshow(disp)
-        label_path = resolve_split_dir(split) / "labels" / f"{img_path.stem}.txt"
-        instances, _ = parse_label_file(label_path, split)
-        boxes = []
-        for inst in instances:
-            x0, y0 = (inst.cx - inst.w / 2) * w, (inst.cy - inst.h / 2) * h
-            ax.add_patch(Rectangle((x0, y0), inst.w * w, inst.h * h, fill=False,
-                                   edgecolor=class_color(inst.class_id),
-                                   linewidth=0.8))
-            used_classes.add(inst.class_id)
-            boxes.append({"class": class_name(inst.class_id),
-                          "bbox": [round(inst.cx, 4), round(inst.cy, 4),
-                                   round(inst.w, 4), round(inst.h, 4)]})
-        ax.set_xticks([]); ax.set_yticks([])
-        ax.grid(False)
-        for s in ax.spines.values():
-            s.set_edgecolor("#c3c2b7")
-        manifest.append({"image": img_path.name, "split": split,
-                         "example_of": class_name(focus_cid), "season": season,
-                         "instances": boxes})
+    for r in range(rows):
+        for c in range(cols):
+            ax = axes[r][c]
+            ax.set_xticks([]); ax.set_yticks([])
+            ax.grid(False)
+            for s in ax.spines.values():
+                s.set_edgecolor("#c3c2b7")
+            entry = grid.get((r, c))
+            if entry is None:
+                # An empty cell keeps its spines rather than vanishing: a gap
+                # still in the grid says "this season has no such frame", which
+                # is a finding. A missing panel would just look like a bug.
+                ax.set_facecolor("#f0efec")
+                continue
+            img_path, split, focus_cid, season, counts = entry
+            disp = _load_display(img_path)
+            h, w = disp.shape[:2]
+            if disp.ndim == 2:
+                ax.imshow(disp, cmap="gray", vmin=0, vmax=1)
+            else:
+                ax.imshow(disp)
+            label_path = resolve_split_dir(split) / "labels" / f"{img_path.stem}.txt"
+            instances, _ = parse_label_file(label_path, split)
+            boxes = []
+            for inst in instances:
+                x0, y0 = (inst.cx - inst.w / 2) * w, (inst.cy - inst.h / 2) * h
+                ax.add_patch(Rectangle((x0, y0), inst.w * w, inst.h * h, fill=False,
+                                       edgecolor=class_color(inst.class_id),
+                                       linewidth=0.8))
+                used_classes.add(inst.class_id)
+                boxes.append({"class": class_name(inst.class_id),
+                              "bbox": [round(inst.cx, 4), round(inst.cy, 4),
+                                       round(inst.w, 4), round(inst.h, 4)]})
+            # "column" is the cell the panel occupies, "season" is what the
+            # frame actually is. They differ only when a panel was pinned into a
+            # column of another season -- which is exactly the case the JSON has
+            # to be able to show, since nothing on the canvas names the columns.
+            manifest.append({"image": img_path.name, "split": split,
+                             "row": row_names[r],
+                             "column": columns[c] or "untagged",
+                             "example_of": (class_name(focus_cid)
+                                            if focus_cid is not None
+                                            else "all_classes"),
+                             "season": season,
+                             "classes_present": sorted(class_name(k) for k in counts),
+                             "instances": boxes})
 
     # No suptitle: the paper's caption says this, and a title inside the canvas
     # forced the float to crop it back off with a trim= value in bp -- which
@@ -2350,23 +2516,28 @@ def add_sample_montage(figures, plt, per_class=3):
                frameon=False, fontsize=8, handlelength=1.4, handleheight=0.8,
                columnspacing=1.2, handletextpad=0.5,
                bbox_to_anchor=(0.5, 0.0))
-    seasons_shown = sorted({m["season"] for m in manifest if m["season"]})
+    seasons_shown = [s for s in columns if s]
+    # What the last row achieved per column: the all-class row degrades to the
+    # richest frame a season has, so the caption's claim is checkable rather
+    # than assumed -- winter carries no three-class frame at all.
+    all_row = {(m["column"]): len(m["classes_present"]) for m in manifest
+               if m["row"] == "all_classes"}
     figures.append(_save(fig, "sample_annotated_frames",
                          {"chart": "image_montage",
-                          "layout": f"{rows} rows x {cols} columns, one row per "
-                                    f"capture season, one column per class",
+                          "layout": f"{rows} rows x {cols} columns, one column "
+                                    f"per capture season, one row per class "
+                                    f"plus a final multi-class row",
                           "note": "qualitative examples; boxes in YOLO-normalised cx cy w h",
-                          "columns": [class_name(c) for c in class_ids],
-                          # What the row labels in the figure actually claim, so
-                          # the caption can be checked against the artefact.
-                          "row_seasons": row_seasons,
+                          "columns": [s or "untagged" for s in columns],
+                          "rows": row_names,
+                          "classes_in_last_row": all_row,
                           "seasons_shown": seasons_shown,
                           "season_source": tag_source(),
                           "samples": manifest},
                          pad_inches=0.015))
     if not seasons_shown:
-        print("  note: no season tag covers the labelled data — montage rows are "
-              "distinct sites, not seasons (see season_map()).")
+        print("  note: no season tag covers the labelled data — the montage has "
+              "a single untagged column (see season_map()).")
     plt.close(fig)
 
 
@@ -2392,7 +2563,8 @@ FIGURE_META = [
     ("table_instance_size_categories", "Instance size categories (table)",
      "Small / medium / large instances per class, using COCO thresholds scaled to the frame."),
     ("sample_annotated_frames", "Sample annotated frames",
-     "Qualitative examples with ground-truth boxes coloured by class."),
+     "Qualitative examples with ground-truth boxes coloured by class: one "
+     "column per capture season, one row per class, then a multi-class row."),
     ("bbox_width_height_scatter", "Width vs. height by class",
      "Instance width against height in pixels, coloured by class."),
     ("object_center_heatmap", "Box centre spatial distribution",

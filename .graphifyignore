@@ -8,10 +8,24 @@
 
 # Dataset: source images, split copies, and label files.
 codebase/data/
-codebase/archive/
+images/
+# `paper` is a symlink to the paper repo, and `paper/codebase` inside it is a
+# symlink straight back here -- so a scan walks this repo's codebase/ a second
+# time under a path the rules above do not match, dragging in all 1,470 YOLO
+# label files and 508 dataset images the two rules above exist to exclude.
+paper/codebase/
 
 # Site videos — each would need Whisper transcription before extraction.
 static/videos/
+
+# Vendored ACM template material, not project content: acmart.pdf and
+# acmguide.pdf are the document class's own manuals and samples/ is the 16-file
+# gallery that ships with it. All are dated the minute the template was
+# unpacked, and extracting them would put ACM template entities in the graph.
+paper/RoadSight_ACM_2026/samples/
+paper/RoadSight_ACM_2026/acmart.pdf
+paper/RoadSight_ACM_2026/acmguide.pdf
+paper/RoadSight_ACM_2026/acm-jdslogo.png
 
 # Vendored third-party JS, not project code.
 static/js/*.min.js
