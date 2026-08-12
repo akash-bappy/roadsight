@@ -2345,9 +2345,18 @@ def add_table_figures(figures, report, raw, plt):
     bb = report["bounding_boxes"]
     all_cats = {c: sum(geo[n]["size_categories"][c] for n in names)
                 for c in SIZE_CATEGORIES}
+
     # The global block reads aspect from "aspect_ratio"; per-class uses "aspect".
-    geo_rows += geo_block("All",
-                          lambda key: bb["aspect_ratio"] if key == "aspect" else bb[key])
+    def geo_stats(class_name, key):
+        if class_name == "All":
+            return bb["aspect_ratio"] if key == "aspect" else bb[key]
+        return geo[class_name][key]
+
+    all_json = {("aspect_ratio" if key == "aspect" else key): geo_stats("All", key)
+                for key, _ in metrics}
+    geo_rows += geo_block("All", lambda key: geo_stats("All", key))
+    geo_note = ("Normalised units (fraction of frame); Ratio is normalised w/h, "
+                "which differs from pixel w/h by the frame aspect.")
     _render_table(
         figures, plt, "table_class_geometry", "Bounding-box geometry by class",
         ["Class", "Metric", "Mean ± Std", "Median", "Range"],
@@ -2356,13 +2365,45 @@ def add_table_figures(figures, report, raw, plt):
          "aspect_convention": "normalised width / normalised height",
          "size_category_thresholds": report["class_geometry"]["size_category_thresholds"],
          "per_class": geo_json,
-         "all": {("aspect_ratio" if key == "aspect" else key):
-                 (bb["aspect_ratio"] if key == "aspect" else bb[key])
-                 for key, _ in metrics},
+         "all": all_json,
          "size_categories_all": all_cats},
-        note="Normalised units (fraction of frame); Ratio is normalised w/h, "
-             "which differs from pixel w/h by the frame aspect.",
+        note=geo_note,
         tex_align="llccc")
+
+    # --- 2c. The same numbers, transposed: one column per class --------------
+    # Identical content to 2b, built from the same geo/bb dicts so the two
+    # cannot drift apart. The orientation is the whole difference, and it
+    # changes which comparison is cheap: 2b is read DOWN a class ("how big is a
+    # roundabout"), while this one is read ACROSS a metric ("how do the three
+    # classes compare on median area") -- which is the order-of-magnitude claim
+    # the taxonomy argument rests on, and a comparison of adjacent cells in one
+    # row rather than of numbers 4 and 8 rows apart.
+    #
+    # The cost is width: six columns, four of them holding a "0.390 ± 0.156"
+    # cell, do not fit the paper's 237pt measure, so this variant needs a
+    # table*. That is why 2b stays the default -- take this one only when the
+    # section has a full-width slot to spend on it.
+    stat_rows = [("Mean ± Std", lambda s: f"{s['mean']:.3f} ± {s['std']:.3f}"),
+                 ("Median", lambda s: f"{s['median']:.3f}"),
+                 ("Range", lambda s: f"{s['min']:.3f}–{s['max']:.3f}")]
+    class_cols = names + ["All"]
+    wide_rows = []
+    for key, metric_name in metrics:
+        for j, (stat_name, fmt) in enumerate(stat_rows):
+            wide_rows.append([metric_name if j == 0 else "", stat_name,
+                              *[fmt(geo_stats(c, key)) for c in class_cols]])
+    _render_table(
+        figures, plt, "table_class_geometry_wide",
+        "Bounding-box geometry, classes in columns",
+        ["Metric", "Statistic"] + class_cols, wide_rows,
+        {"table": "class_geometry_wide",
+         "orientation": "metric-major rows, one column per class",
+         "transpose_of": "class_geometry",
+         "unit": "normalised (fraction of frame)",
+         "aspect_convention": "normalised width / normalised height",
+         "per_class": geo_json, "all": all_json},
+        note=geo_note,
+        tex_align="ll" + "c" * len(class_cols))
 
     # Class co-occurrence is a figure now (class_season_venn), not a table:
     # every pairwise count this table carried is a sum of that figure's disjoint
@@ -2560,6 +2601,9 @@ FIGURE_META = [
      "Images, splits, per-class instances and median flight altitude for each GPS cluster."),
     ("table_class_geometry", "Bounding-box geometry by class (table)",
      "Mean±std, median and range per metric per class, in normalised units."),
+    ("table_class_geometry_wide", "Bounding-box geometry, classes in columns (table)",
+     "The same numbers transposed — metric-major rows, one column per class — "
+     "so the classes are compared across a row rather than down the table."),
     ("table_instance_size_categories", "Instance size categories (table)",
      "Small / medium / large instances per class, using COCO thresholds scaled to the frame."),
     ("sample_annotated_frames", "Sample annotated frames",
