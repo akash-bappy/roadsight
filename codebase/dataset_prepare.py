@@ -35,9 +35,9 @@ ROBOFLOW_PROJECT_DEFAULT = "roadsight"
 ROBOFLOW_FORMAT = "yolo26"
 # A "raw" version: one output per source image, pixels untouched. Augmentation is
 # done at train time (see train.py), and baking it in here would both break the
-# stem -> archive/ pairing and leak variants of one photo across splits. Empty
+# stem -> images/ pairing and leak variants of one photo across splits. Empty
 # preprocessing also means no auto-orient, which matters because the labels are
-# paired back to the untouched originals in archive/.
+# paired back to the untouched originals in images/.
 RAW_VERSION_SETTINGS = {"augmentation": {}, "preprocessing": {}}
 # Slack when comparing a version's created time against project.updated: the two
 # are written by the same generate_version transaction and can land a few
@@ -45,8 +45,10 @@ RAW_VERSION_SETTINGS = {"augmentation": {}, "preprocessing": {}}
 # freshly generated version as already stale and regenerate forever.
 STALE_TOLERANCE_S = 5.0
 
-# This file lives in codebase/, so ROOT_DIR *is* codebase/ — archive images, the
-# dataset and the .draft scratch area all sit next to it.
+# This file lives in codebase/, so ROOT_DIR *is* codebase/ — the dataset and the
+# .draft scratch area sit next to it. The raw capture tree does not: images/ is a
+# sibling of codebase/ at the repo root (it was codebase/archive/ before being
+# renamed and moved up), so SOURCE_IMAGES_DIR below reaches through ROOT_DIR.parent.
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_DIR = ROOT_DIR / "data"
 # Scratch area (gitignored): source labels, the temp export, leftover labels.
@@ -54,19 +56,19 @@ DRAFT_DIR = ROOT_DIR / ".draft"
 SOURCE_LABELS_DIR = DRAFT_DIR / "labels"
 # Temp raw Roboflow export (yolov8 layout) for --source roboflow. Its images are
 # dropped as soon as it is extracted and the whole directory is deleted after the
-# split — only the labels are used, paired against archive/ originals.
+# split — only the labels are used, paired against images/ originals.
 ROBOFLOW_DOWNLOAD_DIR = DRAFT_DIR / "_roboflow"
-# Unmatched (leftover) Roboflow labels — those with no archive/ image — are kept
+# Unmatched (leftover) Roboflow labels — those with no images/ image — are kept
 # here after the split.
 LEFTOVER_LABELS_DIR = DRAFT_DIR / "leftover"
 ENV_PATH = ROOT_DIR / ".env"
 # The flat master image pool, keyed by the numeric stem that pairs each image
-# with its label. Scanned non-recursively: the rest of archive/ is a working
+# with its label. Scanned non-recursively: the rest of images/ is a working
 # area (raw DJI_*.JPG originals, skip/ piles, and dataset_ingest.py's per-batch
 # <batch>/sorted/ staging folders whose renamed copies are also merged in here).
 # Recursing would see every staged image twice and abort on a duplicate stem.
 # Run dataset_ingest.py to add a new batch, then merge it into this directory.
-SOURCE_IMAGES_DIR = ROOT_DIR / "archive" / "sorted"
+SOURCE_IMAGES_DIR = ROOT_DIR.parent / "images" / "sorted"
 SPLITS = ("train", "valid", "test")
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
@@ -394,11 +396,11 @@ def write_tags_json(project) -> None:
 
 
 def backfill_images(project, stems: list[str], dry_run: bool) -> dict[str, Path]:
-    """Fetch originals for stems missing from archive/, return {stem: new path}.
+    """Fetch originals for stems missing from images/, return {stem: new path}.
 
-    New annotation jobs add images to Roboflow, not to archive/, so without this
+    New annotation jobs add images to Roboflow, not to images/, so without this
     every newly annotated image would be dropped as an unmatched label. The
-    downloaded file is the untouched original — exactly what archive/ holds.
+    downloaded file is the untouched original — exactly what images/ holds.
     """
     import requests
 
@@ -434,7 +436,7 @@ def strip_export_images(export_dir: Path) -> None:
 
     Roboflow ships images and labels together (no labels-only export), so they
     are downloaded and then dropped here rather than left on disk: the split
-    pairs each label with the original image in archive/.
+    pairs each label with the original image in images/.
     """
     for split in SPLITS:
         images_dir = export_dir / split / "images"
@@ -559,7 +561,7 @@ def build_roboflow_label_index(export_dir: Path) -> dict[str, Path]:
                     f"({label_index[stem].name} and {label_path.name}).\n"
                     "This means the Roboflow version has AUGMENTATION enabled: "
                     "several augmented labels collapse to one original image, and "
-                    "they cannot be paired with the single original in archive/.\n"
+                    "they cannot be paired with the single original in images/.\n"
                     "Fix: generate a Roboflow version with 0 augmentations "
                     "(preprocessing/resize is fine — YOLO coords are normalized) "
                     "and set ROBOFLOW_VERSION to it."
@@ -798,7 +800,7 @@ def copy_sample(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Match .draft labels to archive images and copy into train/valid/test."
+        description="Match .draft labels to images/ originals and copy into train/valid/test."
     )
     parser.add_argument(
         "--source",
@@ -834,7 +836,7 @@ def parse_args() -> argparse.Namespace:
         "--no-backfill",
         action="store_true",
         help=(
-            "Do not download originals from Roboflow for labels with no archive/ "
+            "Do not download originals from Roboflow for labels with no images/ "
             "image; leave them as leftovers instead."
         ),
     )
@@ -925,10 +927,10 @@ def main() -> None:
         label_index = build_label_index(SOURCE_LABELS_DIR)
 
     missing = [stem for stem in label_index if stem not in image_index]
-    # Labels from newly annotated images have no archive/ original yet; pull them
+    # Labels from newly annotated images have no images/ original yet; pull them
     # down so new annotation jobs flow straight into the split.
     if missing and project is not None and not args.no_backfill:
-        print(f"{len(missing)} labels have no archive/ image -> backfilling from Roboflow")
+        print(f"{len(missing)} labels have no images/ image -> backfilling from Roboflow")
         image_index.update(backfill_images(project, missing, args.dry_run))
         missing = [stem for stem in label_index if stem not in image_index]
 

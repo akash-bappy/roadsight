@@ -12,11 +12,11 @@ Two sources feed it:
 * Roboflow image tags, already fetched by dataset_prepare.write_tags_json() and
   cached verbatim in data/tags.json. A Roboflow *version export* carries no tags at
   all, which is why they have to be pulled from the project separately.
-* The DJI XMP packet. Only some archive JPEGs still carry one: dataset_ingest.py's
+* The DJI XMP packet. Only some images/ JPEGs still carry one: dataset_ingest.py's
   resize goes through PIL, which drops the packet, so an ingested image arrives
   without telemetry even though its original had it. The originals are still on
-  disk, and archive/**/ingest_log.csv maps each renamed stem back to the file it
-  came from, so resolve_telemetry() reads the original whenever the archive copy
+  disk, and images/**/ingest_log.csv maps each renamed stem back to the file it
+  came from, so resolve_telemetry() reads the original whenever the ingested copy
   comes back empty. That lifts coverage from 394 images to roughly 884 of 1186.
   The remainder pre-date the ingest log and are recorded with geo_source="none"
   rather than guessed at.
@@ -27,7 +27,7 @@ Two sources feed it:
 
 The XMP is a read-only *source*, never a store: nothing here writes metadata back
 into an image. dataset_prepare.reset_output_dirs() deletes and re-copies every image
-in data/ on each run, so embedded fields would not survive, and archive/ is
+in data/ on each run, so embedded fields would not survive, and images/ is
 gitignored, so they would never reach the committed dataset either.
 """
 
@@ -43,7 +43,9 @@ from typing import Callable, Iterable
 
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_DIR = ROOT_DIR / "data"
-ARCHIVE_DIR = ROOT_DIR / "archive"
+# The raw capture tree sits at the repo root beside codebase/, not inside it:
+# it was codebase/archive/ until it was renamed and moved up one level.
+IMAGES_DIR = ROOT_DIR.parent / "images"
 # Resolved-from-original telemetry, cached because the sources are 20 MP JPEGs.
 # Scratch, not a source of record: deleting it costs one slow run, nothing else.
 TELEMETRY_CACHE_PATH = ROOT_DIR / ".draft" / "telemetry_cache.json"
@@ -269,7 +271,7 @@ DECIMALS = {field: places for field, places in XMP_FIELDS.values()}
 
 
 def ingest_log_index() -> dict[str, dict[str, str]]:
-    """{stem: log row} across every archive/**/ingest_log.csv.
+    """{stem: log row} across every images/**/ingest_log.csv.
 
     dataset_ingest.py writes one log per batch recording `stem,source,...` for each
     renamed image, which is the only surviving link from a numeric stem back to the
@@ -278,7 +280,7 @@ def ingest_log_index() -> dict[str, dict[str, str]]:
     one), so the first row for a stem wins and later duplicates are ignored.
     """
     index: dict[str, dict[str, str]] = {}
-    for log in sorted(ARCHIVE_DIR.rglob("ingest_log.csv")):
+    for log in sorted(IMAGES_DIR.rglob("ingest_log.csv")):
         try:
             with log.open(newline="", encoding="utf-8") as handle:
                 for row in csv.DictReader(handle):
@@ -302,7 +304,7 @@ def resolve_telemetry(
 ) -> dict[str, dict[str, object]]:
     """{stem: telemetry}, falling back to the DJI original when the copy is bare.
 
-    The archive copy is tried first because it is small and already local. When it
+    The ingested copy is tried first because it is small and already local. When it
     carries no packet the ingest log names the original, which does -- but those are
     20 MP files, so a resolved fallback is cached under `.draft/` keyed by the
     original's mtime and size. A source that changes invalidates its own entry; a
@@ -377,7 +379,7 @@ def image_records(
     dataset_prepare.stem_season and SEASONS, which remain the single definition of
     the season vocabulary and of how a tag set resolves to one.
 
-    Telemetry is read from image_index[stem], the untouched archive/ original,
+    Telemetry is read from image_index[stem], the untouched images/ original,
     rather than the copy under data/. The two are byte-identical (copy_sample uses
     shutil.copy2) and this way the manifest does not depend on the copy having
     happened, so --dry-run reports the same numbers a real run would write.

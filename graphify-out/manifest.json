@@ -1,71 +1,66 @@
 {
   "codebase/bench.py": {
-    "mtime": 1768498638.7954493,
+    "mtime": 1785012847.3402736,
     "ast_hash": "ced48ed1343d4bdbc17b18a100a4f862",
     "semantic_hash": "ced48ed1343d4bdbc17b18a100a4f862"
   },
   "codebase/dataset_analysis.py": {
-    "mtime": 1784996886.3033617,
-    "ast_hash": "d2137edad5585cd3d3bdb0a262a2eaac",
-    "semantic_hash": "d2137edad5585cd3d3bdb0a262a2eaac"
+    "mtime": 1786522089.4016972,
+    "ast_hash": "babe9de1fd57388a897753de0edab290",
+    "semantic_hash": "babe9de1fd57388a897753de0edab290"
   },
   "codebase/dataset_prepare.py": {
-    "mtime": 1784984647.1324258,
-    "ast_hash": "06f2edd2c499e2c9da6658ef8e10959a",
-    "semantic_hash": "06f2edd2c499e2c9da6658ef8e10959a"
-  },
-  "codebase/paper_assets.py": {
-    "mtime": 1785000622.79631,
-    "ast_hash": "b910f5815e184a1d0d2da5a0c651be24",
-    "semantic_hash": "b910f5815e184a1d0d2da5a0c651be24"
+    "mtime": 1786522075.2255983,
+    "ast_hash": "95bbb10081e0f9e782edc6cd7f1a6dbf",
+    "semantic_hash": "95bbb10081e0f9e782edc6cd7f1a6dbf"
   },
   "codebase/train.py": {
-    "mtime": 1768498640.7199469,
-    "ast_hash": "ebe5b156e81f0428fb740274618f2cbb",
-    "semantic_hash": "ebe5b156e81f0428fb740274618f2cbb"
+    "mtime": 1785802660.9783883,
+    "ast_hash": "d0f632fcbe45988ea3e93492cb467987",
+    "semantic_hash": "d0f632fcbe45988ea3e93492cb467987"
   },
   "static/js/index.js": {
-    "mtime": 1774966238.7106123,
+    "mtime": 1785012848.7632856,
     "ast_hash": "901150177817c2fd4bc9bd6d9c57981f",
     "semantic_hash": "901150177817c2fd4bc9bd6d9c57981f"
   },
   "README.md": {
-    "mtime": 1768498638.7952037,
+    "mtime": 1785012847.1842723,
     "ast_hash": "eeb4c55582853b6df0ee9e3c36a3f8bb",
     "semantic_hash": "eeb4c55582853b6df0ee9e3c36a3f8bb"
   },
   "codebase/readme.md": {
-    "mtime": 1775056372.3198645,
+    "mtime": 1785012847.5312753,
     "ast_hash": "556d55d6c49f43d691adf80ce6c26678",
     "semantic_hash": "556d55d6c49f43d691adf80ce6c26678"
   },
   "codebase/requirements.txt": {
-    "mtime": 1774966109.5641842,
-    "ast_hash": "6dde98d4a5037d1d8026e488914db519",
-    "semantic_hash": "6dde98d4a5037d1d8026e488914db519"
+    "mtime": 1785801921.9477105,
+    "ast_hash": "67dae35239857ef2a5f9c7edd851646d",
+    "semantic_hash": "67dae35239857ef2a5f9c7edd851646d"
   },
   "codebase/tune.yaml": {
-    "mtime": 1774966109.5643008,
-    "ast_hash": "9fbcc66b9873e3d11f7daf39bcaf82ef",
-    "semantic_hash": "9fbcc66b9873e3d11f7daf39bcaf82ef"
+    "mtime": 1786129953.0205786,
+    "ast_hash": "8033b858ea9d870f05929c22755734e2",
+    "semantic_hash": "8033b858ea9d870f05929c22755734e2"
   },
   "index.html": {
-    "mtime": 1775126457.6025367,
+    "mtime": 1785012848.7512856,
     "ast_hash": "70735eee4f98d16e2e6f90ca52e06a0a",
     "semantic_hash": "70735eee4f98d16e2e6f90ca52e06a0a"
   },
   "todo.md": {
-    "mtime": 1784893092.927184,
+    "mtime": 1785012848.7862856,
     "ast_hash": "1ad7f47bc98aadc5006e2732244062a3",
     "semantic_hash": "1ad7f47bc98aadc5006e2732244062a3"
   },
   "static/pdfs/appendix.pdf": {
-    "mtime": 1775055549.8454642,
+    "mtime": 1785012848.7632856,
     "ast_hash": "39eb87f5a72f3f8798162f472917b4b8",
     "semantic_hash": "39eb87f5a72f3f8798162f472917b4b8"
   },
   "static/pdfs/sample.pdf": {
-    "mtime": 1774966238.71214,
+    "mtime": 1785012848.7642856,
     "ast_hash": "b7737096fe6c1662816f7dafef2b89d8",
     "semantic_hash": "b7737096fe6c1662816f7dafef2b89d8"
   },
@@ -93,5 +88,185 @@
     "mtime": 1774966347.623116,
     "ast_hash": "5ec238768a2969f360e012f554eabf67",
     "semantic_hash": "5ec238768a2969f360e012f554eabf67"
+  },
+  "codebase/eval_attributes.py": {
+    "mtime": 1785790439.13561,
+    "ast_hash": "18c77d83a50f02d037b612131d0c613d",
+    "semantic_hash": "18c77d83a50f02d037b612131d0c613d"
+  },
+  "codebase/image_metadata.py": {
+    "mtime": 1786522057.5284748,
+    "ast_hash": "29c22ae88abb62c7d98dabb9a44e45aa",
+    "semantic_hash": "29c22ae88abb62c7d98dabb9a44e45aa"
+  },
+  "codebase/results_summary.py": {
+    "mtime": 1785796709.5958266,
+    "ast_hash": "77e11a18b9165e7956dda5b946319d8c",
+    "semantic_hash": "77e11a18b9165e7956dda5b946319d8c"
+  },
+  "codebase/tune.py": {
+    "mtime": 1786130077.5713806,
+    "ast_hash": "7a5c59366e28833f43213c80aa9bff48",
+    "semantic_hash": "7a5c59366e28833f43213c80aa9bff48"
+  },
+  "paper/RoadSight_ACM_2026/acmart-tagged.cls": {
+    "mtime": 1785013180.5732312,
+    "ast_hash": "b6976f2f3109dd88c46c09dea1b6788b",
+    "semantic_hash": "b6976f2f3109dd88c46c09dea1b6788b"
+  },
+  "paper/RoadSight_ACM_2026/acmart.cls": {
+    "mtime": 1785013180.5732312,
+    "ast_hash": "54cc4edcc7b9cb1bf0a23c528626957c",
+    "semantic_hash": "54cc4edcc7b9cb1bf0a23c528626957c"
+  },
+  "paper/fig/dataset/bbox_width_height_scatter.json": {
+    "mtime": 1786522137.611032,
+    "ast_hash": "c42fbf36d6737dea12b4b880b76a61ee",
+    "semantic_hash": "c42fbf36d6737dea12b4b880b76a61ee"
+  },
+  "paper/fig/dataset/class_season_venn.json": {
+    "mtime": 1786522138.1070356,
+    "ast_hash": "37b77b47305c95953c65a1b82c3c78d9",
+    "semantic_hash": "37b77b47305c95953c65a1b82c3c78d9"
+  },
+  "paper/fig/dataset/dataset_analysis_report.json": {
+    "mtime": 1786522137.0830283,
+    "ast_hash": "528062539ed133d5c0736116327231f5",
+    "semantic_hash": "528062539ed133d5c0736116327231f5"
+  },
+  "paper/fig/dataset/object_center_heatmap.json": {
+    "mtime": 1786522138.1970363,
+    "ast_hash": "bb5e9e2b7d57fda97fcc4e7a6a6dc985",
+    "semantic_hash": "bb5e9e2b7d57fda97fcc4e7a6a6dc985"
+  },
+  "paper/fig/dataset/sample_annotated_frames.json": {
+    "mtime": 1786522142.961069,
+    "ast_hash": "14a8110376aee4838acb795ba0e10cfe",
+    "semantic_hash": "14a8110376aee4838acb795ba0e10cfe"
+  },
+  "paper/fig/dataset/table_capture_geography.json": {
+    "mtime": 1786522141.041056,
+    "ast_hash": "1e5a9f3f5d632c6d599c0a5ad07908ae",
+    "semantic_hash": "1e5a9f3f5d632c6d599c0a5ad07908ae"
+  },
+  "paper/fig/dataset/table_capture_season.json": {
+    "mtime": 1786522138.6570394,
+    "ast_hash": "13a274f3da75ecc391a663952240a8e9",
+    "semantic_hash": "13a274f3da75ecc391a663952240a8e9"
+  },
+  "paper/fig/dataset/table_class_geometry.json": {
+    "mtime": 1786522141.66406,
+    "ast_hash": "ef5036a520ea8cf196a792b7d57b6dfe",
+    "semantic_hash": "ef5036a520ea8cf196a792b7d57b6dfe"
+  },
+  "paper/fig/dataset/table_dataset_composition.json": {
+    "mtime": 1786522138.4080377,
+    "ast_hash": "f9b99fc34b1280bcd4c7700a03b0725b",
+    "semantic_hash": "f9b99fc34b1280bcd4c7700a03b0725b"
+  },
+  "paper/fig/dataset/table_instance_size_categories.json": {
+    "mtime": 1786522141.1860569,
+    "ast_hash": "cd6bca721442a0b65eadebe9ca7ee799",
+    "semantic_hash": "cd6bca721442a0b65eadebe9ca7ee799"
+  },
+  "paper/README.md": {
+    "mtime": 1785013000.0665882,
+    "ast_hash": "8b3d63142267c58461752a26444999df",
+    "semantic_hash": "8b3d63142267c58461752a26444999df"
+  },
+  "paper/RoadSight_ACM_2026/ccs.md": {
+    "mtime": 1785013180.5792315,
+    "ast_hash": "bae5b8d3871b15f1ac01bdbbdf4b292d",
+    "semantic_hash": "bae5b8d3871b15f1ac01bdbbdf4b292d"
+  },
+  "paper/RoadSight_ACM_2026/rebbutal_reply.md": {
+    "mtime": 1785013180.5812314,
+    "ast_hash": "7151992f6f557292a8be12d1220c5c99",
+    "semantic_hash": "7151992f6f557292a8be12d1220c5c99"
+  },
+  "paper/fig/dataset/dataset_analysis_report.html": {
+    "mtime": 1785360677.8557267,
+    "ast_hash": "374b5da542c99fef2bea551f5d4d9292",
+    "semantic_hash": "374b5da542c99fef2bea551f5d4d9292"
+  },
+  "paper/fig/dataset/dataset_analysis_report.md": {
+    "mtime": 1786522142.9630692,
+    "ast_hash": "304d407eef4de9901dbc93e40f6a4cc6",
+    "semantic_hash": "304d407eef4de9901dbc93e40f6a4cc6"
+  },
+  "paper/main.pdf": {
+    "mtime": 1786400729.5714862,
+    "ast_hash": "27d4d84bdeec415206e50af75be06dd7",
+    "semantic_hash": "27d4d84bdeec415206e50af75be06dd7"
+  },
+  "paper/RoadSight_ACM_2026/figures/annotation_preview.jpg": {
+    "mtime": 1785013180.5802314,
+    "ast_hash": "eb8fa3186d885ccca23a62902accc804",
+    "semantic_hash": "eb8fa3186d885ccca23a62902accc804"
+  },
+  "paper/RoadSight_ACM_2026/figures/best_model.jpg": {
+    "mtime": 1785013180.5802314,
+    "ast_hash": "42e1175d0742c850f9197a20a65ce30d",
+    "semantic_hash": "42e1175d0742c850f9197a20a65ce30d"
+  },
+  "paper/RoadSight_ACM_2026/figures/overview.jpg": {
+    "mtime": 1785013180.5812314,
+    "ast_hash": "5ec238768a2969f360e012f554eabf67",
+    "semantic_hash": "5ec238768a2969f360e012f554eabf67"
+  },
+  "paper/fig/dataset/bbox_width_height_scatter.png": {
+    "mtime": 1786522137.607032,
+    "ast_hash": "480172c35f5e602863a32340030bae4d",
+    "semantic_hash": "480172c35f5e602863a32340030bae4d"
+  },
+  "paper/fig/dataset/class_season_venn.png": {
+    "mtime": 1786522138.1050355,
+    "ast_hash": "1ca73180ad1e7f5cf235d76bbb1e519d",
+    "semantic_hash": "1ca73180ad1e7f5cf235d76bbb1e519d"
+  },
+  "paper/fig/dataset/object_center_heatmap.png": {
+    "mtime": 1786522138.1970363,
+    "ast_hash": "2da9372045290ac97c466f4cf98ee90b",
+    "semantic_hash": "2da9372045290ac97c466f4cf98ee90b"
+  },
+  "paper/fig/dataset/sample_annotated_frames.png": {
+    "mtime": 1786522142.9600692,
+    "ast_hash": "737e5e49df0fe33dc41098ee3a000eb9",
+    "semantic_hash": "737e5e49df0fe33dc41098ee3a000eb9"
+  },
+  "paper/fig/dataset/table_capture_geography.png": {
+    "mtime": 1786522141.0340557,
+    "ast_hash": "533dca91ebf4c845089fdcace3a8fb24",
+    "semantic_hash": "533dca91ebf4c845089fdcace3a8fb24"
+  },
+  "paper/fig/dataset/table_capture_season.png": {
+    "mtime": 1786522138.6570394,
+    "ast_hash": "19ac0a08a0cea1498cc4293b3f2770ea",
+    "semantic_hash": "19ac0a08a0cea1498cc4293b3f2770ea"
+  },
+  "paper/fig/dataset/table_class_geometry.png": {
+    "mtime": 1786522141.6620603,
+    "ast_hash": "45bf1fab6e5ac111931f2a15350d037e",
+    "semantic_hash": "45bf1fab6e5ac111931f2a15350d037e"
+  },
+  "paper/fig/dataset/table_dataset_composition.png": {
+    "mtime": 1786522138.4070375,
+    "ast_hash": "917a40e7ed1873dd94c02ee6237acf73",
+    "semantic_hash": "917a40e7ed1873dd94c02ee6237acf73"
+  },
+  "paper/fig/dataset/table_instance_size_categories.png": {
+    "mtime": 1786522141.185057,
+    "ast_hash": "9d0717d9988eca843365937dc483d0a9",
+    "semantic_hash": "9d0717d9988eca843365937dc483d0a9"
+  },
+  "paper/fig/overview.jpg": {
+    "mtime": 1785028424.5913486,
+    "ast_hash": "5ec238768a2969f360e012f554eabf67",
+    "semantic_hash": "5ec238768a2969f360e012f554eabf67"
+  },
+  "paper/fig/results/table_baseline_results.png": {
+    "mtime": 1785796661.7162554,
+    "ast_hash": "afdc52e495b637cb8de58bc63333629d",
+    "semantic_hash": "afdc52e495b637cb8de58bc63333629d"
   }
 }
