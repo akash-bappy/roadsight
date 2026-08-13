@@ -8,4 +8,4 @@ names: ['roundabout', 't_intersection', 'x_intersection']
 roboflow:
   workspace: polesight
   project: roadsight
-  version: 6
+  version: 7

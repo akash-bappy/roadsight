@@ -38,6 +38,7 @@ import json
 import math
 import re
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -249,6 +250,33 @@ def label_counts(label_path: Path) -> tuple[int, int]:
     return n_boxes, int(n_boxes == 0)
 
 
+def class_counts(label_path: Path) -> Counter:
+    """{class_id: n_boxes} for a YOLO label file.
+
+    The per-class counterpart to label_counts(), which only totals the rows. A
+    background image yields an empty Counter rather than zeros, so a caller summing
+    these never invents a class that the file does not mention -- which is what lets
+    dataset_prepare.stratified_split() balance instances across splits without
+    special-casing the empty label files.
+
+    A row whose first field is not an integer is skipped: the geometry validation
+    that reports malformed rows lives in dataset_analysis.parse_label_file(), and
+    duplicating its error handling here would mean two places deciding what a broken
+    label means.
+    """
+    text = label_path.read_text(encoding="utf-8") if label_path.exists() else ""
+    counts: Counter = Counter()
+    for line in text.splitlines():
+        fields = line.split()
+        if not fields:
+            continue
+        try:
+            counts[int(fields[0])] += 1
+        except ValueError:
+            continue
+    return counts
+
+
 # --------------------------------------------------------------------------- #
 # The manifest
 # --------------------------------------------------------------------------- #
@@ -309,6 +337,18 @@ def resolve_telemetry(
     20 MP files, so a resolved fallback is cached under `.draft/` keyed by the
     original's mtime and size. A source that changes invalidates its own entry; a
     stem that never needed the fallback is never cached.
+
+    The cache is also read when the original is *gone* -- moved or deleted by
+    dataset_ingest.py --move. That is the whole point of keeping it, and gating it
+    behind the file it exists to avoid opening made it useless in exactly the state it
+    was written for. Measured 2026-08-13: none of the 1186 split images still had
+    their logged DJI source on disk, so 490 perfectly good cached readings were being
+    discarded, dropping located images from 884 to 394 and capture sites from 56 to
+    20. That is not a cosmetic loss -- an image with no location becomes its own group
+    in stratified_split() and so may be split freely, and split_leakage() skips
+    "unknown" entirely, so the images at risk are also the ones the audit cannot see.
+    A stamp cannot be compared against a file that no longer exists, so the entry is
+    taken as-is: it is the last reading of an image that can no longer change.
     """
     stems = list(stems)
     log = ingest_log_index()
@@ -335,13 +375,15 @@ def resolve_telemetry(
                 pass  # malformed column: fall through to reading the original
 
         source = ROOT_DIR / row["source"] if row and row.get("source") else None
+        entry = cache.get(stem)
         if source is None or not source.is_file():
-            telemetry[stem] = values
+            # No original to read or re-validate against; a cached reading of it is
+            # the best answer left, and strictly better than reporting no location.
+            telemetry[stem] = entry["telemetry"] if entry and entry.get("telemetry") else values
             continue
 
         info = source.stat()
         stamp = f"{int(info.st_mtime)}:{info.st_size}"
-        entry = cache.get(stem)
         if not entry or entry.get("stamp") != stamp:
             entry = {"stamp": stamp, "telemetry": image_telemetry(source)}
             cache[stem] = entry
