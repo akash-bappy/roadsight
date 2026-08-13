@@ -8,8 +8,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from image_metadata import (cluster_locations, resolve_telemetry, split_leakage,
-                            write_metadata)
+from image_metadata import (class_counts, cluster_locations, resolve_telemetry,
+                            split_leakage, write_metadata)
 
 # 70:15:15. The larger validation and test shares are deliberate: the paper reports
 # per-season, per-class AP, which at 80:10:10 would rest on roughly twenty instances a
@@ -18,6 +18,21 @@ TRAIN_RATIO = 0.7
 VAL_RATIO = 0.15
 TEST_RATIO = 0.15
 SEED = 42
+# How much the split objective weighs per-class INSTANCE balance against the
+# season x foreground/background IMAGE balance. 0.0 is the behaviour that predates
+# this constant (images only); 1.0 would balance boxes and ignore the strata.
+#
+# Both halves are needed. Balancing images alone lets a class land lopsidedly --
+# nothing in the objective resisted it -- which matters because the paper reports
+# per-class AP. Balancing instances alone drops the season control that a season-blind
+# split was shown to need (see stratified_split). 0.5 splits the difference; re-run the
+# comparison in the docstring before moving it.
+#
+# Detection images carry several classes at once, so this is multi-label
+# stratification, not the single-label kind: Sechidis, Tsoumakas & Vlahavas, "On the
+# Stratification of Multi-Label Data", ECML PKDD 2011 (LNCS 6913). See
+# data/SPLIT_METHODOLOGY.md for the full rationale and references.
+CLASS_BALANCE_WEIGHT = 0.5
 
 # Default source when --source is not passed. "local" uses labels already in
 # codebase/data/.draft/labels; "roboflow" downloads the export and rebuilds them.
@@ -300,7 +315,8 @@ def fetch_project_images(project, refresh: bool = False) -> list[dict]:
     for pass_number in range(1, SEARCH_MAX_PASSES + 1):
         before = len(by_id)
         for page in project.search_all(
-            fields=["id", "name", "tags", "split"], limit=SEARCH_PAGE_LIMIT
+            fields=["id", "name", "tags", "split", "user_metadata"],
+            limit=SEARCH_PAGE_LIMIT,
         ):
             for row in page:
                 if row.get("id") and row.get("name"):
@@ -345,15 +361,61 @@ def load_tags() -> dict[str, list[str]]:
         return {}
 
 
-def stem_season(stem: str, tags: dict[str, list[str]]) -> str:
-    """The stem's capture season, or "untagged" when the tags do not give exactly one.
+def stem_season(stem: str, tags: dict[str, list[str]],
+                seasons: dict[str, str] | None = None) -> str:
+    """The stem's capture season, or "untagged" when no source gives exactly one.
 
-    A stem carrying two seasons is "untagged" rather than resolved to either: the tags
+    Two sources, in this order:
+
+    1. `seasons` -- the Roboflow image field `user_metadata.season`, an explicit
+       per-image assertion (see project_seasons_by_stem).
+    2. `tags` -- the season picked out of the image's tag list, which is an
+       *inference*: it reads a season out of a vocabulary that also holds `bg`,
+       `crosswalk` and `issue`. An explicit field beats an inference, so 1 wins.
+
+    The fallback is not vestigial. Measured against the project on 2026-08-13:
+    user_metadata covers 1416 stems and the tags 1592, and of the images actually in
+    the splits, 1178 take their season from the metadata and 8 from the tags -- so
+    dropping the tag path would strand those 8 as "untagged". The two sources agreed
+    on every one of the 1416 stems where both spoke, so the precedence never changes
+    an existing season; it only fills gaps.
+
+    A stem resolving to two seasons is "untagged" rather than either: the sources
     disagree and guessing would put a mislabelled frame in a season stratum. Kept in
     step with season_map_from_tags() in dataset_analysis.py.
     """
+    explicit = (seasons or {}).get(stem)
+    if explicit in SEASONS:
+        return explicit
     found = sorted(set(SEASONS) & set(tags.get(stem, [])))
     return found[0] if len(found) == 1 else "untagged"
+
+
+def report_season_provenance(stems: list[str], tags: dict[str, list[str]],
+                             seasons: dict[str, str]) -> None:
+    """Print where each stem's season came from, and warn when any has none.
+
+    Worth its own line of output because the failure is silent: a stem no source can
+    resolve becomes "untagged", which is a stratum stratified_split will happily fill
+    rather than an error. That is how a season source that quietly stopped covering
+    the dataset -- a renamed key in the Roboflow UI, a metadata field cleared on
+    re-upload -- would otherwise reach a trained model unnoticed.
+    """
+    counts = Counter(
+        "user_metadata" if seasons.get(stem) in SEASONS
+        else "tags" if stem_season(stem, tags) != "untagged"
+        else "none"
+        for stem in stems
+    )
+    resolved = Counter(stem_season(stem, tags, seasons) for stem in stems)
+    print(f"season provenance over {len(stems)} images: "
+          + ", ".join(f"{source}={counts[source]}"
+                      for source in ("user_metadata", "tags", "none") if counts[source]))
+    print("  resolved: " + ", ".join(f"{s}={n}" for s, n in sorted(resolved.items())))
+    if counts["none"]:
+        print(f"warning: {counts['none']} images have no season from either "
+              "user_metadata.season or the image tags -> they form an 'untagged' "
+              "stratum and are excluded from every per-season result")
 
 
 def project_tags_by_stem(project) -> dict[str, list[str]]:
@@ -371,17 +433,65 @@ def project_tags_by_stem(project) -> dict[str, list[str]]:
     return {stem: sorted(tags) for stem, tags in sorted(merged.items())}
 
 
+def project_seasons_by_stem(project) -> dict[str, str]:
+    """{stem: season} from the Roboflow image field `user_metadata.season`.
+
+    The field is a flat dict per image -- {"season": "autumn"} -- verified against the
+    project API on 2026-08-13. Values are lowercased and anything outside SEASONS is
+    dropped rather than trusted, so a typo in the Roboflow UI falls back to the tags
+    instead of inventing a fourth season that stratified_split would then split on.
+
+    A stem whose duplicate uploads carry different seasons is omitted entirely, which
+    hands it to the tag path and, if that disagrees too, to "untagged" -- the same
+    refusal to guess that stem_season() applies to conflicting tags.
+    """
+    merged: dict[str, set[str]] = {}
+    for row in fetch_project_images(project):
+        payload = row.get("user_metadata")
+        if not isinstance(payload, dict):
+            continue
+        value = payload.get("season")
+        if not value:
+            continue
+        merged.setdefault(Path(row["name"]).stem, set()).add(str(value).strip().lower())
+
+    resolved: dict[str, str] = {}
+    for stem, values in merged.items():
+        known = sorted(values & set(SEASONS))
+        if len(known) == 1 and len(values) == 1:
+            resolved[stem] = known[0]
+    return resolved
+
+
+def load_seasons() -> dict[str, str]:
+    """Read the `seasons` block of data/tags.json into {stem: season}, or {}.
+
+    The counterpart to load_tags() for the --source local path, which has no Roboflow
+    credentials and so cannot call project_seasons_by_stem().
+    """
+    if not TAGS_PATH.exists():
+        return {}
+    try:
+        payload = json.loads(TAGS_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}  # load_tags() already warns about an unreadable file
+    return {stem: season for stem, season in payload.get("seasons", {}).items()
+            if season in SEASONS}
+
+
 def write_tags_json(project) -> None:
     """Write data/tags.json: the project's per-image tags, keyed by stem.
 
     This is the only place the tags are persisted (see TAGS_PATH).
     """
     tags_by_stem = project_tags_by_stem(project)
+    seasons_by_stem = project_seasons_by_stem(project)
 
     payload = {
-        "source": "roboflow project image tags",
+        "source": "roboflow project image tags + user_metadata.season",
         "generated": _stamp(time.time()),
         "images": len(tags_by_stem),
+        "seasons": seasons_by_stem,
         "tags": tags_by_stem,
     }
     TAGS_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -393,6 +503,8 @@ def write_tags_json(project) -> None:
             counts[tag] = counts.get(tag, 0) + 1
     summary = ", ".join(f"{tag}={n}" for tag, n in sorted(counts.items(), key=lambda kv: -kv[1]))
     print(f"wrote {TAGS_PATH} ({len(tags_by_stem)} images; {summary})")
+    print(f"  user_metadata.season: {len(seasons_by_stem)} images; "
+          + ", ".join(f"{s}={n}" for s, n in sorted(Counter(seasons_by_stem.values()).items())))
 
 
 def backfill_images(project, stems: list[str], dry_run: bool) -> dict[str, Path]:
@@ -638,13 +750,39 @@ def split_items(items: list[str], train_ratio: float, val_ratio: float, test_rat
     return train_items, val_items, test_items
 
 
+def _deviation_delta(placed: Counter, wanted: Counter, profile: Counter) -> float:
+    """Rise in sum((placed - wanted)^2 / wanted) from adding `profile` to a split.
+
+    Scored rather than guessed: the cost is the chi-square-like sum of squared
+    deviations from each key's final target, and a group goes to whichever split's
+    cost rises least. Dividing by the target is what makes the scales comparable -- a
+    raw shortfall lets a 367-image stratum drown out a 13-image one (which emptied
+    autumn/bg into train entirely), while a purely relative one ignores the big strata
+    and drags the overall ratio off 70/15/15. The squared form penalises a split that
+    is already past its target, so the global ratio falls out of the per-key objective
+    instead of needing a second rule.
+
+    Shared by both halves of the objective -- image strata and class instances -- so
+    the two are scored the same way and only their units differ.
+    """
+    delta = 0.0
+    for key, count in profile.items():
+        target = max(1.0, wanted[key])
+        before = placed[key] - wanted[key]
+        delta += ((before + count) ** 2 - before ** 2) / target
+    return delta
+
+
 def stratified_split(
     matched: list[str],
     is_background: dict[str, bool],
     tags: dict[str, list[str]],
     location_of: dict[str, str] | None = None,
+    label_index: dict[str, Path] | None = None,
+    seasons: dict[str, str] | None = None,
 ) -> dict[str, tuple[list[str], list[str]]]:
-    """Split within (season x foreground/background) strata, never splitting a site.
+    """Split on (season x foreground/background) images AND per-class instance counts,
+    never splitting a capture site.
 
     Returns {split: (foreground stems, background stems)}.
 
@@ -660,6 +798,17 @@ def stratified_split(
     manufactured the class-co-occurrence structure, because a site has a fixed
     layout: one location was 60 of its 72 frames roundabout+x_intersection.
 
+    `label_index` adds the second half of the objective: per-class INSTANCE counts.
+    The strata above count images, and an image is not a box -- balancing images left
+    nothing resisting a class landing lopsidedly, which matters because the paper
+    reports per-class AP. Detection images carry several classes at once, so this is
+    multi-label stratification (Sechidis et al., ECML PKDD 2011), not the single-label
+    kind. CLASS_BALANCE_WEIGHT sets how the two halves trade off; each is normalised
+    by its own grand total first, because the deviation sum scales with its units and
+    instances outnumber images several-fold -- unnormalised, the class term would
+    swamp the season control this function exists for. Omitting `label_index`
+    reproduces the images-only behaviour exactly.
+
     Grouping and exact stratification cannot both hold: a site spans several strata
     and cannot be divided, so the per-stratum split_items() call gives way to a
     greedy assignment -- biggest group first, each to whichever split is furthest
@@ -671,16 +820,25 @@ def stratified_split(
     With no tags at all (--source local and no data/tags.json) this degrades to the
     foreground/background split that preceded it rather than failing.
     """
-    if not tags:
-        print("no season tags available -> splitting on foreground/background only")
+    if not tags and not seasons:
+        print("no season information available -> splitting on foreground/background only")
 
+    have_season = bool(tags or seasons)
     stratum_of = {
-        stem: (stem_season(stem, tags) if tags else "all",
+        stem: (stem_season(stem, tags, seasons) if have_season else "all",
                "bg" if is_background[stem] else "fg")
         for stem in matched
     }
     strata = sorted({stratum_of[stem] for stem in matched})
     targets = dict(zip(SPLITS, (TRAIN_RATIO, VAL_RATIO, TEST_RATIO)))
+
+    # Per-class instance counts, read once per image. Background images contribute an
+    # empty Counter and so are governed purely by the fg/bg stratum above.
+    boxes_of = {stem: class_counts(label_index[stem]) for stem in matched} \
+        if label_index else {}
+    class_totals: Counter = Counter()
+    for counts in boxes_of.values():
+        class_totals.update(counts)
 
     # An unknown location is not a group: those stems each become their own, so
     # they are placed as freely as before rather than all landing together.
@@ -701,31 +859,44 @@ def stratified_split(
     wanted = {split: Counter({s: targets[split] * sum(
         1 for stem in matched if stratum_of[stem] == s) for s in strata})
         for split in SPLITS}
+    class_placed = {split: Counter() for split in SPLITS}
+    class_wanted = {split: Counter({cid: targets[split] * total
+                                    for cid, total in class_totals.items()})
+                    for split in SPLITS}
+
+    # Divisors that put the two halves of the objective on one scale. Each deviation
+    # sum grows with the units it counts, so without this the ~3x larger instance
+    # counts would decide every placement on their own.
+    image_scale = float(max(1, len(matched)))
+    class_scale = float(max(1, sum(class_totals.values())))
+    # With no labels to count there is nothing to weigh the images against, so the
+    # whole weight falls back to them. Without this, CLASS_BALANCE_WEIGHT=1.0 and no
+    # label_index would score every split 0.0 and send the entire dataset to one.
+    weight = CLASS_BALANCE_WEIGHT if class_totals else 0.0
 
     for key in order:
         members = groups[key]
         profile = Counter(stratum_of[stem] for stem in members)
-        # Place the group where it does least damage to the targets, scored rather
-        # than guessed: cost is the chi-square-like sum of squared deviations from
-        # each stratum's target, and the group goes to whichever split's cost rises
-        # least. Dividing by the target is what makes the scales comparable -- a
-        # raw shortfall lets a 367-image stratum drown out a 13-image one (which
-        # emptied autumn/bg into train entirely), while a purely relative one
-        # ignores the big strata and drags the overall ratio off 70/15/15. The
-        # squared form penalises a split that is already past its target, so the
-        # global ratio falls out of the per-stratum objective instead of needing a
-        # second rule.
+        class_profile: Counter = Counter()
+        for stem in members:
+            class_profile.update(boxes_of.get(stem, ()))
+
+        # Place the group where it does least damage to the targets: the weighted sum
+        # of both normalised deviation costs. Returning (delta, split) keeps ties
+        # broken by split name rather than by dict order, so the result is stable.
         def cost_increase(split: str) -> tuple[float, str]:
-            delta = 0.0
-            for stratum, count in profile.items():
-                target = max(1.0, wanted[split][stratum])
-                before = placed[split][stratum] - wanted[split][stratum]
-                delta += ((before + count) ** 2 - before ** 2) / target
+            image_delta = _deviation_delta(placed[split], wanted[split], profile)
+            delta = (1.0 - weight) * image_delta / image_scale
+            if weight:
+                class_delta = _deviation_delta(
+                    class_placed[split], class_wanted[split], class_profile)
+                delta += weight * class_delta / class_scale
             return (delta, split)
 
         split = min(SPLITS, key=cost_increase)
         assigned[key] = split
         placed[split].update(profile)
+        class_placed[split].update(class_profile)
 
     per_split: dict[str, tuple[list[str], list[str]]] = {s: ([], []) for s in SPLITS}
     for key, split in assigned.items():
@@ -756,6 +927,25 @@ def stratified_split(
               + "; ".join(empty)
               + "\n  (their images sit in too few sites to reach every split; "
                 "coarsen the strata or accept the gap)")
+
+    # Instances, not images: the strata above cannot show this, and a class landing
+    # lopsidedly is what CLASS_BALANCE_WEIGHT exists to resist.
+    for cid in sorted(class_totals):
+        total = class_totals[cid]
+        counts = ", ".join(
+            f"{s}={class_placed[s][cid]} ({class_placed[s][cid] / total:.0%})"
+            for s in SPLITS)
+        print(f"class {cid}: n={total} instances -> {counts}")
+    starved = [f"class {cid} missing from {s}"
+               for cid in sorted(class_totals)
+               for s in SPLITS if not class_placed[s][cid]]
+    if starved:
+        # A class with no instances in a split has no AP in that split either, so the
+        # per-class table the paper reports silently loses a cell. Same reasoning as
+        # the stratum warning above, and just as much a real cost of the grouping.
+        print("warning: " + "; ".join(starved)
+              + "\n  (that split can report no AP for it; raise CLASS_BALANCE_WEIGHT "
+                "or accept the gap)")
     return per_split
 
 
@@ -894,6 +1084,8 @@ def main() -> None:
         split_of, image_index, label_index = split_from_disk()
         project = open_project(roboflow_config()) if args.source == "roboflow" else None
         tags = project_tags_by_stem(project) if project is not None else load_tags()
+        seasons = project_seasons_by_stem(project) if project is not None else load_seasons()
+        report_season_provenance(sorted(split_of), tags, seasons)
         if project is not None and not args.dry_run:
             write_tags_json(project)
         write_metadata(
@@ -901,7 +1093,7 @@ def main() -> None:
             image_index,
             label_index,
             tags,
-            season_of=lambda stem: stem_season(stem, tags),
+            season_of=lambda stem: stem_season(stem, tags, seasons),
             seasons=SEASONS,
             dry_run=args.dry_run,
         )
@@ -944,6 +1136,8 @@ def main() -> None:
     background = [stem for stem in matched if is_background[stem]]
 
     tags = project_tags_by_stem(project) if project is not None else load_tags()
+    seasons = project_seasons_by_stem(project) if project is not None else load_seasons()
+    report_season_provenance(matched, tags, seasons)
 
     # Locations have to exist BEFORE the split, because the split is grouped on
     # them; write_metadata() clusters them too, but it runs after the copy. Resolve
@@ -956,7 +1150,8 @@ def main() -> None:
     print(f"sites: {len(set(location_of.values()))} clusters over {len(coords)} "
           f"located images ({len(matched) - len(coords)} without a location)")
 
-    per_split = stratified_split(matched, is_background, tags, location_of)
+    per_split = stratified_split(matched, is_background, tags, location_of,
+                                 label_index, seasons)
 
     reset_output_dirs(args.dry_run)
 
@@ -992,7 +1187,7 @@ def main() -> None:
         image_index,
         label_index,
         tags,
-        season_of=lambda stem: stem_season(stem, tags),
+        season_of=lambda stem: stem_season(stem, tags, seasons),
         seasons=SEASONS,
         dry_run=args.dry_run,
         telemetry=telemetry,

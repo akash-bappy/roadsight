@@ -1,7 +1,1425 @@
 {
-  "source": "roboflow project image tags",
-  "generated": "2026-08-11 01:44:29",
-  "images": 1199,
+  "source": "roboflow project image tags + user_metadata.season",
+  "generated": "2026-08-13 19:27:35",
+  "images": 1592,
+  "seasons": {
+    "0498": "summer",
+    "0807": "summer",
+    "0496": "summer",
+    "0561": "summer",
+    "9059": "summer",
+    "0538": "summer",
+    "0614": "summer",
+    "0568": "summer",
+    "0531": "summer",
+    "0582": "summer",
+    "0638": "summer",
+    "0593": "summer",
+    "1108": "summer",
+    "0606": "summer",
+    "0846": "summer",
+    "9053": "summer",
+    "0818": "summer",
+    "0592": "summer",
+    "0601": "summer",
+    "0863": "summer",
+    "0560": "summer",
+    "0825": "summer",
+    "0502": "summer",
+    "0623": "summer",
+    "0667": "summer",
+    "0181": "summer",
+    "1114": "summer",
+    "0877": "summer",
+    "0570": "summer",
+    "0658": "summer",
+    "0495": "summer",
+    "0428": "summer",
+    "9078": "summer",
+    "0526": "summer",
+    "0414": "summer",
+    "0841": "summer",
+    "0412": "summer",
+    "0880": "summer",
+    "9095": "summer",
+    "0650": "summer",
+    "0635": "summer",
+    "0578": "summer",
+    "0469": "summer",
+    "0573": "summer",
+    "0816": "summer",
+    "0651": "summer",
+    "9049": "summer",
+    "0424": "summer",
+    "0871": "summer",
+    "0445": "summer",
+    "0506": "summer",
+    "0855": "summer",
+    "0470": "summer",
+    "0489": "summer",
+    "0458": "summer",
+    "0517": "summer",
+    "1112": "summer",
+    "9061": "summer",
+    "0591": "summer",
+    "0648": "summer",
+    "0437": "summer",
+    "0661": "summer",
+    "0836": "summer",
+    "0805": "summer",
+    "0473": "summer",
+    "9056": "summer",
+    "0819": "summer",
+    "0183": "summer",
+    "0524": "summer",
+    "0479": "summer",
+    "0405": "summer",
+    "0665": "summer",
+    "0653": "summer",
+    "0612": "summer",
+    "0399": "summer",
+    "0544": "summer",
+    "0597": "summer",
+    "0406": "summer",
+    "0884": "summer",
+    "0861": "summer",
+    "9081": "summer",
+    "0869": "summer",
+    "0453": "summer",
+    "0557": "summer",
+    "0411": "summer",
+    "0462": "summer",
+    "0864": "summer",
+    "0826": "summer",
+    "0873": "summer",
+    "0876": "summer",
+    "0808": "summer",
+    "0878": "summer",
+    "0581": "summer",
+    "0640": "summer",
+    "0644": "summer",
+    "0546": "summer",
+    "0460": "summer",
+    "0609": "summer",
+    "0870": "summer",
+    "0883": "summer",
+    "0535": "summer",
+    "0626": "summer",
+    "9054": "summer",
+    "0552": "summer",
+    "0415": "summer",
+    "0892": "summer",
+    "0442": "summer",
+    "9075": "summer",
+    "0514": "summer",
+    "0435": "summer",
+    "0186": "summer",
+    "1107": "summer",
+    "0652": "summer",
+    "0569": "summer",
+    "9041": "summer",
+    "0891": "summer",
+    "0657": "summer",
+    "9074": "summer",
+    "0589": "summer",
+    "0565": "summer",
+    "0421": "summer",
+    "0504": "summer",
+    "0574": "summer",
+    "1106": "summer",
+    "0486": "summer",
+    "0554": "summer",
+    "0516": "summer",
+    "0534": "summer",
+    "9076": "summer",
+    "0620": "summer",
+    "9055": "summer",
+    "0454": "summer",
+    "0537": "summer",
+    "0400": "summer",
+    "0604": "summer",
+    "0532": "summer",
+    "0551": "summer",
+    "0467": "summer",
+    "0505": "summer",
+    "0842": "summer",
+    "9051": "summer",
+    "0463": "summer",
+    "0615": "summer",
+    "0474": "summer",
+    "0492": "summer",
+    "9073": "summer",
+    "9060": "summer",
+    "0482": "summer",
+    "0809": "summer",
+    "0439": "summer",
+    "0666": "summer",
+    "0465": "summer",
+    "0840": "summer",
+    "0588": "summer",
+    "9062": "summer",
+    "0540": "summer",
+    "0587": "summer",
+    "0500": "summer",
+    "0872": "summer",
+    "0452": "summer",
+    "0481": "summer",
+    "0559": "summer",
+    "9058": "summer",
+    "0659": "summer",
+    "0432": "summer",
+    "0586": "summer",
+    "1117": "summer",
+    "0590": "summer",
+    "0866": "summer",
+    "0426": "summer",
+    "0575": "summer",
+    "0636": "summer",
+    "0563": "summer",
+    "0607": "summer",
+    "0433": "summer",
+    "0888": "summer",
+    "1116": "summer",
+    "0663": "summer",
+    "0619": "summer",
+    "9048": "summer",
+    "0494": "summer",
+    "0182": "summer",
+    "0520": "summer",
+    "0510": "summer",
+    "0865": "summer",
+    "0567": "summer",
+    "0875": "summer",
+    "0533": "summer",
+    "0485": "summer",
+    "1115": "summer",
+    "0874": "summer",
+    "0885": "summer",
+    "0456": "summer",
+    "9079": "summer",
+    "0501": "summer",
+    "0627": "summer",
+    "0596": "summer",
+    "0856": "summer",
+    "0409": "summer",
+    "0814": "summer",
+    "0451": "summer",
+    "0823": "summer",
+    "0839": "summer",
+    "9077": "summer",
+    "0518": "summer",
+    "0187": "summer",
+    "0812": "summer",
+    "0584": "summer",
+    "0455": "summer",
+    "0656": "summer",
+    "0553": "summer",
+    "0867": "summer",
+    "0845": "summer",
+    "0887": "summer",
+    "0555": "summer",
+    "0646": "summer",
+    "0631": "summer",
+    "0603": "summer",
+    "0440": "summer",
+    "0605": "summer",
+    "0571": "summer",
+    "0598": "summer",
+    "0847": "summer",
+    "9097": "summer",
+    "0542": "summer",
+    "0664": "summer",
+    "0507": "summer",
+    "0519": "summer",
+    "0886": "summer",
+    "0634": "summer",
+    "0572": "summer",
+    "0637": "summer",
+    "0413": "summer",
+    "0881": "summer",
+    "0622": "summer",
+    "0530": "summer",
+    "0444": "summer",
+    "9044": "summer",
+    "0662": "summer",
+    "9068": "summer",
+    "1113": "summer",
+    "9069": "summer",
+    "0583": "summer",
+    "0528": "summer",
+    "0550": "summer",
+    "0858": "summer",
+    "0580": "summer",
+    "0423": "summer",
+    "0427": "summer",
+    "0410": "summer",
+    "0632": "summer",
+    "0655": "summer",
+    "0468": "summer",
+    "0853": "summer",
+    "9067": "summer",
+    "0647": "summer",
+    "0548": "summer",
+    "0843": "summer",
+    "0628": "summer",
+    "0625": "summer",
+    "9087": "summer",
+    "0821": "summer",
+    "0443": "summer",
+    "0434": "summer",
+    "0630": "summer",
+    "0813": "summer",
+    "0860": "summer",
+    "0838": "summer",
+    "0854": "summer",
+    "0464": "summer",
+    "0438": "summer",
+    "0645": "summer",
+    "0621": "summer",
+    "0447": "summer",
+    "9080": "summer",
+    "0407": "summer",
+    "9088": "summer",
+    "0515": "summer",
+    "0543": "summer",
+    "0418": "summer",
+    "0599": "summer",
+    "0882": "summer",
+    "9082": "summer",
+    "0608": "summer",
+    "0472": "summer",
+    "9064": "summer",
+    "0436": "summer",
+    "0493": "summer",
+    "0513": "summer",
+    "9043": "summer",
+    "0562": "summer",
+    "0643": "summer",
+    "0471": "summer",
+    "9066": "summer",
+    "0425": "summer",
+    "0613": "summer",
+    "0889": "summer",
+    "0541": "summer",
+    "0509": "summer",
+    "0420": "summer",
+    "0511": "summer",
+    "0459": "summer",
+    "9052": "summer",
+    "9096": "summer",
+    "9093": "summer",
+    "0558": "summer",
+    "0639": "summer",
+    "0480": "summer",
+    "0585": "summer",
+    "0503": "summer",
+    "1118": "summer",
+    "0616": "summer",
+    "0484": "summer",
+    "1396": "autumn",
+    "0087": "winter",
+    "1040": "winter",
+    "0021": "winter",
+    "0984": "winter",
+    "0132": "winter",
+    "1073": "winter",
+    "0912": "winter",
+    "0997": "winter",
+    "0991": "winter",
+    "0033": "winter",
+    "0034": "winter",
+    "0986": "winter",
+    "0973": "winter",
+    "1034": "winter",
+    "1099": "winter",
+    "1090": "winter",
+    "0023": "winter",
+    "0910": "winter",
+    "0935": "winter",
+    "0922": "winter",
+    "0066": "winter",
+    "0925": "winter",
+    "0961": "winter",
+    "0029": "winter",
+    "0999": "winter",
+    "1042": "winter",
+    "0937": "winter",
+    "0047": "winter",
+    "0035": "winter",
+    "0017": "winter",
+    "1041": "winter",
+    "9037": "winter",
+    "0104": "winter",
+    "0927": "winter",
+    "0009": "winter",
+    "1104": "winter",
+    "0072": "winter",
+    "9046": "winter",
+    "1056": "winter",
+    "9033": "winter",
+    "0992": "winter",
+    "1076": "winter",
+    "0086": "winter",
+    "0123": "winter",
+    "0916": "winter",
+    "9001": "winter",
+    "0003": "winter",
+    "1381": "autumn",
+    "0975": "winter",
+    "1001": "winter",
+    "0099": "winter",
+    "1029": "winter",
+    "1030": "winter",
+    "1101": "winter",
+    "0915": "winter",
+    "0008": "winter",
+    "0069": "winter",
+    "0084": "winter",
+    "0004": "winter",
+    "0065": "winter",
+    "0039": "winter",
+    "1014": "winter",
+    "1026": "winter",
+    "0907": "winter",
+    "9026": "winter",
+    "1080": "winter",
+    "0073": "winter",
+    "0913": "winter",
+    "1062": "winter",
+    "1081": "winter",
+    "1003": "winter",
+    "9004": "winter",
+    "0989": "winter",
+    "0903": "winter",
+    "0070": "winter",
+    "0098": "winter",
+    "9022": "winter",
+    "1074": "winter",
+    "0960": "winter",
+    "0977": "winter",
+    "0043": "winter",
+    "9018": "winter",
+    "0055": "winter",
+    "0923": "winter",
+    "0140": "winter",
+    "0983": "winter",
+    "0011": "winter",
+    "0142": "winter",
+    "0978": "winter",
+    "1018": "winter",
+    "0148": "winter",
+    "0952": "winter",
+    "1061": "winter",
+    "0126": "winter",
+    "9036": "winter",
+    "9002": "winter",
+    "0013": "winter",
+    "0012": "winter",
+    "1016": "winter",
+    "0096": "winter",
+    "9024": "winter",
+    "0979": "winter",
+    "0982": "winter",
+    "0056": "winter",
+    "1077": "winter",
+    "9017": "winter",
+    "0981": "winter",
+    "1046": "winter",
+    "9028": "winter",
+    "0071": "winter",
+    "0928": "winter",
+    "0119": "winter",
+    "0046": "winter",
+    "9010": "winter",
+    "1028": "winter",
+    "0111": "winter",
+    "0987": "winter",
+    "9015": "winter",
+    "1095": "winter",
+    "0954": "winter",
+    "9029": "winter",
+    "0976": "winter",
+    "9038": "winter",
+    "0076": "winter",
+    "0926": "winter",
+    "0030": "winter",
+    "1058": "winter",
+    "0953": "winter",
+    "1023": "winter",
+    "0074": "winter",
+    "9040": "winter",
+    "9031": "winter",
+    "0906": "winter",
+    "0005": "winter",
+    "0971": "winter",
+    "1060": "winter",
+    "1037": "winter",
+    "0019": "winter",
+    "0050": "winter",
+    "0932": "winter",
+    "0090": "winter",
+    "0054": "winter",
+    "1035": "winter",
+    "0966": "winter",
+    "0067": "winter",
+    "1086": "winter",
+    "0063": "winter",
+    "0018": "winter",
+    "0904": "winter",
+    "0147": "winter",
+    "0097": "winter",
+    "0908": "winter",
+    "0129": "winter",
+    "1052": "winter",
+    "0931": "winter",
+    "0112": "winter",
+    "1066": "winter",
+    "1059": "winter",
+    "1038": "winter",
+    "0010": "winter",
+    "0015": "winter",
+    "0131": "winter",
+    "0078": "winter",
+    "1011": "winter",
+    "0108": "winter",
+    "0146": "winter",
+    "0007": "winter",
+    "0002": "winter",
+    "0077": "winter",
+    "0972": "winter",
+    "0068": "winter",
+    "1098": "winter",
+    "0094": "winter",
+    "0088": "winter",
+    "0080": "winter",
+    "0144": "winter",
+    "0909": "winter",
+    "1065": "winter",
+    "0038": "winter",
+    "0948": "winter",
+    "9034": "winter",
+    "9014": "winter",
+    "0943": "winter",
+    "0053": "winter",
+    "1174": "autumn",
+    "1172": "autumn",
+    "1504": "autumn",
+    "1342": "autumn",
+    "1325": "autumn",
+    "0189": "autumn",
+    "0268": "autumn",
+    "1372": "autumn",
+    "0362": "autumn",
+    "1374": "autumn",
+    "1145": "autumn",
+    "0801": "autumn",
+    "0323": "autumn",
+    "0685": "autumn",
+    "1146": "autumn",
+    "0693": "autumn",
+    "1379": "autumn",
+    "0714": "autumn",
+    "0708": "autumn",
+    "0758": "autumn",
+    "0208": "autumn",
+    "0237": "autumn",
+    "0736": "autumn",
+    "1181": "autumn",
+    "1173": "autumn",
+    "0756": "autumn",
+    "0732": "autumn",
+    "0771": "autumn",
+    "1448": "autumn",
+    "1121": "autumn",
+    "1422": "autumn",
+    "0762": "autumn",
+    "0252": "autumn",
+    "1134": "autumn",
+    "1346": "autumn",
+    "1223": "autumn",
+    "0761": "autumn",
+    "0700": "autumn",
+    "0150": "autumn",
+    "1192": "autumn",
+    "0716": "autumn",
+    "0363": "autumn",
+    "1249": "autumn",
+    "0389": "autumn",
+    "0681": "autumn",
+    "0266": "autumn",
+    "1304": "autumn",
+    "0789": "autumn",
+    "1179": "autumn",
+    "1482": "autumn",
+    "1159": "autumn",
+    "1157": "autumn",
+    "0166": "autumn",
+    "0806": "autumn",
+    "1175": "autumn",
+    "1194": "autumn",
+    "0300": "autumn",
+    "0324": "autumn",
+    "0203": "autumn",
+    "0755": "autumn",
+    "0340": "autumn",
+    "0350": "autumn",
+    "0680": "autumn",
+    "0259": "autumn",
+    "1132": "autumn",
+    "1195": "autumn",
+    "1233": "autumn",
+    "0261": "autumn",
+    "0302": "autumn",
+    "0754": "autumn",
+    "0371": "autumn",
+    "1123": "autumn",
+    "1275": "autumn",
+    "0396": "autumn",
+    "0698": "autumn",
+    "0351": "autumn",
+    "1490": "autumn",
+    "0276": "autumn",
+    "0235": "autumn",
+    "0697": "autumn",
+    "1189": "autumn",
+    "0316": "autumn",
+    "1274": "autumn",
+    "0704": "autumn",
+    "0998": "winter",
+    "0955": "winter",
+    "1005": "winter",
+    "0957": "winter",
+    "0929": "winter",
+    "1039": "winter",
+    "0061": "winter",
+    "1000": "winter",
+    "1069": "winter",
+    "1048": "winter",
+    "1013": "winter",
+    "0990": "winter",
+    "0006": "winter",
+    "1054": "winter",
+    "1064": "winter",
+    "0965": "winter",
+    "0901": "winter",
+    "0016": "winter",
+    "9013": "winter",
+    "0027": "winter",
+    "0020": "winter",
+    "0949": "winter",
+    "9030": "winter",
+    "0995": "winter",
+    "0900": "winter",
+    "0962": "winter",
+    "0102": "winter",
+    "0959": "winter",
+    "0817": "summer",
+    "0579": "summer",
+    "0525": "summer",
+    "0610": "summer",
+    "0624": "summer",
+    "0185": "summer",
+    "9083": "summer",
+    "0879": "summer",
+    "0419": "summer",
+    "0633": "summer",
+    "0868": "summer",
+    "0577": "summer",
+    "9099": "summer",
+    "0461": "summer",
+    "0522": "summer",
+    "0564": "summer",
+    "0527": "summer",
+    "9070": "summer",
+    "9092": "summer",
+    "0824": "summer",
+    "0556": "summer",
+    "9089": "summer",
+    "0448": "summer",
+    "0449": "summer",
+    "9065": "summer",
+    "0430": "summer",
+    "1111": "summer",
+    "0483": "summer",
+    "0478": "summer",
+    "0576": "summer",
+    "9072": "summer",
+    "0188": "summer",
+    "9098": "summer",
+    "0654": "summer",
+    "0210": "autumn",
+    "0275": "autumn",
+    "0742": "autumn",
+    "0782": "autumn",
+    "0775": "autumn",
+    "0672": "autumn",
+    "1120": "autumn",
+    "1154": "autumn",
+    "0718": "autumn",
+    "0295": "autumn",
+    "1191": "autumn",
+    "1198": "autumn",
+    "0156": "autumn",
+    "0264": "autumn",
+    "0283": "autumn",
+    "0385": "autumn",
+    "0686": "autumn",
+    "0339": "autumn",
+    "1133": "autumn",
+    "0212": "autumn",
+    "1212": "autumn",
+    "1505": "autumn",
+    "1424": "autumn",
+    "0706": "autumn",
+    "1432": "autumn",
+    "1462": "autumn",
+    "0760": "autumn",
+    "0751": "autumn",
+    "0383": "autumn",
+    "0675": "autumn",
+    "0327": "autumn",
+    "1431": "autumn",
+    "0726": "autumn",
+    "0777": "autumn",
+    "0352": "autumn",
+    "0373": "autumn",
+    "1151": "autumn",
+    "0230": "autumn",
+    "1383": "autumn",
+    "0348": "autumn",
+    "0338": "autumn",
+    "1147": "autumn",
+    "0255": "autumn",
+    "1483": "autumn",
+    "1382": "autumn",
+    "0190": "autumn",
+    "0254": "autumn",
+    "1472": "autumn",
+    "1453": "autumn",
+    "0271": "autumn",
+    "1329": "autumn",
+    "0739": "autumn",
+    "1441": "autumn",
+    "0728": "autumn",
+    "1365": "autumn",
+    "0161": "autumn",
+    "1501": "autumn",
+    "1292": "autumn",
+    "1280": "autumn",
+    "1251": "autumn",
+    "1211": "autumn",
+    "1186": "autumn",
+    "1277": "autumn",
+    "0332": "autumn",
+    "0695": "autumn",
+    "1480": "autumn",
+    "0157": "autumn",
+    "1398": "autumn",
+    "0199": "autumn",
+    "0356": "autumn",
+    "0729": "autumn",
+    "0200": "autumn",
+    "1354": "autumn",
+    "0803": "autumn",
+    "0250": "autumn",
+    "1282": "autumn",
+    "0293": "autumn",
+    "1491": "autumn",
+    "0311": "autumn",
+    "1256": "autumn",
+    "1131": "autumn",
+    "0669": "autumn",
+    "0258": "autumn",
+    "1371": "autumn",
+    "1377": "autumn",
+    "1421": "autumn",
+    "1177": "autumn",
+    "1187": "autumn",
+    "0696": "autumn",
+    "0214": "autumn",
+    "0372": "autumn",
+    "0794": "autumn",
+    "0216": "autumn",
+    "0670": "autumn",
+    "1438": "autumn",
+    "1219": "autumn",
+    "0171": "autumn",
+    "1449": "autumn",
+    "1185": "autumn",
+    "0305": "autumn",
+    "1355": "autumn",
+    "1184": "autumn",
+    "0391": "autumn",
+    "0325": "autumn",
+    "1150": "autumn",
+    "1130": "autumn",
+    "0783": "autumn",
+    "1152": "autumn",
+    "0299": "autumn",
+    "0734": "autumn",
+    "1384": "autumn",
+    "1503": "autumn",
+    "0333": "autumn",
+    "0683": "autumn",
+    "0257": "autumn",
+    "1502": "autumn",
+    "0217": "autumn",
+    "1306": "autumn",
+    "1460": "autumn",
+    "0679": "autumn",
+    "0175": "autumn",
+    "0167": "autumn",
+    "0296": "autumn",
+    "1378": "autumn",
+    "1410": "autumn",
+    "0797": "autumn",
+    "1236": "autumn",
+    "0151": "autumn",
+    "1423": "autumn",
+    "0382": "autumn",
+    "1489": "autumn",
+    "0703": "autumn",
+    "0313": "autumn",
+    "0779": "autumn",
+    "1415": "autumn",
+    "1386": "autumn",
+    "0221": "autumn",
+    "1307": "autumn",
+    "1388": "autumn",
+    "0277": "autumn",
+    "0176": "autumn",
+    "1200": "autumn",
+    "1225": "autumn",
+    "0788": "autumn",
+    "1206": "autumn",
+    "1205": "autumn",
+    "1461": "autumn",
+    "0724": "autumn",
+    "0759": "autumn",
+    "0249": "autumn",
+    "1500": "autumn",
+    "1418": "autumn",
+    "0769": "autumn",
+    "1265": "autumn",
+    "1484": "autumn",
+    "0799": "autumn",
+    "1267": "autumn",
+    "0251": "autumn",
+    "1387": "autumn",
+    "0743": "autumn",
+    "1328": "autumn",
+    "0309": "autumn",
+    "1180": "autumn",
+    "0278": "autumn",
+    "1197": "autumn",
+    "1375": "autumn",
+    "1288": "autumn",
+    "1222": "autumn",
+    "0224": "autumn",
+    "0357": "autumn",
+    "1493": "autumn",
+    "0796": "autumn",
+    "0738": "autumn",
+    "1126": "autumn",
+    "0317": "autumn",
+    "0368": "autumn",
+    "1119": "autumn",
+    "1237": "autumn",
+    "0308": "autumn",
+    "1276": "autumn",
+    "1465": "autumn",
+    "0211": "autumn",
+    "0793": "autumn",
+    "1255": "autumn",
+    "1253": "autumn",
+    "1209": "autumn",
+    "0326": "autumn",
+    "1492": "autumn",
+    "0733": "autumn",
+    "0713": "autumn",
+    "0786": "autumn",
+    "0256": "autumn",
+    "0346": "autumn",
+    "1473": "autumn",
+    "0274": "autumn",
+    "0688": "autumn",
+    "0163": "autumn",
+    "0253": "autumn",
+    "1259": "autumn",
+    "1124": "autumn",
+    "0303": "autumn",
+    "0380": "autumn",
+    "1224": "autumn",
+    "0292": "autumn",
+    "0741": "autumn",
+    "0677": "autumn",
+    "0304": "autumn",
+    "0227": "autumn",
+    "0795": "autumn",
+    "1122": "autumn",
+    "1239": "autumn",
+    "1273": "autumn",
+    "0174": "autumn",
+    "0160": "autumn",
+    "0763": "autumn",
+    "1208": "autumn",
+    "0674": "autumn",
+    "0689": "autumn",
+    "0712": "autumn",
+    "0318": "autumn",
+    "0248": "autumn",
+    "0365": "autumn",
+    "1299": "autumn",
+    "0731": "autumn",
+    "0222": "autumn",
+    "0287": "autumn",
+    "1312": "autumn",
+    "0343": "autumn",
+    "1300": "autumn",
+    "0330": "autumn",
+    "0830": "autumn",
+    "0265": "autumn",
+    "0394": "autumn",
+    "0388": "autumn",
+    "0787": "autumn",
+    "0335": "autumn",
+    "0262": "autumn",
+    "0155": "autumn",
+    "1235": "autumn",
+    "0770": "autumn",
+    "0223": "autumn",
+    "0752": "autumn",
+    "0241": "autumn",
+    "0701": "autumn",
+    "0152": "autumn",
+    "0790": "autumn",
+    "0315": "autumn",
+    "0301": "autumn",
+    "0353": "autumn",
+    "0168": "autumn",
+    "1242": "autumn",
+    "0692": "autumn",
+    "0286": "autumn",
+    "0291": "autumn",
+    "0833": "autumn",
+    "0376": "autumn",
+    "1298": "autumn",
+    "0334": "autumn",
+    "0149": "autumn",
+    "0345": "autumn",
+    "0297": "autumn",
+    "0329": "autumn",
+    "0298": "autumn",
+    "0233": "autumn",
+    "0337": "autumn",
+    "0387": "autumn",
+    "0711": "autumn",
+    "0367": "autumn",
+    "0715": "autumn",
+    "1071": "winter",
+    "0136": "winter",
+    "1072": "winter",
+    "9007": "winter",
+    "0044": "winter",
+    "0058": "winter",
+    "0993": "winter",
+    "0060": "winter",
+    "1068": "winter",
+    "0145": "winter",
+    "1105": "winter",
+    "1103": "winter",
+    "0143": "winter",
+    "0042": "winter",
+    "0037": "winter",
+    "0001": "winter",
+    "1100": "winter",
+    "0936": "winter",
+    "9032": "winter",
+    "0918": "winter",
+    "0122": "winter",
+    "0964": "winter",
+    "1067": "winter",
+    "0095": "winter",
+    "0924": "winter",
+    "0025": "winter",
+    "0939": "winter",
+    "0139": "winter",
+    "0091": "winter",
+    "0133": "winter",
+    "0919": "winter",
+    "1088": "winter",
+    "0988": "winter",
+    "0014": "winter",
+    "9011": "winter",
+    "0947": "winter",
+    "0121": "winter",
+    "1091": "winter",
+    "1033": "winter",
+    "0085": "winter",
+    "0958": "winter",
+    "1092": "winter",
+    "0980": "winter",
+    "1082": "winter",
+    "1097": "winter",
+    "9020": "winter",
+    "0938": "winter",
+    "0079": "winter",
+    "1102": "winter",
+    "0100": "winter",
+    "1015": "winter",
+    "1051": "winter",
+    "0083": "winter",
+    "1044": "winter",
+    "0127": "winter",
+    "1031": "winter",
+    "1036": "winter",
+    "1087": "winter",
+    "1047": "winter",
+    "0048": "winter",
+    "0106": "winter",
+    "0107": "winter",
+    "1007": "winter",
+    "1050": "winter",
+    "0031": "winter",
+    "0059": "winter",
+    "0089": "winter",
+    "0215": "autumn",
+    "0776": "autumn",
+    "0719": "autumn",
+    "0312": "autumn",
+    "0798": "autumn",
+    "0226": "autumn",
+    "0341": "autumn",
+    "0349": "autumn",
+    "1144": "autumn",
+    "0374": "autumn",
+    "0231": "autumn",
+    "0282": "autumn",
+    "0194": "autumn",
+    "1156": "autumn",
+    "0218": "autumn",
+    "1254": "autumn",
+    "0725": "autumn",
+    "0390": "autumn",
+    "0358": "autumn",
+    "9039": "winter",
+    "9016": "winter",
+    "0974": "winter",
+    "0117": "winter",
+    "0951": "winter",
+    "1006": "winter",
+    "9057": "winter",
+    "9023": "winter",
+    "1070": "winter",
+    "0101": "winter",
+    "0941": "winter",
+    "0942": "winter",
+    "1085": "winter",
+    "1004": "winter",
+    "1075": "winter",
+    "0093": "winter",
+    "1079": "winter",
+    "9035": "winter",
+    "0141": "winter",
+    "9019": "winter",
+    "0135": "winter",
+    "0024": "winter",
+    "0081": "winter",
+    "1025": "winter",
+    "9005": "winter",
+    "0985": "winter",
+    "0137": "winter",
+    "0934": "winter",
+    "9006": "winter",
+    "0032": "winter",
+    "0092": "winter",
+    "0113": "winter",
+    "0120": "winter",
+    "0040": "winter",
+    "0128": "winter",
+    "0920": "winter",
+    "0911": "winter",
+    "0963": "winter",
+    "0082": "winter",
+    "1043": "winter",
+    "1089": "winter",
+    "1009": "winter",
+    "1083": "winter",
+    "1078": "winter",
+    "0057": "winter",
+    "0124": "winter",
+    "9025": "winter",
+    "0115": "winter",
+    "0970": "winter",
+    "0921": "winter",
+    "0902": "winter",
+    "0933": "winter",
+    "0105": "winter",
+    "0945": "winter",
+    "0116": "winter",
+    "0114": "winter",
+    "1008": "winter",
+    "0946": "winter",
+    "0103": "winter",
+    "0994": "winter",
+    "0064": "winter",
+    "0956": "winter",
+    "0118": "winter",
+    "0036": "winter",
+    "0940": "winter",
+    "0062": "winter",
+    "0075": "winter",
+    "0996": "winter",
+    "0110": "winter",
+    "0968": "winter",
+    "1002": "winter",
+    "1012": "winter",
+    "1057": "winter",
+    "1049": "winter",
+    "1084": "winter",
+    "0905": "winter",
+    "1032": "winter",
+    "0125": "winter",
+    "1063": "winter",
+    "0051": "winter",
+    "0967": "winter",
+    "0138": "winter",
+    "0028": "winter",
+    "0026": "winter",
+    "0660": "summer",
+    "0857": "summer",
+    "0641": "summer",
+    "0600": "summer",
+    "0827": "summer",
+    "0499": "summer",
+    "0477": "summer",
+    "1109": "summer",
+    "0849": "summer",
+    "9086": "summer",
+    "0642": "summer",
+    "0457": "summer",
+    "0508": "summer",
+    "0521": "summer",
+    "0566": "summer",
+    "0804": "summer",
+    "9084": "summer",
+    "0810": "summer",
+    "0850": "summer",
+    "0649": "summer",
+    "0475": "summer",
+    "0512": "summer",
+    "0815": "summer",
+    "0417": "summer",
+    "0446": "summer",
+    "0398": "summer",
+    "0490": "summer",
+    "0844": "summer",
+    "0547": "summer",
+    "0890": "summer",
+    "0822": "summer",
+    "0859": "summer",
+    "0466": "summer",
+    "0611": "summer",
+    "0408": "summer",
+    "0184": "summer",
+    "0811": "summer",
+    "0549": "summer",
+    "0497": "summer",
+    "0450": "summer",
+    "0441": "summer",
+    "0523": "summer",
+    "0820": "summer",
+    "0476": "summer",
+    "9091": "summer",
+    "0487": "summer",
+    "0422": "summer",
+    "0431": "summer",
+    "9045": "summer",
+    "0491": "summer",
+    "0488": "summer",
+    "9085": "summer",
+    "0429": "summer",
+    "0848": "summer",
+    "0545": "summer",
+    "9071": "summer",
+    "0536": "summer",
+    "0595": "summer",
+    "0837": "summer",
+    "0539": "summer",
+    "0416": "summer",
+    "0618": "summer",
+    "0594": "summer",
+    "0629": "summer",
+    "9090": "summer",
+    "1110": "summer",
+    "0893": "summer",
+    "9063": "summer",
+    "9094": "summer",
+    "0617": "summer",
+    "0851": "summer",
+    "0862": "summer",
+    "0852": "summer",
+    "0917": "winter",
+    "0737": "autumn",
+    "1403": "autumn",
+    "1193": "autumn",
+    "1148": "autumn",
+    "0370": "autumn",
+    "1419": "autumn",
+    "0342": "autumn",
+    "1207": "autumn",
+    "1464": "autumn",
+    "0279": "autumn",
+    "0381": "autumn",
+    "0785": "autumn",
+    "1429": "autumn",
+    "1332": "autumn",
+    "1481": "autumn",
+    "0314": "autumn",
+    "1215": "autumn",
+    "1475": "autumn",
+    "1201": "autumn",
+    "1349": "autumn",
+    "0310": "autumn",
+    "1360": "autumn",
+    "1352": "autumn",
+    "0772": "autumn",
+    "1234": "autumn",
+    "0169": "autumn",
+    "1199": "autumn",
+    "1363": "autumn",
+    "1171": "autumn",
+    "0740": "autumn",
+    "1158": "autumn",
+    "0393": "autumn",
+    "1494": "autumn",
+    "1409": "autumn",
+    "0244": "autumn",
+    "1358": "autumn",
+    "1463": "autumn",
+    "1440": "autumn",
+    "0747": "autumn",
+    "0263": "autumn",
+    "0792": "autumn",
+    "0694": "autumn",
+    "0690": "autumn",
+    "0170": "autumn",
+    "1263": "autumn",
+    "0236": "autumn",
+    "0243": "autumn",
+    "0172": "autumn",
+    "0361": "autumn",
+    "0360": "autumn",
+    "0800": "autumn",
+    "0320": "autumn",
+    "0678": "autumn",
+    "0705": "autumn",
+    "1450": "autumn",
+    "1353": "autumn",
+    "0195": "autumn",
+    "0273": "autumn",
+    "0207": "autumn",
+    "0395": "autumn",
+    "0784": "autumn",
+    "1203": "autumn",
+    "0702": "autumn",
+    "0364": "autumn",
+    "1361": "autumn",
+    "0202": "autumn",
+    "0322": "autumn",
+    "0673": "autumn",
+    "0750": "autumn",
+    "1451": "autumn",
+    "1170": "autumn",
+    "1250": "autumn",
+    "0319": "autumn",
+    "0165": "autumn",
+    "0336": "autumn",
+    "0386": "autumn",
+    "1247": "autumn",
+    "0228": "autumn",
+    "0154": "autumn",
+    "0735": "autumn",
+    "0720": "autumn",
+    "1127": "autumn",
+    "0753": "autumn",
+    "0281": "autumn",
+    "0159": "autumn",
+    "0191": "autumn",
+    "1231": "autumn",
+    "0749": "autumn",
+    "0270": "autumn",
+    "0744": "autumn",
+    "0344": "autumn",
+    "0722": "autumn",
+    "1338": "autumn",
+    "1479": "autumn",
+    "1433": "autumn",
+    "0204": "autumn",
+    "1385": "autumn",
+    "0153": "autumn",
+    "1351": "autumn",
+    "0355": "autumn",
+    "0392": "autumn",
+    "1210": "autumn",
+    "0321": "autumn",
+    "0234": "autumn",
+    "0173": "autumn",
+    "1182": "autumn",
+    "0288": "autumn",
+    "0260": "autumn",
+    "1471": "autumn",
+    "0780": "autumn",
+    "0668": "autumn",
+    "1488": "autumn",
+    "1510": "autumn",
+    "1238": "autumn",
+    "0285": "autumn",
+    "0213": "autumn",
+    "0774": "autumn",
+    "0209": "autumn",
+    "1204": "autumn",
+    "1196": "autumn",
+    "0691": "autumn",
+    "1400": "autumn",
+    "0238": "autumn",
+    "0307": "autumn",
+    "0229": "autumn",
+    "1128": "autumn",
+    "1397": "autumn",
+    "0328": "autumn",
+    "0671": "autumn",
+    "1474": "autumn",
+    "1183": "autumn",
+    "0384": "autumn",
+    "1506": "autumn",
+    "1252": "autumn",
+    "0764": "autumn",
+    "1129": "autumn",
+    "0397": "autumn",
+    "0748": "autumn",
+    "1439": "autumn",
+    "1486": "autumn",
+    "0201": "autumn",
+    "1401": "autumn",
+    "1507": "autumn",
+    "0746": "autumn",
+    "1407": "autumn",
+    "1447": "autumn",
+    "1497": "autumn",
+    "0773": "autumn",
+    "1149": "autumn",
+    "1330": "autumn",
+    "1359": "autumn",
+    "1430": "autumn",
+    "0294": "autumn",
+    "0193": "autumn",
+    "1286": "autumn",
+    "1245": "autumn",
+    "1135": "autumn",
+    "1264": "autumn",
+    "1331": "autumn",
+    "1380": "autumn",
+    "1452": "autumn",
+    "1408": "autumn",
+    "1287": "autumn",
+    "1262": "autumn",
+    "0192": "autumn",
+    "1373": "autumn",
+    "0687": "autumn",
+    "0781": "autumn",
+    "0205": "autumn",
+    "0730": "autumn",
+    "0379": "autumn",
+    "0778": "autumn",
+    "0331": "autumn",
+    "1176": "autumn",
+    "0245": "autumn",
+    "0721": "autumn",
+    "0289": "autumn",
+    "0709": "autumn",
+    "0272": "autumn",
+    "0219": "autumn",
+    "0768": "autumn",
+    "0284": "autumn",
+    "1411": "autumn",
+    "0242": "autumn",
+    "0239": "autumn",
+    "0247": "autumn",
+    "0225": "autumn",
+    "0306": "autumn",
+    "0727": "autumn",
+    "0802": "autumn",
+    "0375": "autumn",
+    "0717": "autumn",
+    "0378": "autumn",
+    "1376": "autumn",
+    "0369": "autumn",
+    "0232": "autumn",
+    "0290": "autumn",
+    "0240": "autumn",
+    "0162": "autumn",
+    "1368": "autumn",
+    "1257": "autumn",
+    "1301": "autumn",
+    "1399": "autumn",
+    "0359": "autumn",
+    "0723": "autumn",
+    "0177": "autumn",
+    "0269": "autumn",
+    "0757": "autumn",
+    "1125": "autumn",
+    "0767": "autumn",
+    "1420": "autumn",
+    "1213": "autumn",
+    "0366": "autumn",
+    "0699": "autumn",
+    "0280": "autumn",
+    "0206": "autumn",
+    "0682": "autumn",
+    "0745": "autumn",
+    "0676": "autumn",
+    "0684": "autumn",
+    "0164": "autumn",
+    "0347": "autumn",
+    "0707": "autumn",
+    "0158": "autumn",
+    "1285": "autumn",
+    "1240": "autumn",
+    "1248": "autumn",
+    "0220": "autumn",
+    "0267": "autumn",
+    "1214": "autumn",
+    "0710": "autumn",
+    "1271": "autumn",
+    "0246": "autumn",
+    "0377": "autumn",
+    "0354": "autumn",
+    "0791": "autumn",
+    "1094": "winter",
+    "9003": "winter",
+    "9012": "winter",
+    "1045": "winter",
+    "0130": "winter",
+    "0969": "winter",
+    "0041": "winter",
+    "0944": "winter",
+    "1096": "winter",
+    "0930": "winter",
+    "1055": "winter",
+    "1053": "winter",
+    "0022": "winter",
+    "0134": "winter",
+    "9047": "winter",
+    "1093": "winter",
+    "0109": "winter",
+    "1010": "winter",
+    "0045": "winter",
+    "0049": "winter",
+    "0052": "winter",
+    "0914": "winter",
+    "0950": "winter"
+  },
   "tags": {
     "0001": [
       "crosswalk",
@@ -3992,6 +5410,1378 @@
     ],
     "1118": [
       "summer"
+    ],
+    "1119": [
+      "autumn"
+    ],
+    "1120": [
+      "autumn"
+    ],
+    "1121": [
+      "autumn"
+    ],
+    "1122": [
+      "autumn"
+    ],
+    "1123": [
+      "autumn"
+    ],
+    "1124": [
+      "autumn"
+    ],
+    "1125": [
+      "autumn"
+    ],
+    "1126": [
+      "autumn"
+    ],
+    "1127": [
+      "autumn"
+    ],
+    "1128": [
+      "autumn"
+    ],
+    "1129": [
+      "autumn"
+    ],
+    "1130": [
+      "autumn"
+    ],
+    "1131": [
+      "autumn"
+    ],
+    "1132": [
+      "autumn"
+    ],
+    "1133": [
+      "autumn"
+    ],
+    "1134": [
+      "autumn"
+    ],
+    "1135": [
+      "autumn",
+      "bg"
+    ],
+    "1136": [
+      "autumn",
+      "bg"
+    ],
+    "1137": [
+      "autumn",
+      "bg"
+    ],
+    "1138": [
+      "autumn",
+      "bg"
+    ],
+    "1139": [
+      "autumn",
+      "bg"
+    ],
+    "1140": [
+      "autumn",
+      "bg"
+    ],
+    "1141": [
+      "autumn",
+      "bg"
+    ],
+    "1142": [
+      "autumn",
+      "bg"
+    ],
+    "1143": [
+      "autumn",
+      "bg"
+    ],
+    "1144": [
+      "autumn",
+      "bg"
+    ],
+    "1145": [
+      "autumn"
+    ],
+    "1146": [
+      "autumn"
+    ],
+    "1147": [
+      "autumn"
+    ],
+    "1148": [
+      "autumn"
+    ],
+    "1149": [
+      "autumn"
+    ],
+    "1150": [
+      "autumn"
+    ],
+    "1151": [
+      "autumn"
+    ],
+    "1152": [
+      "autumn"
+    ],
+    "1153": [
+      "autumn",
+      "bg"
+    ],
+    "1154": [
+      "autumn"
+    ],
+    "1155": [
+      "autumn",
+      "bg"
+    ],
+    "1156": [
+      "autumn"
+    ],
+    "1157": [
+      "autumn"
+    ],
+    "1158": [
+      "autumn"
+    ],
+    "1159": [
+      "autumn"
+    ],
+    "1160": [
+      "autumn",
+      "bg"
+    ],
+    "1161": [
+      "autumn",
+      "bg"
+    ],
+    "1162": [
+      "autumn",
+      "bg"
+    ],
+    "1163": [
+      "autumn",
+      "bg"
+    ],
+    "1164": [
+      "autumn",
+      "bg"
+    ],
+    "1165": [
+      "autumn",
+      "bg"
+    ],
+    "1166": [
+      "autumn",
+      "bg"
+    ],
+    "1167": [
+      "autumn",
+      "bg"
+    ],
+    "1168": [
+      "autumn",
+      "bg"
+    ],
+    "1169": [
+      "autumn",
+      "bg"
+    ],
+    "1170": [
+      "autumn"
+    ],
+    "1171": [
+      "autumn"
+    ],
+    "1172": [
+      "autumn"
+    ],
+    "1173": [
+      "autumn"
+    ],
+    "1174": [
+      "autumn"
+    ],
+    "1175": [
+      "autumn"
+    ],
+    "1176": [
+      "autumn"
+    ],
+    "1177": [
+      "autumn",
+      "bg"
+    ],
+    "1178": [
+      "autumn",
+      "bg"
+    ],
+    "1179": [
+      "autumn"
+    ],
+    "1180": [
+      "autumn"
+    ],
+    "1181": [
+      "autumn"
+    ],
+    "1182": [
+      "autumn"
+    ],
+    "1183": [
+      "autumn"
+    ],
+    "1184": [
+      "autumn"
+    ],
+    "1185": [
+      "autumn"
+    ],
+    "1186": [
+      "autumn"
+    ],
+    "1187": [
+      "autumn"
+    ],
+    "1188": [
+      "autumn",
+      "bg"
+    ],
+    "1189": [
+      "autumn",
+      "bg"
+    ],
+    "1190": [
+      "autumn",
+      "bg"
+    ],
+    "1191": [
+      "autumn"
+    ],
+    "1192": [
+      "autumn"
+    ],
+    "1193": [
+      "autumn"
+    ],
+    "1194": [
+      "autumn"
+    ],
+    "1195": [
+      "autumn"
+    ],
+    "1196": [
+      "autumn"
+    ],
+    "1197": [
+      "autumn"
+    ],
+    "1198": [
+      "autumn"
+    ],
+    "1199": [
+      "autumn"
+    ],
+    "1200": [
+      "autumn"
+    ],
+    "1201": [
+      "autumn"
+    ],
+    "1202": [
+      "autumn",
+      "bg"
+    ],
+    "1203": [
+      "autumn"
+    ],
+    "1204": [
+      "autumn"
+    ],
+    "1205": [
+      "autumn"
+    ],
+    "1206": [
+      "autumn"
+    ],
+    "1207": [
+      "autumn"
+    ],
+    "1208": [
+      "autumn"
+    ],
+    "1209": [
+      "autumn"
+    ],
+    "1210": [
+      "autumn"
+    ],
+    "1211": [
+      "autumn"
+    ],
+    "1212": [
+      "autumn"
+    ],
+    "1213": [
+      "autumn"
+    ],
+    "1214": [
+      "autumn"
+    ],
+    "1215": [
+      "autumn"
+    ],
+    "1216": [
+      "autumn",
+      "bg"
+    ],
+    "1217": [
+      "autumn",
+      "bg"
+    ],
+    "1218": [
+      "autumn",
+      "bg"
+    ],
+    "1219": [
+      "autumn",
+      "bg"
+    ],
+    "1220": [
+      "autumn",
+      "bg"
+    ],
+    "1221": [
+      "autumn",
+      "bg"
+    ],
+    "1222": [
+      "autumn"
+    ],
+    "1223": [
+      "autumn"
+    ],
+    "1224": [
+      "autumn"
+    ],
+    "1225": [
+      "autumn",
+      "bg"
+    ],
+    "1226": [
+      "autumn",
+      "bg"
+    ],
+    "1227": [
+      "autumn",
+      "bg"
+    ],
+    "1228": [
+      "autumn",
+      "bg"
+    ],
+    "1229": [
+      "autumn",
+      "bg"
+    ],
+    "1230": [
+      "autumn",
+      "bg"
+    ],
+    "1231": [
+      "autumn",
+      "bg"
+    ],
+    "1232": [
+      "autumn",
+      "bg"
+    ],
+    "1233": [
+      "autumn"
+    ],
+    "1234": [
+      "autumn"
+    ],
+    "1235": [
+      "autumn"
+    ],
+    "1236": [
+      "autumn"
+    ],
+    "1237": [
+      "autumn"
+    ],
+    "1238": [
+      "autumn"
+    ],
+    "1239": [
+      "autumn"
+    ],
+    "1240": [
+      "autumn"
+    ],
+    "1241": [
+      "autumn",
+      "bg"
+    ],
+    "1242": [
+      "autumn",
+      "bg"
+    ],
+    "1243": [
+      "autumn",
+      "bg"
+    ],
+    "1244": [
+      "autumn",
+      "bg"
+    ],
+    "1245": [
+      "autumn",
+      "bg"
+    ],
+    "1246": [
+      "autumn",
+      "bg"
+    ],
+    "1247": [
+      "autumn"
+    ],
+    "1248": [
+      "autumn"
+    ],
+    "1249": [
+      "autumn"
+    ],
+    "1250": [
+      "autumn"
+    ],
+    "1251": [
+      "autumn"
+    ],
+    "1252": [
+      "autumn"
+    ],
+    "1253": [
+      "autumn"
+    ],
+    "1254": [
+      "autumn"
+    ],
+    "1255": [
+      "autumn"
+    ],
+    "1256": [
+      "autumn"
+    ],
+    "1257": [
+      "autumn"
+    ],
+    "1258": [
+      "autumn",
+      "bg"
+    ],
+    "1259": [
+      "autumn",
+      "bg"
+    ],
+    "1260": [
+      "autumn",
+      "bg"
+    ],
+    "1261": [
+      "autumn",
+      "bg"
+    ],
+    "1262": [
+      "autumn"
+    ],
+    "1263": [
+      "autumn"
+    ],
+    "1264": [
+      "autumn"
+    ],
+    "1265": [
+      "autumn"
+    ],
+    "1266": [
+      "autumn",
+      "bg"
+    ],
+    "1267": [
+      "autumn",
+      "bg"
+    ],
+    "1268": [
+      "autumn",
+      "bg"
+    ],
+    "1269": [
+      "autumn",
+      "bg"
+    ],
+    "1270": [
+      "autumn",
+      "bg"
+    ],
+    "1271": [
+      "autumn",
+      "bg"
+    ],
+    "1272": [
+      "autumn",
+      "bg"
+    ],
+    "1273": [
+      "autumn"
+    ],
+    "1274": [
+      "autumn"
+    ],
+    "1275": [
+      "autumn"
+    ],
+    "1276": [
+      "autumn"
+    ],
+    "1277": [
+      "autumn"
+    ],
+    "1278": [
+      "autumn",
+      "bg"
+    ],
+    "1279": [
+      "autumn",
+      "bg"
+    ],
+    "1280": [
+      "autumn",
+      "bg"
+    ],
+    "1281": [
+      "autumn",
+      "bg"
+    ],
+    "1282": [
+      "autumn",
+      "bg"
+    ],
+    "1283": [
+      "autumn",
+      "bg"
+    ],
+    "1284": [
+      "autumn",
+      "bg"
+    ],
+    "1285": [
+      "autumn"
+    ],
+    "1286": [
+      "autumn"
+    ],
+    "1287": [
+      "autumn"
+    ],
+    "1288": [
+      "autumn",
+      "bg"
+    ],
+    "1289": [
+      "autumn",
+      "bg"
+    ],
+    "1290": [
+      "autumn",
+      "bg"
+    ],
+    "1291": [
+      "autumn",
+      "bg"
+    ],
+    "1292": [
+      "autumn",
+      "bg"
+    ],
+    "1293": [
+      "autumn",
+      "bg"
+    ],
+    "1294": [
+      "autumn",
+      "bg"
+    ],
+    "1295": [
+      "autumn",
+      "bg"
+    ],
+    "1296": [
+      "autumn",
+      "bg"
+    ],
+    "1297": [
+      "autumn",
+      "bg"
+    ],
+    "1298": [
+      "autumn"
+    ],
+    "1299": [
+      "autumn"
+    ],
+    "1300": [
+      "autumn"
+    ],
+    "1301": [
+      "autumn"
+    ],
+    "1302": [
+      "autumn",
+      "bg"
+    ],
+    "1303": [
+      "autumn",
+      "bg"
+    ],
+    "1304": [
+      "autumn",
+      "bg"
+    ],
+    "1305": [
+      "autumn",
+      "bg"
+    ],
+    "1306": [
+      "autumn"
+    ],
+    "1307": [
+      "autumn"
+    ],
+    "1308": [
+      "autumn",
+      "bg"
+    ],
+    "1309": [
+      "autumn",
+      "bg"
+    ],
+    "1310": [
+      "autumn",
+      "bg"
+    ],
+    "1311": [
+      "autumn",
+      "bg"
+    ],
+    "1312": [
+      "autumn",
+      "bg"
+    ],
+    "1313": [
+      "autumn",
+      "bg"
+    ],
+    "1314": [
+      "autumn",
+      "bg"
+    ],
+    "1315": [
+      "autumn",
+      "bg"
+    ],
+    "1316": [
+      "autumn",
+      "bg"
+    ],
+    "1317": [
+      "autumn",
+      "bg"
+    ],
+    "1318": [
+      "autumn",
+      "bg"
+    ],
+    "1319": [
+      "autumn",
+      "bg"
+    ],
+    "1320": [
+      "autumn",
+      "bg"
+    ],
+    "1321": [
+      "autumn",
+      "bg"
+    ],
+    "1322": [
+      "autumn",
+      "bg"
+    ],
+    "1323": [
+      "autumn",
+      "bg"
+    ],
+    "1324": [
+      "autumn",
+      "bg"
+    ],
+    "1325": [
+      "autumn",
+      "bg"
+    ],
+    "1326": [
+      "autumn",
+      "bg"
+    ],
+    "1327": [
+      "autumn",
+      "bg"
+    ],
+    "1328": [
+      "autumn"
+    ],
+    "1329": [
+      "autumn"
+    ],
+    "1330": [
+      "autumn"
+    ],
+    "1331": [
+      "autumn"
+    ],
+    "1332": [
+      "autumn",
+      "bg"
+    ],
+    "1333": [
+      "autumn",
+      "bg"
+    ],
+    "1334": [
+      "autumn",
+      "bg"
+    ],
+    "1335": [
+      "autumn",
+      "bg"
+    ],
+    "1336": [
+      "autumn",
+      "bg"
+    ],
+    "1337": [
+      "autumn",
+      "bg"
+    ],
+    "1338": [
+      "autumn",
+      "bg"
+    ],
+    "1339": [
+      "autumn",
+      "bg"
+    ],
+    "1340": [
+      "autumn",
+      "bg"
+    ],
+    "1341": [
+      "autumn",
+      "bg"
+    ],
+    "1342": [
+      "autumn",
+      "bg"
+    ],
+    "1343": [
+      "autumn",
+      "bg"
+    ],
+    "1344": [
+      "autumn",
+      "bg"
+    ],
+    "1345": [
+      "autumn",
+      "bg"
+    ],
+    "1346": [
+      "autumn",
+      "bg"
+    ],
+    "1347": [
+      "autumn",
+      "bg"
+    ],
+    "1348": [
+      "autumn",
+      "bg"
+    ],
+    "1349": [
+      "autumn",
+      "bg"
+    ],
+    "1350": [
+      "autumn",
+      "bg"
+    ],
+    "1351": [
+      "autumn"
+    ],
+    "1352": [
+      "autumn"
+    ],
+    "1353": [
+      "autumn"
+    ],
+    "1354": [
+      "autumn"
+    ],
+    "1355": [
+      "autumn"
+    ],
+    "1356": [
+      "autumn",
+      "bg"
+    ],
+    "1357": [
+      "autumn",
+      "bg"
+    ],
+    "1358": [
+      "autumn"
+    ],
+    "1359": [
+      "autumn"
+    ],
+    "1360": [
+      "autumn"
+    ],
+    "1361": [
+      "autumn"
+    ],
+    "1362": [
+      "autumn",
+      "bg"
+    ],
+    "1363": [
+      "autumn",
+      "bg"
+    ],
+    "1364": [
+      "autumn",
+      "bg"
+    ],
+    "1365": [
+      "autumn",
+      "bg"
+    ],
+    "1366": [
+      "autumn",
+      "bg"
+    ],
+    "1367": [
+      "autumn",
+      "bg"
+    ],
+    "1368": [
+      "autumn",
+      "bg"
+    ],
+    "1369": [
+      "autumn",
+      "bg"
+    ],
+    "1370": [
+      "autumn",
+      "bg"
+    ],
+    "1371": [
+      "autumn",
+      "bg"
+    ],
+    "1372": [
+      "autumn"
+    ],
+    "1373": [
+      "autumn"
+    ],
+    "1374": [
+      "autumn"
+    ],
+    "1375": [
+      "autumn"
+    ],
+    "1376": [
+      "autumn"
+    ],
+    "1377": [
+      "autumn"
+    ],
+    "1378": [
+      "autumn"
+    ],
+    "1379": [
+      "autumn",
+      "bg"
+    ],
+    "1380": [
+      "autumn"
+    ],
+    "1381": [
+      "autumn"
+    ],
+    "1382": [
+      "autumn"
+    ],
+    "1383": [
+      "autumn"
+    ],
+    "1384": [
+      "autumn"
+    ],
+    "1385": [
+      "autumn"
+    ],
+    "1386": [
+      "autumn"
+    ],
+    "1387": [
+      "autumn"
+    ],
+    "1388": [
+      "autumn"
+    ],
+    "1389": [
+      "autumn",
+      "bg"
+    ],
+    "1390": [
+      "autumn",
+      "bg"
+    ],
+    "1391": [
+      "autumn",
+      "bg"
+    ],
+    "1392": [
+      "autumn",
+      "bg"
+    ],
+    "1393": [
+      "autumn",
+      "bg"
+    ],
+    "1394": [
+      "autumn",
+      "bg"
+    ],
+    "1395": [
+      "autumn",
+      "bg"
+    ],
+    "1396": [
+      "autumn"
+    ],
+    "1397": [
+      "autumn"
+    ],
+    "1398": [
+      "autumn"
+    ],
+    "1399": [
+      "autumn"
+    ],
+    "1400": [
+      "autumn"
+    ],
+    "1401": [
+      "autumn"
+    ],
+    "1402": [
+      "autumn",
+      "bg"
+    ],
+    "1403": [
+      "autumn"
+    ],
+    "1404": [
+      "autumn",
+      "bg"
+    ],
+    "1405": [
+      "autumn",
+      "bg"
+    ],
+    "1406": [
+      "autumn",
+      "bg"
+    ],
+    "1407": [
+      "autumn"
+    ],
+    "1408": [
+      "autumn"
+    ],
+    "1409": [
+      "autumn"
+    ],
+    "1410": [
+      "autumn"
+    ],
+    "1411": [
+      "autumn"
+    ],
+    "1412": [
+      "autumn",
+      "bg"
+    ],
+    "1413": [
+      "autumn",
+      "bg"
+    ],
+    "1414": [
+      "autumn",
+      "bg"
+    ],
+    "1415": [
+      "autumn",
+      "bg"
+    ],
+    "1416": [
+      "autumn",
+      "bg"
+    ],
+    "1417": [
+      "autumn",
+      "bg"
+    ],
+    "1418": [
+      "autumn"
+    ],
+    "1419": [
+      "autumn"
+    ],
+    "1420": [
+      "autumn"
+    ],
+    "1421": [
+      "autumn"
+    ],
+    "1422": [
+      "autumn"
+    ],
+    "1423": [
+      "autumn"
+    ],
+    "1424": [
+      "autumn"
+    ],
+    "1425": [
+      "autumn",
+      "bg"
+    ],
+    "1426": [
+      "autumn",
+      "bg"
+    ],
+    "1427": [
+      "autumn",
+      "bg"
+    ],
+    "1428": [
+      "autumn",
+      "bg"
+    ],
+    "1429": [
+      "autumn",
+      "bg"
+    ],
+    "1430": [
+      "autumn"
+    ],
+    "1431": [
+      "autumn"
+    ],
+    "1432": [
+      "autumn"
+    ],
+    "1433": [
+      "autumn"
+    ],
+    "1434": [
+      "autumn",
+      "bg"
+    ],
+    "1435": [
+      "autumn",
+      "bg"
+    ],
+    "1436": [
+      "autumn",
+      "bg"
+    ],
+    "1437": [
+      "autumn",
+      "bg"
+    ],
+    "1438": [
+      "autumn"
+    ],
+    "1439": [
+      "autumn"
+    ],
+    "1440": [
+      "autumn"
+    ],
+    "1441": [
+      "autumn"
+    ],
+    "1442": [
+      "autumn",
+      "bg"
+    ],
+    "1443": [
+      "autumn",
+      "bg"
+    ],
+    "1444": [
+      "autumn",
+      "bg"
+    ],
+    "1445": [
+      "autumn",
+      "bg"
+    ],
+    "1446": [
+      "autumn",
+      "bg"
+    ],
+    "1447": [
+      "autumn"
+    ],
+    "1448": [
+      "autumn"
+    ],
+    "1449": [
+      "autumn"
+    ],
+    "1450": [
+      "autumn"
+    ],
+    "1451": [
+      "autumn"
+    ],
+    "1452": [
+      "autumn"
+    ],
+    "1453": [
+      "autumn",
+      "bg"
+    ],
+    "1454": [
+      "autumn",
+      "bg"
+    ],
+    "1455": [
+      "autumn",
+      "bg"
+    ],
+    "1456": [
+      "autumn",
+      "bg"
+    ],
+    "1457": [
+      "autumn",
+      "bg"
+    ],
+    "1458": [
+      "autumn",
+      "bg"
+    ],
+    "1459": [
+      "autumn",
+      "bg"
+    ],
+    "1460": [
+      "autumn"
+    ],
+    "1461": [
+      "autumn"
+    ],
+    "1462": [
+      "autumn"
+    ],
+    "1463": [
+      "autumn"
+    ],
+    "1464": [
+      "autumn"
+    ],
+    "1465": [
+      "autumn"
+    ],
+    "1466": [
+      "autumn",
+      "bg"
+    ],
+    "1467": [
+      "autumn",
+      "bg"
+    ],
+    "1468": [
+      "autumn",
+      "bg"
+    ],
+    "1469": [
+      "autumn",
+      "bg"
+    ],
+    "1470": [
+      "autumn",
+      "bg"
+    ],
+    "1471": [
+      "autumn"
+    ],
+    "1472": [
+      "autumn"
+    ],
+    "1473": [
+      "autumn"
+    ],
+    "1474": [
+      "autumn"
+    ],
+    "1475": [
+      "autumn"
+    ],
+    "1476": [
+      "autumn",
+      "bg"
+    ],
+    "1477": [
+      "autumn",
+      "bg"
+    ],
+    "1478": [
+      "autumn",
+      "bg"
+    ],
+    "1479": [
+      "autumn"
+    ],
+    "1480": [
+      "autumn"
+    ],
+    "1481": [
+      "autumn"
+    ],
+    "1482": [
+      "autumn"
+    ],
+    "1483": [
+      "autumn"
+    ],
+    "1484": [
+      "autumn",
+      "bg"
+    ],
+    "1485": [
+      "autumn",
+      "bg"
+    ],
+    "1486": [
+      "autumn",
+      "bg"
+    ],
+    "1487": [
+      "autumn",
+      "bg"
+    ],
+    "1488": [
+      "autumn",
+      "bg"
+    ],
+    "1489": [
+      "autumn",
+      "bg"
+    ],
+    "1490": [
+      "autumn"
+    ],
+    "1491": [
+      "autumn"
+    ],
+    "1492": [
+      "autumn"
+    ],
+    "1493": [
+      "autumn"
+    ],
+    "1494": [
+      "autumn"
+    ],
+    "1495": [
+      "autumn",
+      "bg"
+    ],
+    "1496": [
+      "autumn",
+      "bg"
+    ],
+    "1497": [
+      "autumn",
+      "bg"
+    ],
+    "1498": [
+      "autumn",
+      "bg"
+    ],
+    "1499": [
+      "autumn",
+      "bg"
+    ],
+    "1500": [
+      "autumn"
+    ],
+    "1501": [
+      "autumn"
+    ],
+    "1502": [
+      "autumn"
+    ],
+    "1503": [
+      "autumn"
+    ],
+    "1504": [
+      "autumn"
+    ],
+    "1505": [
+      "autumn"
+    ],
+    "1506": [
+      "autumn"
+    ],
+    "1507": [
+      "autumn"
+    ],
+    "1508": [
+      "autumn",
+      "bg"
+    ],
+    "1509": [
+      "autumn",
+      "bg"
+    ],
+    "1510": [
+      "autumn",
+      "bg"
+    ],
+    "1511": [
+      "autumn",
+      "bg"
     ],
     "9001": [
       "bg",
