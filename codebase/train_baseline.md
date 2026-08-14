@@ -25,14 +25,15 @@ architectures under one fixed recipe, and the hyperparameter search is a separat
 
 | Setting | Value | Note |
 |---|---|---|
-| Families | `yolo26`, `yolo11`, `yolov8` | checkpoints are family-prefixed |
-| Variants | `n`, `s`, `m`, `l`, `x` | |
+| Families | `yolo26`, `yolo11`, `yolov8`, `rtdetr` | |
+| Variants | `n`, `s`, `m`, `l`, `x` | **RT-DETR ships only `l` and `x`** — 17 runs, not 20 |
 | Epochs | 100 | |
 | Patience | 20 | early stop on fitness |
 | Batch | 16 | reduced automatically on CUDA OOM, see §4.2 |
-| Image size | 640 | default |
+| Image size | 640 | but see §4.5 — RT-DETR does not honour this by default |
 | `close_mosaic` | 10 | mosaic off for the last 10 epochs |
-| Optimizer | `auto`, except `MuSGD` for YOLO26 | see §3.3 |
+| Mosaic | 1.0, except **0.0 for RT-DETR** | forced, see §4.5 |
+| Optimizer | `auto`, except `MuSGD` for YOLO26 | see §2.3 |
 | AMP | on | default |
 | Nominal batch `nbs` | 64 | ⇒ gradient accumulation ×4 |
 | Seed | 0 | default; **not** deterministic mode |
@@ -236,14 +237,33 @@ GPU 0 has a total capacity of 10.56 GiB of which 60.19 MiB is free.
 
 `train()` therefore wraps the whole run and retries at half batch, down to
 `MIN_BATCH = 4`. It covers the epoch-2-and-later gap and only that gap — when the inner
-layer fires, the outer one never sees an exception. Both layers were confirmed on
-hardware:
+layer fires, the outer one never sees an exception.
+
+**Detecting OOM is harder than it looks, and RT-DETR proved it.** Once the allocator is
+starved, the failure surfaces from whichever library allocated next, under that library's
+own exception type and a message that never contains the words "out of memory". Exhausting
+`rtdetr-l` produced:
+
+```
+RuntimeError: CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling `cublasCreate(handle)`
+```
+
+An `_is_oom()` that tests `isinstance(e, torch.OutOfMemoryError) or 'out of memory' in str(e)`
+returns **False** for that and re-raises a memory error as fatal. Ultralytics' inner layer
+has the same shape of gap — it recognises `CUDNN_STATUS_INTERNAL_ERROR` and
+`unable to find an engine`, but not the cuBLAS spelling. `_is_oom()` now matches all four
+signatures plus the typed exception; torch 2.8 also raises `torch.AcceleratorError` for
+some of these, which the string test catches.
+
+Both layers were confirmed on hardware:
 
 - `yolo11x` at batch 16 OOM'd during **epoch 1**. The inner layer caught it, dropped to
   8, and training completed. The outer layer recorded a single attempt and never fired.
 - `yolo11l` at batch 16 with validation disabled completed without OOM at all, which
   says the failure is marginal and the validator's memory is part of what tips it over.
   Any reproduction of the original failure must keep `val=True`.
+- `rtdetr-l` at batch 16 OOM'd in epoch 1, the inner layer dropped it to 8, and training
+  completed at 640 px with `mosaic=0.0` (§4.5).
 
 A non-OOM exception propagates on the first attempt rather than being retried, and the
 `__main__` loop continues to the next model on any failure, so one broken variant cannot
@@ -259,16 +279,23 @@ therefore have trained at batch 8. `_log_finals` now records `trainer.batch_size
 `batch_actual` in both the run config and summary. **Read `batch_actual`, not the run
 name, when tabulating results.**
 
-### 4.3 Three families in one sweep
+### 4.3 Four families in one sweep
 
 ```python
-FAMILIES = ['yolo26', 'yolo11', 'yolov8']
-VARIANTS = ['n', 's', 'm', 'l', 'x']
+FAMILIES = {
+    'yolo26': ('yolo26{v}', ['n', 's', 'm', 'l', 'x'], YOLO),
+    'yolo11': ('yolo11{v}', ['n', 's', 'm', 'l', 'x'], YOLO),
+    'yolov8': ('yolov8{v}', ['n', 's', 'm', 'l', 'x'], YOLO),
+    'rtdetr': ('rtdetr-{v}', ['l', 'x'], RTDETR),
+}
 ```
 
-Checkpoint names are family-prefixed (`yolov8n.pt`, `yolo11n.pt`, `yolo26n.pt`); all five
-`yolov8*` weights are confirmed downloadable Ultralytics assets. W&B `group` is the
-family, so the three curves overlay per variant.
+17 runs. Each entry carries a stem template, the variants that ship pretrained, and the
+wrapper class, because RT-DETR breaks all three assumptions the YOLO families share: it
+hyphenates its stem (`rtdetr-l.pt`), it ships only `l`/`x`, and it needs `RTDETRTrainer`.
+**`YOLO('rtdetr-l.pt')` loads the weights but hands them `DetectionTrainer`** — it does not
+error, it silently trains a DETR with the wrong loss. W&B `group` is the family, so curves
+overlay per variant.
 
 ### 4.4 The §2.2 ablation is now logged automatically
 
@@ -277,6 +304,52 @@ and logs `final/one2many/*`. It is a no-op on v8/v11 (verified: `end2end` is `Fa
 `yolo11n.pt`, `True` for `yolo26n.pt`), and it restores `end2end = True` afterwards so
 nothing downstream sees a mutated model. The NMS-free cost is therefore reproduced on
 every future sweep rather than being a one-off measurement.
+
+### 4.5 RT-DETR trains at 1280 px unless you stop it
+
+**This is the finding to check before quoting any RT-DETR number.** Ultralytics'
+`RTDETRDataset.build_transforms` builds its pipeline with `stretch=True`:
+
+```python
+transforms = v8_transforms(self, self.imgsz, hyp, stretch=True)
+```
+
+and in `v8_transforms` that flag removes the resize back to `imgsz`:
+
+```python
+mosaic = Mosaic(dataset, imgsz=imgsz, p=hyp.mosaic)      # emits a 2 x imgsz canvas
+affine = RandomPerspective(..., size=(imgsz, imgsz) if not stretch else None)
+```
+
+With `stretch=True` the mosaic's **2 × imgsz canvas is never scaled back down**, so
+`imgsz=640` trains at **1280 × 1280** — four times the pixels. The YOLO families, which
+pass `stretch=False`, train at 640. Consequences, all measured on the 11 GB card:
+
+| Configuration | Reported `Size` | Outcome |
+|---|---|---|
+| `rtdetr-l`, mosaic default | 1280 | OOM at batch 16, 8, 4 **and 2** |
+| `rtdetr-l`, `mosaic=0.0` | 640 | trains; 6.65 GB peak at batch 8 |
+
+So `OVERRIDES['rtdetr'] = {'mosaic': 0.0}`. Three reasons, in order of importance:
+
+1. **Comparability.** A 1280 px RT-DETR against 640 px YOLO is not a controlled
+   comparison, and resolution would be a bigger effect than architecture.
+2. **Feasibility.** It does not fit on this GPU at any batch size otherwise.
+3. **`close_mosaic` would change the training resolution 10 epochs from the end**,
+   dropping 1280 → 640 in a single step. That is pathological regardless of memory.
+
+**The cost is real and must be stated:** RT-DETR is now the only family trained without
+mosaic, so the sweep controls resolution at the price of an augmentation asymmetry. There
+is no setting that controls both — that is a property of the upstream implementation, not
+a choice made here. Say so in the paper rather than presenting RT-DETR as recipe-identical.
+
+Two further notes. The `RTDETRTrainer` docstring warns that **AMP "can lead to NaN outputs
+and may produce errors during bipartite graph matching"** and that `deterministic=True` is
+unsupported because `F.grid_sample` has no deterministic kernel; neither appears in the
+public docs. AMP is left on for consistency and produced no NaN over the runs to date, but
+it is the first thing to suspect if an RT-DETR run diverges. And `max_det` caps returned
+predictions but does not raise the decoder's query count — irrelevant here at ~2 objects
+per image, but it would bite on dense scenes.
 
 ## 5. Known limitations
 

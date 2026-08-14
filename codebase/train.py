@@ -8,26 +8,50 @@ from pathlib import Path
 
 import torch
 import wandb
-from ultralytics import YOLO
+from ultralytics import RTDETR, YOLO
 from ultralytics.utils import LOGGER
 
 ROOT_DIR = Path(__file__).resolve().parent
-# Checkpoint names are family-prefixed: yolov8n.pt, yolo11n.pt, yolo26n.pt. Ordered
-# newest-first so the headline family lands early in an overnight sweep.
-FAMILIES = ['yolo26', 'yolo11', 'yolov8']
-VARIANTS = ['n', 's', 'm', 'l', 'x']
+# Per family: checkpoint stem template, the variants that ship pretrained, and the wrapper
+# class carrying the right trainer. Ordered newest-first so the headline family lands early
+# in an overnight sweep.
+#
+# RT-DETR breaks all three assumptions the YOLO families share: it hyphenates its stem, it
+# ships only l/x (there is no rtdetr-n/s/m), and it needs RTDETRTrainer — YOLO() would load
+# the weights but hand them DetectionTrainer, silently training a DETR with the wrong loss.
+FAMILIES = {
+    'yolo26': ('yolo26{v}', ['n', 's', 'm', 'l', 'x'], YOLO),
+    'yolo11': ('yolo11{v}', ['n', 's', 'm', 'l', 'x'], YOLO),
+    'yolov8': ('yolov8{v}', ['n', 's', 'm', 'l', 'x'], YOLO),
+    'rtdetr': ('rtdetr-{v}', ['l', 'x'], RTDETR),
+}
 BATCH = 16
 MIN_BATCH = 4  # below this an OOM is a broken environment, not a batch that needs shrinking
 DEVICE = 0  # explicit: raises if CUDA is unavailable rather than silently using the CPU
 EPOCHS = 100
+PATIENT = 20  
+CLOSE_MOSAIC = 10  
 
-# YOLO26 is designed around MuSGD, but Ultralytics' `optimizer='auto'` only hands it out
-# above 10k optimiser steps and otherwise falls back to AdamW(lr=0.001429). This dataset is
-# 974 train images / batch 16 = 61 steps/epoch x 100 = 6.1k, so 'auto' picks AdamW and YOLO26
-# trains off-recipe. Naming MuSGD also activates the 3x head learning rate that build_optimizer
-# applies to `model.23.*cv3*` — both classification heads, including the one2one branch that
-# YOLO26 actually predicts from. v8/v11 predate MuSGD and stay on 'auto'.
-OPTIMIZER = {'yolo26': 'MuSGD'}
+# Per-family departures from the shared recipe. Both are corrections that make the family
+# trainable or on-recipe, not tuning; everything else is identical across all 17 runs.
+#
+# yolo26 — YOLO26 is designed around MuSGD, but `optimizer='auto'` only hands it out above
+#   10k optimiser steps, and that count is post-accumulation:
+#   ceil(974 / max(batch, nbs=64)) * 100 = 1600. So 'auto' silently picks AdamW(lr=0.001429)
+#   and YOLO26 trains off-recipe, at any batch <= 64. Naming MuSGD also activates the 3x head
+#   learning rate build_optimizer applies to `model.23.*cv3*` — both classification heads,
+#   including the one2one branch YOLO26 actually predicts from.
+#
+# rtdetr — RTDETRDataset.build_transforms calls v8_transforms(..., stretch=True), which sets
+#   RandomPerspective(size=None), so the 2x-imgsz mosaic canvas is never resized back down and
+#   training silently runs at 1280 rather than 640. That is 4x the pixels: rtdetr-l then OOMs
+#   on an 11GB card at every batch down to 2, and it would not be comparable with the YOLO
+#   families even if it fit. Disabling mosaic restores 640 (measured: 6.65GB at batch 8) and
+#   also avoids close_mosaic changing the training resolution 10 epochs from the end.
+OVERRIDES = {
+    'yolo26': {'optimizer': 'MuSGD'},
+    'rtdetr': {'mosaic': 0.0},
+}
 
 # Callbacks registered on the model land ahead of Ultralytics' own W&B integration, which is
 # only attached later in BaseTrainer.__init__ via add_integration_callbacks(). Running first is
@@ -123,13 +147,26 @@ def _release():
     gc.collect()
 
 
+# Memory exhaustion does not reliably arrive as OutOfMemoryError. Once the allocator is
+# starved, the failure surfaces from whichever library allocated next, under that library's
+# own type and a message that never says "out of memory" — rtdetr-l on this card raised
+# `RuntimeError: CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling cublasCreate(handle)`,
+# and torch 2.8 also has its own AcceleratorError. Ultralytics' inner retry only recognises
+# the two cuDNN spellings, so the cuBLAS one reached train() and was re-raised as fatal.
+_OOM_SIGNATURES = ('out of memory', 'cublas_status_alloc_failed',
+                   'cudnn_status_internal_error', 'unable to find an engine')
+
+
 def _is_oom(e):
-    """True for CUDA out-of-memory, whether torch raised it typed or wrapped in a RuntimeError."""
-    return isinstance(e, torch.OutOfMemoryError) or 'out of memory' in str(e).lower()
+    """True for CUDA memory exhaustion, however torch or a CUDA library chose to surface it."""
+    text = str(e).lower()
+    return isinstance(e, torch.OutOfMemoryError) or any(s in text for s in _OOM_SIGNATURES)
 
 
-def _run(family, name, batch):
-    """One W&B run: train `name` at `batch`, then log the end-to-end ablation."""
+def _run(family, variant, batch):
+    """One W&B run: train this variant at `batch`, then log the end-to-end ablation."""
+    stem, _, model_cls = FAMILIES[family]
+    name = stem.format(v=variant)
     with wandb.init(
         # Entity is left to wandb's default resolution: this account is a member of
         # 'akash-bappy-university-of-oulu' only. Runs before 2026-08-04 landed under the
@@ -138,9 +175,9 @@ def _run(family, name, batch):
         name=f'{name}-training-{batch}',
         group=family,
         job_type='baseline',
-        tags=[family, name[len(family):], f'batch{batch}'],
+        tags=[family, variant, f'batch{batch}'],
     ):
-        model = YOLO(f'{name}.pt')
+        model = model_cls(f'{name}.pt')
         model.info()
         model.add_callback('on_pretrain_routine_start', _log_config)
         model.add_callback('on_fit_epoch_end', _log_per_class)
@@ -151,10 +188,10 @@ def _run(family, name, batch):
             name=name,
             device=DEVICE,
             epochs=EPOCHS,
-            patience=20,
-            close_mosaic=10,
+            patience=PATIENT,
+            close_mosaic=CLOSE_MOSAIC,
             batch=batch,
-            optimizer=OPTIMIZER.get(family, 'auto'),
+            **OVERRIDES.get(family, {}),
         )
         _log_one2many(model, name)
     # Hyperparameters beyond these defaults are searched in tune.yaml.
@@ -175,11 +212,11 @@ def train(family, variant):
     actually trained is recorded separately by _log_finals, because the inner layer can lower
     it mid-run without the name ever changing.
     """
-    name = f'{family}{variant}'
+    name = FAMILIES[family][0].format(v=variant)
     batch = BATCH
     while True:
         try:
-            _run(family, name, batch)
+            _run(family, variant, batch)
             return
         except Exception as e:
             _release()
@@ -191,14 +228,15 @@ def train(family, variant):
 
 if __name__ == '__main__':
     failed = []
-    for family in FAMILIES:
-        for variant in VARIANTS:
+    for family, (stem, variants, _) in FAMILIES.items():
+        for variant in variants:
+            name = stem.format(v=variant)
             try:
                 train(family, variant)
             except Exception as e:
-                # A sweep of 15 runs is an overnight job; one broken model must not cost the rest.
-                LOGGER.error(f'{family}{variant} failed, continuing: {e}')
-                failed.append(f'{family}{variant}')
+                # A 17-run sweep is an overnight job; one broken model must not cost the rest.
+                LOGGER.error(f'{name} failed, continuing: {e}')
+                failed.append(name)
             finally:
                 _release()
     if failed:
