@@ -1,9 +1,10 @@
-codebase/run/
-/wandb/
-codebase/wandb/
+# Skip all WandB folders
+**/wandb/
+
+**/run/
+
 *.zip
 *.tar.gz
-# /data/
 
 # --- IGNORE ---
 *.pt
@@ -17,11 +18,11 @@ __pycache__/
 .env
 !.env.example
 
-/codebase/run/
+
 /codebase/kfold
 *.DS_Store
 
 /images/
-/codebase/wandb
+# /codebase/wandb
 
 /codebase/data/
