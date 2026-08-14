@@ -12,11 +12,22 @@ from ultralytics import YOLO
 from ultralytics.utils import LOGGER
 
 ROOT_DIR = Path(__file__).resolve().parent
-MODEL = 'yolo26'
-# VARIANTS = ['n', 's', 'm', 'l']
-VARIANTS = ['n']  # l is too large for the RTX 2080 8GB VRAM
+# Checkpoint names are family-prefixed: yolov8n.pt, yolo11n.pt, yolo26n.pt. Ordered
+# newest-first so the headline family lands early in an overnight sweep.
+FAMILIES = ['yolo26', 'yolo11', 'yolov8']
+VARIANTS = ['n', 's', 'm', 'l', 'x']
 BATCH = 16
+MIN_BATCH = 4  # below this an OOM is a broken environment, not a batch that needs shrinking
 DEVICE = 0  # explicit: raises if CUDA is unavailable rather than silently using the CPU
+EPOCHS = 100
+
+# YOLO26 is designed around MuSGD, but Ultralytics' `optimizer='auto'` only hands it out
+# above 10k optimiser steps and otherwise falls back to AdamW(lr=0.001429). This dataset is
+# 974 train images / batch 16 = 61 steps/epoch x 100 = 6.1k, so 'auto' picks AdamW and YOLO26
+# trains off-recipe. Naming MuSGD also activates the 3x head learning rate that build_optimizer
+# applies to `model.23.*cv3*` — both classification heads, including the one2one branch that
+# YOLO26 actually predicts from. v8/v11 predate MuSGD and stay on 'auto'.
+OPTIMIZER = {'yolo26': 'MuSGD'}
 
 # Callbacks registered on the model land ahead of Ultralytics' own W&B integration, which is
 # only attached later in BaseTrainer.__init__ via add_integration_callbacks(). Running first is
@@ -73,21 +84,61 @@ def _log_finals(trainer):
         if results.exists():
             payload['results'] = wandb.Image(str(results))
         wandb.run.log(payload, commit=True)
+        # _log_config ran at on_pretrain_routine_start, so config['batch'] is what we asked for.
+        # Ultralytics may have halved it since (see train()), rewriting self.args.batch in place
+        # without touching the run name, so record what actually trained.
+        wandb.run.config.update({'batch_actual': trainer.batch_size}, allow_val_change=True)
+        wandb.run.summary['batch_actual'] = trainer.batch_size
     except Exception as e:
         LOGGER.warning(f'final W&B logging failed: {e}')
 
 
-def train(variant):
-    name = f'{MODEL}{variant}'
+def _log_one2many(model, name):
+    """Re-validate an end-to-end model through its one2many head, for the NMS-free ablation.
+
+    YOLO26 predicts from a one2one head trained at tal_topk=1 on detached features, so it
+    carries far less positive signal per epoch than the topk=10 head v8/v11 predict from.
+    Toggling Detect.end2end scores the same weights both ways, which separates 'YOLO26 is a
+    weaker detector here' from 'YOLO26 pays for dropping NMS'. No-op on v8/v11.
+    """
+    head = model.model.model[-1]
+    if not getattr(head, 'end2end', False):
+        return
+    try:
+        head.end2end = False
+        m = model.val(data=ROOT_DIR / 'data/data.yaml', device=DEVICE, plots=False, verbose=False,
+                      project=ROOT_DIR / 'run/baseline' / name, name=f'{name}-one2many', exist_ok=True)
+        wandb.run.log({'final/one2many/mAP50': m.box.map50, 'final/one2many/mAP50-95': m.box.map,
+                       'final/one2many/precision': m.box.mp, 'final/one2many/recall': m.box.mr,
+                       'final/one2many/postprocess_ms': m.speed['postprocess']}, commit=True)
+    except Exception as e:
+        LOGGER.warning(f'one2many ablation failed: {e}')
+    finally:
+        head.end2end = True  # restore, so anything reading this model back sees YOLO26 as shipped
+
+
+def _release():
+    """Drop whatever the last attempt left on the GPU so a retry starts from a clean allocator."""
+    torch.cuda.empty_cache()
+    gc.collect()
+
+
+def _is_oom(e):
+    """True for CUDA out-of-memory, whether torch raised it typed or wrapped in a RuntimeError."""
+    return isinstance(e, torch.OutOfMemoryError) or 'out of memory' in str(e).lower()
+
+
+def _run(family, name, batch):
+    """One W&B run: train `name` at `batch`, then log the end-to-end ablation."""
     with wandb.init(
         # Entity is left to wandb's default resolution: this account is a member of
         # 'akash-bappy-university-of-oulu' only. Runs before 2026-08-04 landed under the
         # 'UniOulu' team, where artifact creation was rejected server-side.
         project='RoadSight-rtx2080-base',
-        name=f'{name}-training-{BATCH}',
-        group=MODEL,
+        name=f'{name}-training-{batch}',
+        group=family,
         job_type='baseline',
-        tags=[MODEL, variant, f'batch{BATCH}'],
+        tags=[family, name[len(family):], f'batch{batch}'],
     ):
         model = YOLO(f'{name}.pt')
         model.info()
@@ -99,17 +150,56 @@ def train(variant):
             project=ROOT_DIR / 'run/baseline' / name,
             name=name,
             device=DEVICE,
-            epochs=5,
-            patience=2,
-            close_mosaic=1,
-            batch=BATCH,
+            epochs=EPOCHS,
+            patience=20,
+            close_mosaic=10,
+            batch=batch,
+            optimizer=OPTIMIZER.get(family, 'auto'),
         )
+        _log_one2many(model, name)
     # Hyperparameters beyond these defaults are searched in tune.yaml.
     del model
-    torch.cuda.empty_cache()
-    gc.collect()
+
+
+def train(family, variant):
+    """Train one variant, halving the batch and retrying whenever CUDA runs out of memory.
+
+    This is the *outer* of two layers. Ultralytics already halves the batch on OOM inside
+    _do_train, but only under `epoch == start_epoch and _oom_retries < 3 and RANK == -1` —
+    first epoch, single GPU, three tries. An 11GB 2080 Ti sits right on the edge at batch 16
+    and yolo11l fell outside every one of those conditions: it survived epoch 1, then died in
+    backward() on epoch 2 needing another 34MiB, and the guard re-raised. This layer covers
+    that gap, and only that gap; when the inner one fires we never see the exception.
+
+    Each attempt opens its own W&B run named for the batch it asked for. The batch that
+    actually trained is recorded separately by _log_finals, because the inner layer can lower
+    it mid-run without the name ever changing.
+    """
+    name = f'{family}{variant}'
+    batch = BATCH
+    while True:
+        try:
+            _run(family, name, batch)
+            return
+        except Exception as e:
+            _release()
+            if not _is_oom(e) or batch <= MIN_BATCH:
+                raise
+            batch //= 2
+            LOGGER.warning(f'{name}: CUDA OOM at batch {batch * 2}, retrying at batch {batch}')
 
 
 if __name__ == '__main__':
-    for variant in VARIANTS:
-        train(variant)
+    failed = []
+    for family in FAMILIES:
+        for variant in VARIANTS:
+            try:
+                train(family, variant)
+            except Exception as e:
+                # A sweep of 15 runs is an overnight job; one broken model must not cost the rest.
+                LOGGER.error(f'{family}{variant} failed, continuing: {e}')
+                failed.append(f'{family}{variant}')
+            finally:
+                _release()
+    if failed:
+        LOGGER.error(f'runs that did not complete: {", ".join(failed)}')
