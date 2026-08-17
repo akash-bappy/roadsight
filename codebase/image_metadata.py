@@ -296,6 +296,16 @@ GEO_FIELDS = (
     "geo_source",
 )
 DECIMALS = {field: places for field, places in XMP_FIELDS.values()}
+# Coordinates are resolved and then withheld. They are what clusters the capture
+# sites, but the released manifest carries only the resulting `location_id`, never
+# the position it was derived from: a precise capture position is the kind of detail
+# GDPR data minimisation asks to leave out when nothing downstream needs it, and
+# nothing does -- the split groups on the cluster id, dataset_analysis.py reports per
+# site, and eval_attributes.py already treats lat/lon as ungroupable. The resolver
+# still returns them (cluster_locations() takes coordinates, not ids), so this is a
+# manifest-schema decision, not a change to what is read out of the XMP packet.
+WITHHELD_FIELDS = ("lat", "lon")
+MANIFEST_GEO_FIELDS = tuple(f for f in GEO_FIELDS if f not in WITHHELD_FIELDS)
 
 
 def ingest_log_index() -> dict[str, dict[str, str]]:
@@ -430,6 +440,9 @@ def image_records(
     dataset_prepare.py needs the locations *before* it splits, so it resolves once
     and hands the result here rather than paying for a second pass over the
     originals.
+
+    The coordinates in that telemetry cluster the capture sites and are then
+    dropped: the record carries `location_id`, not lat/lon (see WITHHELD_FIELDS).
     """
     stems = sorted(split_of)
 
@@ -467,7 +480,7 @@ def image_records(
         }
         for tag in extra_tags:
             record[f"tag_{tag}"] = tag in stem_tags
-        for field in GEO_FIELDS:
+        for field in MANIFEST_GEO_FIELDS:
             value = geo.get(field)
             # Rounded at write time so the committed file does not churn on float
             # noise between runs.
@@ -523,7 +536,7 @@ def write_metadata(
     print(
         f"metadata: {len(records)} images, {with_geo} with XMP telemetry "
         f"({len(records) - with_geo} without), {len(locations)} location clusters "
-        f"at {LOCATION_RADIUS_M:.0f} m"
+        f"at {LOCATION_RADIUS_M:.0f} m; {'/'.join(WITHHELD_FIELDS)} withheld"
     )
     if leaked:
         # Not an error: it describes the split that already exists on disk.
@@ -548,6 +561,9 @@ def write_metadata(
             for field in fields
         },
         "geo_source_counts": {"xmp": with_geo, "none": len(records) - with_geo},
+        # Stated rather than silent: a consumer that finds no coordinates should be
+        # able to tell "withheld by design" from "the XMP never had them".
+        "withheld_fields": list(WITHHELD_FIELDS),
         "location_radius_m": LOCATION_RADIUS_M,
         "locations": len(locations),
         "locations_spanning_splits": leaked,

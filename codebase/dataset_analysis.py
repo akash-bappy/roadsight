@@ -1198,7 +1198,20 @@ def _prune_retired_artefacts():
 
 
 def _tex_escape(value):
-    """Escape a cell value for LaTeX, and map the unicode we actually emit."""
+    """Escape a cell value for LaTeX, and map the unicode we actually emit.
+
+    A cell holding a class name is additionally wrapped in \\texttt{}: the names
+    are the literal label strings from data.yaml, not ordinary nouns, and the
+    paper sets them in typewriter everywhere for that reason. Doing it here
+    rather than in the .tex keeps the generated table consistent with the
+    surrounding prose without a hand edit that the next run would undo.
+    """
+    if str(value) in CLASS_NAMES:
+        return r"\texttt{" + _tex_escape_plain(value) + "}"
+    return _tex_escape_plain(value)
+
+
+def _tex_escape_plain(value):
     s = str(value)
     s = s.replace("\\", "\x00")
     for a, b in (("&", r"\&"), ("%", r"\%"), ("$", r"\$"), ("#", r"\#"),
