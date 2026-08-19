@@ -1,6 +1,6 @@
 {
   "source": "roboflow image tags (data/tags.json) + DJI XMP in the images",
-  "generated": "2026-08-14 16:05:44",
+  "generated": "2026-08-17 11:44:43",
   "images": 1416,
   "fields": [
     "abs_alt_m",
@@ -12622,13 +12622,12 @@
       "season": "summer",
       "tags": [
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -12647,11 +12646,12 @@
       "n_boxes": 1,
       "season": "summer",
       "tags": [
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -12948,13 +12948,12 @@
       "season": "summer",
       "tags": [
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -12998,13 +12997,12 @@
       "season": "summer",
       "tags": [
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13048,13 +13046,12 @@
       "season": "summer",
       "tags": [
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13074,13 +13071,12 @@
       "season": "summer",
       "tags": [
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13101,13 +13097,12 @@
       "tags": [
         "crosswalk",
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13128,13 +13123,12 @@
       "tags": [
         "crosswalk",
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13153,11 +13147,12 @@
       "n_boxes": 2,
       "season": "summer",
       "tags": [
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -13202,11 +13197,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -13227,11 +13223,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -13251,11 +13248,12 @@
       "n_boxes": 1,
       "season": "summer",
       "tags": [
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -13275,11 +13273,12 @@
       "n_boxes": 2,
       "season": "summer",
       "tags": [
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -13300,13 +13299,12 @@
       "season": "summer",
       "tags": [
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13327,13 +13325,12 @@
       "tags": [
         "crosswalk",
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13354,13 +13351,12 @@
       "tags": [
         "crosswalk",
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13380,11 +13376,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -13406,13 +13403,12 @@
       "tags": [
         "crosswalk",
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13695,11 +13691,12 @@
       "n_boxes": 2,
       "season": "summer",
       "tags": [
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -13720,13 +13717,12 @@
       "season": "summer",
       "tags": [
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -13746,13 +13742,12 @@
       "season": "summer",
       "tags": [
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": false,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -14330,11 +14325,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -14507,11 +14503,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -14532,11 +14529,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -14557,11 +14555,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -14812,13 +14811,12 @@
       "tags": [
         "crosswalk",
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -14838,11 +14836,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -14890,11 +14889,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -14916,13 +14916,12 @@
       "tags": [
         "crosswalk",
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
@@ -14942,11 +14941,12 @@
       "season": "summer",
       "tags": [
         "crosswalk",
+        "issue",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
-      "tag_issue": false,
+      "tag_issue": true,
       "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
@@ -14995,13 +14995,12 @@
       "tags": [
         "crosswalk",
         "issue",
-        "resolved",
         "summer"
       ],
       "tag_bg": false,
       "tag_crosswalk": true,
       "tag_issue": true,
-      "tag_resolved": true,
+      "tag_resolved": false,
       "abs_alt_m": null,
       "rel_alt_m": null,
       "gimbal_pitch_deg": null,
