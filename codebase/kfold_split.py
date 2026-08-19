@@ -17,6 +17,11 @@ Folds are materialised as SYMLINKS, never copies. K folds over ~1200 images woul
 otherwise write K-1 redundant copies of a 3 GB dataset; the links cost bytes and the
 YOLO loaders follow them transparently. The link targets are relative, so the whole
 data/ tree stays movable.
+
+The composition is written twice: as the paper's table under paper/fig/dataset/, and
+as kfold_report.md + kfold_report.json inside the fold tree itself. The second copy is
+there because the fold tree is what someone actually trains against, and a directory
+of symlinks says nothing about what it contains.
 """
 
 from __future__ import annotations
@@ -85,8 +90,11 @@ def build_groups(rows: dict[str, dict]) -> dict[str, list[str]]:
 
 
 def assign_folds(rows: dict[str, dict], k: int, seed: int,
-                 weight: float) -> dict[str, int]:
-    """Greedy scored assignment of groups to K folds. Returns {group key: fold}.
+                 weight: float) -> tuple[dict[str, int], dict]:
+    """Greedy scored assignment of groups to K folds.
+
+    Returns ({group key: fold}, diagnostics), the diagnostics being the printed
+    balance figures kept for the written report.
 
     The objective is dataset_prepare's, with K equal targets in place of the three
     unequal ones: each fold wants 1/K of every image stratum and 1/K of every class's
@@ -153,17 +161,20 @@ def assign_folds(rows: dict[str, dict], k: int, seed: int,
         placed[fold].update(profile)
         class_placed[fold].update(class_profile)
 
-    report(rows, groups, assigned, placed, class_placed,
-           stratum_totals, class_totals, k)
-    return assigned
+    diagnostics = report(rows, groups, assigned, placed, class_placed,
+                         stratum_totals, class_totals, k)
+    return assigned, diagnostics
 
 
 def report(rows, groups, assigned, placed, class_placed,
-           stratum_totals, class_totals, k: int) -> None:
+           stratum_totals, class_totals, k: int) -> dict:
     """Print what the assignment achieved, including the cells it left empty.
 
     An empty cell is printed rather than buried because it silently removes a term
     from any per-season or per-class average taken over the folds.
+
+    Returns the stratum table and the empty-cell warnings so the written report
+    carries the same numbers the console did, rather than recomputing them.
     """
     sites = sum(1 for key in groups if key.startswith("loc:"))
     print(f"{len(rows)} images, {len(groups)} groups "
@@ -173,9 +184,13 @@ def report(rows, groups, assigned, placed, class_placed,
         print(f"  fold {fold}: {n} images ({n / max(1, len(rows)):.1%})")
 
     empty: list[str] = []
+    strata: list[dict] = []
     for stratum, total in sorted(stratum_totals.items()):
-        counts = ", ".join(f"f{f}={placed[f][stratum]}" for f in range(k))
+        per_fold = [placed[f][stratum] for f in range(k)]
+        counts = ", ".join(f"f{f}={per_fold[f]}" for f in range(k))
         print(f"stratum {stratum[0]}/{stratum[1]}: n={total} -> {counts}")
+        strata.append({"season": stratum[0], "content": stratum[1],
+                       "total": total, "per_fold": per_fold})
         empty += [f"{stratum[0]}/{stratum[1]} missing from fold {f}"
                   for f in range(k) if not placed[f][stratum]]
     for cid, total in sorted(class_totals.items()):
@@ -189,6 +204,7 @@ def report(rows, groups, assigned, placed, class_placed,
         print("warning: " + "; ".join(empty)
               + "\n  (those folds can report no AP for the missing key; lower K or "
                 "accept the gap)")
+    return {"strata": strata, "warnings": empty}
 
 
 def link(src: Path, dest: Path) -> None:
@@ -260,7 +276,8 @@ def verify_disjoint(rows: dict[str, dict], assigned: dict[str, int],
 
 def build_composition(rows: dict[str, dict], groups: dict[str, list[str]],
                       assigned: dict[str, int], k: int, seed: int,
-                      weight: float, include_test: bool) -> dict:
+                      weight: float, include_test: bool,
+                      diagnostics: dict) -> dict:
     """Machine-readable validation-fold composition from the assignment itself.
 
     This deliberately does not inspect the materialised symlink tree: the table
@@ -330,6 +347,8 @@ def build_composition(rows: dict[str, dict], groups: dict[str, list[str]],
         "test_images_excluded": 0 if include_test else test_images,
         "validation_sets_disjoint_and_complete": True,
         "known_sites_spanning_folds": 0,
+        "strata": diagnostics["strata"],
+        "warnings": diagnostics["warnings"],
         "folds": fold_rows,
     }
 
@@ -364,6 +383,113 @@ def write_composition(summary: dict) -> tuple[Path, Path]:
     return json_path, tex_path
 
 
+def _md_table(header: list, rows: list[list]) -> list[str]:
+    """Header row, separator, body -- as Markdown table lines."""
+    return ["| " + " | ".join(str(cell) for cell in header) + " |",
+            "|" + "|".join("---" for _ in header) + "|",
+            *["| " + " | ".join(str(cell) for cell in row) + " |" for row in rows]]
+
+
+def write_fold_report(summary: dict) -> tuple[Path, Path]:
+    """Write the composition into the fold tree, as Markdown and as JSON.
+
+    Same dict as the paper table's JSON, so the two cannot disagree; what differs
+    is the audience. This copy answers "what is in the directory I am about to
+    train on" without anyone having to leave data/folds to find out.
+    """
+    FOLDS_DIR.mkdir(parents=True, exist_ok=True)
+    json_path = FOLDS_DIR / "kfold_report.json"
+    md_path = FOLDS_DIR / "kfold_report.md"
+    json_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+
+    algo = summary["algorithm"]
+    k, total = summary["k"], summary["folded_images"]
+    names = list(summary["folds"][0]["classes"]) if summary["folds"] else []
+    rebuild = (f"python kfold_split.py -k {k} --seed {algo['seed']} "
+               f"--weight {algo['class_balance_weight']}"
+               + (" --include-test" if algo["include_test"] else ""))
+    pool = ("train + valid + test" if algo["include_test"]
+            else "pooled train + valid")
+
+    lines = [
+        f"# K-fold composition ({k} folds)",
+        "",
+        f"Site-grouped stratified {k}-fold cross-validation over the {pool} images. "
+        "Generated by `codebase/kfold_split.py`; do not edit by hand. "
+        f"Rebuild with `{rebuild}`.",
+        "",
+        "Each `fold_i/` is a drop-in replacement for `data/`: `train/` and `val/` "
+        "trees of relative symlinks plus a `data.yaml`, so fold *i* is trained by "
+        "pointing a run at `folds/fold_i/data.yaml`. The same numbers are "
+        "machine-readable in [`kfold_report.json`](kfold_report.json).",
+        "",
+        "## Configuration",
+        "",
+        *_md_table(["Setting", "Value"], [
+            ["Folds (K)", k],
+            ["Seed", algo["seed"]],
+            ["Class-balance weight *w*", algo["class_balance_weight"]],
+            ["Grouping", "capture site, indivisible; unlocated images are "
+                         "singleton groups"],
+            ["Test split", "folded in" if algo["include_test"] else
+                           f"held out, {summary['test_images_excluded']} images "
+                           "never seen by any fold"],
+            ["Folded images", f"{total} ({pool})"],
+        ]),
+        "",
+        "## Guarantees",
+        "",
+        f"- The {k} validation sets are disjoint and cover all {total} folded "
+        "images exactly once.",
+        f"- {summary['known_sites_spanning_folds']} known capture sites span a "
+        "fold boundary -- verified at build time, not assumed.",
+        "",
+        "## Folds",
+        "",
+        *_md_table(
+            ["Fold", "Directory", "Val images", "Train images", "Groups", "Bg.",
+             *[season.capitalize() for season in SEASON_ORDER], *names,
+             "Instances"],
+            [[row["fold"], f"`fold_{row['fold']}/`",
+              f"{row['images']} ({row['images'] / max(1, total):.1%})",
+              total - row["images"],
+              f"{row['groups']} ({row['known_sites']} sites + "
+              f"{row['unlocated_singletons']} unlocated)",
+              row["background_images"],
+              *[row["seasons"][season] for season in SEASON_ORDER],
+              *[row["classes"][name] for name in names],
+              row["instances"]] for row in summary["folds"]]),
+        "",
+        "Val images are the held-out fold; train images are the other "
+        f"{k - 1} folds pooled. Instances are label rows, not images.",
+        "",
+        "## Strata",
+        "",
+        "Placement balances (season x foreground/background) image counts and "
+        "per-class instance counts jointly, in the same objective "
+        "`dataset_prepare.stratified_split()` uses for the train/valid/test "
+        "partition.",
+        "",
+        *_md_table(["Stratum", "Total", *[f"f{f}" for f in range(k)]],
+                   [[f"{row['season']}/{row['content']}", row["total"],
+                     *row["per_fold"]] for row in summary["strata"]]),
+        "",
+    ]
+    if summary["warnings"]:
+        lines += [
+            "## Warnings",
+            "",
+            "An empty cell silently drops a term from any per-season or per-class "
+            "average taken over the folds. Lower K, or accept the gap knowingly:",
+            "",
+            *[f"- {warning}" for warning in summary["warnings"]],
+            "",
+        ]
+    md_path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"wrote fold report: {md_path} and {json_path}")
+    return md_path, json_path
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("-k", "--folds", type=int, default=DEFAULT_K,
@@ -378,7 +504,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true",
                         help="report the assignment without writing any links")
     parser.add_argument("--stats-only", action="store_true",
-                        help="write composition JSON/TeX without rebuilding the fold symlinks")
+                        help="write the composition JSON/TeX/report without "
+                             "rebuilding the fold symlinks")
     return parser.parse_args()
 
 
@@ -389,15 +516,17 @@ def main() -> None:
     rows = load_rows(args.include_test)
     if not rows:
         raise SystemExit("no images to fold")
-    assigned = assign_folds(rows, args.folds, args.seed, args.weight)
+    assigned, diagnostics = assign_folds(rows, args.folds, args.seed, args.weight)
     groups = build_groups(rows)
     verify_disjoint(rows, assigned, groups)
     summary = build_composition(rows, groups, assigned, args.folds, args.seed,
-                                args.weight, args.include_test)
+                                args.weight, args.include_test, diagnostics)
     if not args.stats_only:
         write_folds(rows, assigned, groups, args.folds, args.dry_run)
     if not args.dry_run:
+        # After write_folds: rebuilding the tree wipes FOLDS_DIR, report included.
         write_composition(summary)
+        write_fold_report(summary)
 
 
 if __name__ == "__main__":
