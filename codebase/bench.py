@@ -100,14 +100,50 @@ def resolve(path):
     return p if p.is_absolute() else (ROOT_DIR / p).resolve()
 
 
-def run(model, data, imgsz, device, precisions, fmt):
+def data_for_split(data, split, out_dir):
+    """Return a data yaml that makes `benchmark()` evaluate on `split`.
+
+    benchmark() cannot be told which split to use. Its validation call is a fixed
+    argument list —
+
+        results = exported_model.val(data=data, batch=1, imgsz=imgsz, plots=False,
+                                     device=device, half=half, int8=int8,
+                                     verbose=False, conf=0.001)
+
+    — with no split= and no **kwargs (its own **kwargs go to export(), not val()), so
+    val() falls back to default.yaml's `split: val`. Passing split= to benchmark()
+    silently forwards it to the EXPORTER and changes nothing about what is scored.
+
+    The only lever left is the yaml itself, so for a non-val split we write a copy whose
+    `val:` key points at that split's images. This matters because the paper reports the
+    held-out test split: without it, the edge table's mAP column would be validation
+    while the accuracy table is test — an inconsistency worse than either alone.
+
+    `path:` is set to the original yaml's directory so the relative image paths
+    (`../test/images`) still resolve from the rewritten copy's new location.
+    """
+    if split == 'val':
+        return data
+    import yaml
+    cfg = yaml.safe_load(Path(data).read_text(encoding='utf-8'))
+    if split not in cfg:
+        raise SystemExit(f'{data} has no `{split}:` key (has {sorted(cfg)})')
+    cfg['val'] = cfg[split]          # what val() will actually load
+    cfg['path'] = str(Path(data).parent)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f'data_{split}.yaml'
+    out.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding='utf-8')
+    return out
+
+
+def run(model, data, imgsz, device, precisions, fmt, split='test'):
     """Benchmark each precision and return flat rows tagged with precision/device."""
     from ultralytics.utils.benchmarks import benchmark
 
     rows = []
     for bits in precisions:
         label = 'INT8' if bits == 8 else f'FP{bits}'
-        print(f'\n=== {label} | imgsz={imgsz} | device={device} ===', flush=True)
+        print(f'\n=== {label} | imgsz={imgsz} | device={device} | split={split} ===', flush=True)
         try:
             # model is passed as Path (benchmark() annotates it that way); data
             # is a str, which is what it expects for the yaml.
@@ -186,6 +222,9 @@ def main():
                     choices=[32, 16, 8])
     ap.add_argument('--format', default='',
                     help="single format (e.g. onnx, engine, ncnn); default: all")
+    ap.add_argument('--split', default='test', choices=['test', 'val'],
+                    help='split to score mAP on; default test, the held-out set the '
+                         'paper reports (best.pt was SELECTED on val)')
     ap.add_argument('--out', default='run/bench',
                     help='parent dir; a timestamped subdir is created per run')
     args = ap.parse_args()
@@ -202,17 +241,22 @@ def main():
     # default follows the detected board and can always be overridden.
     device = args.device or ('cuda:0' if slug.startswith(('orin', 'jetson')) else 'cpu')
 
+    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+    out_dir = resolve(args.out) / f'{stamp}_{slug}_{model.parent.parent.name}_{args.split}'
+    eval_data = data_for_split(data, args.split, out_dir)
+
     print(f'Board:   {board}')
     print(f'Device:  {device}')
     print(f'Model:   {model}')
+    print(f'Split:   {args.split}')
     print(f'Formats: {args.format or "all"} | precisions: {args.precisions}')
 
-    rows = run(model, data, args.imgsz, device, args.precisions, args.format)
+    rows = run(model, eval_data, args.imgsz, device, args.precisions, args.format)
     if not rows:
         raise SystemExit('no results produced')
+    for r in rows:
+        r['split'] = args.split
 
-    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-    out_dir = resolve(args.out) / f'{stamp}_{slug}_{model.parent.parent.name}'
     csv_path, md_path = write_outputs(rows, out_dir, board, model, data, args.imgsz)
 
     ok = sum(1 for r in rows if '✅' in str(r.get('Status❔', '')))
