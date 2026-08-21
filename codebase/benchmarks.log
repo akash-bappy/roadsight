@@ -1,0 +1,16 @@
+
+Benchmarks complete for /media/ubuntu/ssd/github/roadsight/codebase/run/baseline/yolo26s/yolo26s/weights/best.pt on /media/ubuntu/ssd/github/roadsight/codebase/data/data.yaml at imgsz=640 (40.42s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++=========================================================================================+
+| 1   ONNX     ✅         36.4        0.4209                107.72                   9.28 |
++-----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /media/ubuntu/ssd/github/roadsight/codebase/run/baseline/yolo26s/yolo26s/weights/best.pt on /media/ubuntu/ssd/github/roadsight/codebase/data/data.yaml at imgsz=640 (41.21s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++=========================================================================================+
+| 1   ONNX     ✅         36.4        0.4209                111.28                   8.99 |
++-----------------------------------------------------------------------------------------+

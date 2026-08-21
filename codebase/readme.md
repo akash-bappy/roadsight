@@ -108,8 +108,27 @@ python bench.py
 
 Notes:
 
-- bench.py is configured with hardcoded model/data paths.
-- Update those paths before running on a new machine.
+- The default model is `run/baseline/yolo11s/yolo11s/weights/best.pt` and the
+  default dataset is `data/data.yaml`; paths are resolved relative to `bench.py`.
+- The board is auto-detected. By default, `bench.py` discovers every format in
+  the installed Ultralytics version and runs FP32 plus every FP16/INT8 variation
+  declared by that exporter.
+- Every combination runs in an isolated child process so an exporter crash does
+  not terminate the remaining study. Unsupported hardware combinations,
+  missing dependencies, and failed exports remain visible in the result table.
+- On Jetson, GPU-capable formats use CUDA and CPU-only formats fall back to CPU.
+- Preview or restrict the complete matrix from the command line:
+
+  ```bash
+  python bench.py --target raspberry-pi --dry-run
+  python bench.py --target jetson
+  python bench.py --formats pytorch onnx ncnn engine --precisions all
+  python bench.py --model run/baseline/yolo26n/yolo26n/weights/best.pt
+  ```
+
+- Each timestamped directory under `benchmark_results/` contains:
+  `results.csv`, `results.json`, `report.md`, `metadata.json`, a complete
+  `benchmark.log`, and one raw log per format/precision combination.
 
 ## Important Path Configuration
 
@@ -120,7 +139,6 @@ Before running on your environment, review and update path variables in:
 - train.py
 - kfold_train.py
 - merge_kfold_results.py
-- bench.py
 
 Recommended approach:
 

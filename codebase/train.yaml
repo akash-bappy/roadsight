@@ -1,0 +1,174 @@
+# =============================================================================
+# roadsight — baseline training configuration
+# =============================================================================
+# Consumed by train.py:
+#
+#   python train.py                  # every family listed below
+#   python train.py yolo26           # one family
+#   python train.py yolo26 rtdetr    # a subset
+#
+# WHICH VARIANTS run is set here, not on the command line — edit `variants`
+# under each family. That way this file always records what a given sweep
+# actually covered, instead of it living in shell history.
+#
+# One broken variant does not stop the sweep; failures are collected and
+# reported at the end.
+#
+# Sections:
+#   common:    training args shared by every family — the controlled recipe
+#   wandb:     experiment-tracking destination
+#   families:  per-family checkpoint stem, variants, and justified overrides
+#
+# Anything set per-family in `overrides` is a DEPARTURE from the controlled
+# comparison and needs a justification comment here plus a paragraph in the
+# paper. Both current overrides are corrections that make a family trainable or
+# on-recipe, not tuning.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# COMMON — identical for all 17 runs
+# -----------------------------------------------------------------------------
+common:
+  data: data/data.yaml      # relative to codebase/; util.py resolves it
+  project: run/baseline     # per-run dir: run/baseline/<name>/<name>/
+  device: 0                 # explicit: raises if CUDA is absent rather than
+                            # silently training on CPU
+  epochs: 100
+  batch: 16                 # starting batch; util.py halves and retries on OOM
+  min_batch: 4              # below this an OOM is a broken environment, not a
+                            # batch that needs shrinking
+
+  patience: 100             # Ultralytics' default, restored from the 20 used in
+                            # the 2026-08-20 sweep. 20 was not neutral for
+                            # YOLO26: E2ELoss (ProgLoss) ramps the loss weight on
+                            # the one2one head — the ONLY head YOLO26 infers from
+                            # — from 0.2 to 0.9 across `epochs`, one step per
+                            # epoch. Stopping early freezes that ramp wherever it
+                            # happened to be, and it is a per-family handicap
+                            # because v8/v11/rtdetr have no such schedule.
+                            # Measured at the old patience=20: o2o weight at the
+                            # saved checkpoint was 0.377 (yolo26l), 0.412 (x),
+                            # 0.589 (s) against an intended 0.90.
+                            # patience == epochs means early stopping cannot
+                            # fire, so every run completes the schedule.
+
+  close_mosaic: 10          # Ultralytics' default, and MEASURED NEGATIVE HERE.
+                            # yolo26s mean mAP50-95 was 0.4110 over epochs 81-90
+                            # against 0.4027 over 91-100, and its best epoch was
+                            # 89 — immediately before mosaic turns off at 91.
+                            # train_baseline.md §2.4 found the same on yolo11n.
+                            # The 2026-08-21 LR probe strengthened this: at
+                            # close_mosaic=0 and HALF the epochs, yolo26s reached
+                            # mAP50 0.7707 against the 100-epoch sweep's 0.7343,
+                            # and its peak epoch coincided with its saved epoch
+                            # (the sweep lost ~3 points between the two).
+                            # Kept at 10 so this file stays a defaults baseline.
+                            # Set to 0 for the corrected sweep — but change it
+                            # for EVERY family at once, or the comparison breaks.
+                            # Note it is already a no-op for rtdetr (mosaic=0.0).
+
+# -----------------------------------------------------------------------------
+# W&B
+# -----------------------------------------------------------------------------
+wandb:
+  project: RoadSight-rtx2080-base
+  job_type: baseline
+  # Entity is left to wandb's default resolution: this account belongs to
+  # 'akash-bappy-university-of-oulu' only. Runs before 2026-08-04 landed under
+  # the 'UniOulu' team, where artifact creation was rejected server-side.
+
+# -----------------------------------------------------------------------------
+# FAMILIES
+# -----------------------------------------------------------------------------
+# `stem` is a template; {v} is the variant letter. The wrapper class is NOT set
+# here — it is a Python class, so it lives in train.py's WRAPPERS dict. Adding a
+# family here without adding it there raises at config load rather than halfway
+# through an overnight sweep.
+# -----------------------------------------------------------------------------
+families:
+
+  yolo26:
+    stem: 'yolo26{v}'
+    variants: [s,m] # [n, s, m, l, x]
+    overrides:
+      # YOLO26 is designed around MuSGD, but optimizer='auto' can never select it
+      # here. build_optimizer picks on POST-ACCUMULATION step count:
+      #   ("MuSGD", 0.01, 0.9) if iterations > 10000 else ("AdamW", lr_fit, 0.9)
+      #   iterations = ceil(977 / max(batch, nbs=64)) * 100 = 1600
+      # 1600 < 10000, and max(batch, nbs) pins the divisor at 64 for any batch
+      # <= 64, so NO batch size reaches it. Naming MuSGD also activates the 3x
+      # head-LR boost on the r"(?=.*23)(?=.*cv3)" match — verified live at 84
+      # parameters across 4 of 8 groups, at exactly 3.00x, covering both cv3 and
+      # one2one_cv3 (the under-supervised branch).
+      #
+      # KNOWN SIDE EFFECT, measured and deliberately accepted: naming the
+      # optimizer explicitly SKIPS the entire `if name == "auto"` block, which is
+      # where lr0/momentum/warmup_bias_lr are auto-fitted. So yolo26 trains at
+      # lr0=0.01 / momentum=0.937 / warmup_bias_lr=0.1 while the other three
+      # families get 0.001429 / 0.9 / 0.0 — a 7x learning-rate difference that is
+      # a genuine fairness caveat for the paper.
+      # It is NOT, however, a performance bug. The 2026-08-21 LR probe
+      # (lr_probe.py, 3 arms x 50 epochs on yolo26s) found lowering it hurts
+      # monotonically on every class:
+      #   lr0 0.01      -> mAP50 0.7707   (x_int 0.678)
+      #   lr0 0.001429  -> mAP50 0.7466   (x_int 0.639)
+      #   lr0 0.00038   -> mAP50 0.6870   (x_int 0.583)
+      # The published YOLO26 recipe value (0.00038) is COCO PRETRAINING at batch
+      # 128, not fine-tuning guidance, and is decisively wrong here.
+      # Keep lr0 at the default. Document the asymmetry; do not "fix" it.
+      optimizer: MuSGD
+
+  rtdetr:
+    stem: 'rtdetr-{v}'
+    variants: [l] # , x]        # RT-DETR ships only l and x — there is no rtdetr-n/s/m
+    overrides:
+      # RTDETRDataset.build_transforms calls v8_transforms(..., stretch=True),
+      # which sets RandomPerspective(size=None), so the 2x-imgsz mosaic canvas is
+      # never resized back down and training silently runs at 1280 instead of
+      # 640. That is 4x the pixels: rtdetr-l then OOMs on an 11GB card at every
+      # batch down to 2, and it would not be comparable with the YOLO families
+      # even if it fit. mosaic=0.0 restores 640 (measured 6.65GB at batch 8) and
+      # also stops close_mosaic changing the training resolution 10 epochs from
+      # the end. See train_baseline.md §4.5.
+      #
+      # COST: rtdetr is then the only family trained without mosaic. There is no
+      # setting that controls both — that is upstream behaviour, not a choice.
+      mosaic: 0.0
+
+  yolo11:
+    stem: 'yolo11{v}'
+    variants: [n, s, m, l, x]
+    overrides: {}           # none needed — trains on the shared recipe as-is
+
+  yolov8:
+    stem: 'yolov8{v}'
+    variants: [n, s, m, l, x]
+    overrides: {}           # none needed
+
+# -----------------------------------------------------------------------------
+# UNRESOLVED CONFOUND — not fixable from this file, must be stated in the paper
+# -----------------------------------------------------------------------------
+# RT-DETR never letterboxes. RTDETRDataset.load_image hardcodes rect_mode=False,
+# and its val-path build_transforms has the LetterBox line commented out
+# (transforms = Compose([])). rect_mode=False takes the base.py branch
+#     elif not (h0 == w0 == self.imgsz):
+#         im = cv2.resize(im, (self.imgsz, self.imgsz))   # square STRETCH
+# All 1416 images are exactly 960x640, so from one imgsz=640:
+#     yolo11/yolov8/yolo26   640x427 content + 33% grey padding  -> object area 0.444
+#     rtdetr                 640x640 content, anisotropic         -> object area 0.667
+# RT-DETR sees 1.5x the object pixels, at train AND val, for free.
+#
+# This lands hardest on the smallest class, which is where the whole remaining
+# gap is. Train-split object sizes and the p10 height after letterboxing:
+#     roundabout       median 354x271  area 89,745   p10 h 157 -> 105 px
+#     t_intersection   median 137x118  area 15,870   p10 h  66 ->  44 px
+#     x_intersection   median 107x93   area  8,770   p10 h  50 ->  33 px
+# With close_mosaic=0, yolo26s MATCHES rtdetr-l on t_intersection (0.644 vs
+# 0.642) and roundabout (0.990 vs 0.995); the entire deficit is x_intersection
+# (0.678 vs 0.840).
+#
+# The fix is a pre-stretched 640x640 dataset copy (labels need no edit — YOLO
+# labels are normalised xywh, invariant under an axis-aligned stretch), pointed
+# at by `common.data`. On square source images rtdetr's stretch becomes a no-op,
+# so all four families would see identical tensors for the first time.
+# -----------------------------------------------------------------------------

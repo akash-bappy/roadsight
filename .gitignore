@@ -19,10 +19,9 @@ __pycache__/
 !.env.example
 
 
-/codebase/kfold
 *.DS_Store
 
 /images/
 # /codebase/wandb
 
-/codebase/data/
+/codebase/data/folds
