@@ -140,11 +140,16 @@
 # TUNER META
 # -----------------------------------------------------------------------------
 tuner:
-  iterations: 100           # number of trials (each = one full training run).
-                            # BUDGET CHECK before committing: time trial 1, then
-                            # multiply by 300. At ~20 min/trial (yolo26n, 562
-                            # imgs, 100 epochs, cached) that is ~4 days of GPU.
-                            # Halve `epochs` or `iterations` if that is too long.
+  iterations: 100           # BUDGET. yolo26n trains at ~10.3 s/epoch here.
+                            #   100 trials x 100 epochs, no early stop = 28.6 h
+                            #   100 trials x  93 epochs (patience 20)  = 26.6 h
+                            # Epochs are held at the production value of 100
+                            # rather than shortened: Ultralytics' guide warns
+                            # that hyperparameters from "short or small-scale
+                            # tuning runs are rarely optimal for real-world
+                            # training" and that quick tuning "may bias
+                            # parameters toward faster convergence or short-term
+                            # validation gains that do not generalize".
   cleanup: false            # false keeps per-trial weights (costs disk; 300 trials)
   use_space: space          # which block below to search: 'space' or 'space_full'
   per_trial_wandb: false    # true => Ultralytics opens a separate W&B run + model
@@ -192,9 +197,35 @@ train:
   # --- schedule -------------------------------------------------------------
   epochs: 100               # tuning budget. Production retrain of the winning
                             # config should use 300+ (model-training-tips).
-  patience: 20              # fine-tuning guide recommends 10–20 for small data
+  patience: 20              # Early stopping ON, deliberately, and it is SAFE for
+                            # this deployment because we infer through the
+                            # one2many (NMS) head.
+                            # E2ELoss ramps the NMS head's loss weight DOWN over
+                            # training -- o2m = 0.8 at epoch 1, 0.1 at epoch 100
+                            # -- shifting supervision onto the NMS-free head.
+                            # Stopping early therefore leaves MORE weight on the
+                            # head we actually use (0.67 at epoch 20, 0.38 at
+                            # 60), not less. The opposite warning applies only if
+                            # you ship the NMS-free head.
+                            # Expect a modest time saving on good trials: in the
+                            # 2026-08-22 sweep YOLO26 best epochs fell at 58-84,
+                            # so patience 20 stops at 78-100 (mean 93, ~7% off).
+                            # The real saving is on BAD mutations, which peak
+                            # early and exit long before epoch 100.
   time:                     # (float, h) hard wall-clock cap; overrides epochs
-  close_mosaic: 10          # YOLO26 recipe: disable mosaic for last 10 epochs.
+  mosaic: 0.5               # SEED VALUE for trial 1. Tuner's first iteration runs
+                            # the UNMUTATED base config and every later trial
+                            # mutates from the best-so-far, so the base should be
+                            # the best config we already know -- otherwise trial
+                            # 1 burns an hour on Ultralytics' default mosaic=1.0,
+                            # which we measured as worse on this 977-image set.
+                            # `mosaic` is also a search gene, so this is only the
+                            # starting point, not a constraint.
+  close_mosaic: 0           # Was 10 (the YOLO26 recipe value). Measured negative
+                            # on this dataset -- yolo26s mean mAP50-95 .4110 over
+                            # epochs 81-90 against .4027 over 91-100 -- and it is
+                            # also a search confound, since it interacts with the
+                            # `mosaic` gene.
                             # Kept FIXED here (removed from the search space) so
                             # every trial gets the same clean final phase.
 
@@ -333,7 +364,14 @@ space:
                               # project there is headroom: OOM-retry is unlikely.
 
   # --- learning rate & optimizer (highest impact) ---------------------------
-  lr0: [1.0e-5, 5.0e-3]       # recipe anchor 0.00038; fine-tune guide 0.001
+  lr0: [2.0e-3, 2.0e-2]       # WIDENED. The previous range [1e-5, 5e-3] EXCLUDED
+                              # the value measured best here. A 3-arm probe on
+                              # yolo26s gave mAP50 .7707 at lr0=0.01, .7466 at
+                              # 0.001429, .6870 at 0.00038 -- monotonically worse
+                              # as lr0 falls -- so the optimum is at or above
+                              # 0.01 and the old space could not reach it. The
+                              # recipe's 0.00038 is COCO PRETRAINING at batch
+                              # 128, not fine-tuning guidance.
   lrf: [0.01, 1.0]            # final LR = lr0 * lrf; recipe uses 0.882
   momentum: [0.85, 0.98, 0.3] # SGD/MuSGD momentum (Adam beta1); anchor 0.948
   weight_decay: [0.0, 0.001]  # anchor 0.00027
