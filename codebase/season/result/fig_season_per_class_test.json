@@ -1,0 +1,58 @@
+{
+  "model": "tuned-yolo26n",
+  "split": "test",
+  "metric": "mAP50-95",
+  "values": {
+    "summer": {
+      "roundabout": {
+        "mAP50-95": 0.78042,
+        "instances": 28,
+        "thin": false
+      },
+      "t_intersection": {
+        "mAP50-95": 0.38778,
+        "instances": 67,
+        "thin": false
+      },
+      "x_intersection": {
+        "mAP50-95": 0.52554,
+        "instances": 83,
+        "thin": false
+      }
+    },
+    "winter": {
+      "roundabout": {
+        "mAP50-95": 0.66332,
+        "instances": 21,
+        "thin": false
+      },
+      "t_intersection": {
+        "mAP50-95": 0.26191,
+        "instances": 53,
+        "thin": false
+      },
+      "x_intersection": {
+        "mAP50-95": 0.24385,
+        "instances": 68,
+        "thin": false
+      }
+    },
+    "autumn": {
+      "roundabout": {
+        "mAP50-95": 0.49729,
+        "instances": 7,
+        "thin": true
+      },
+      "t_intersection": {
+        "mAP50-95": 0.26722,
+        "instances": 98,
+        "thin": false
+      },
+      "x_intersection": {
+        "mAP50-95": 0.48507,
+        "instances": 42,
+        "thin": false
+      }
+    }
+  }
+}

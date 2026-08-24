@@ -1,0 +1,718 @@
+[
+  {
+    "model": "tuned-yolo26n",
+    "split": "val",
+    "season": "summer",
+    "head": "one2one",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/val/summer/data.yaml",
+    "images": 63,
+    "instances": 152,
+    "thin_classes": [
+      "roundabout"
+    ],
+    "selection_statistic": true,
+    "metrics": {
+      "mAP50-95": 0.47868721438474177,
+      "mAP50": 0.7951271952202124,
+      "precision": 0.8571821466406785,
+      "recall": 0.7394061029661744,
+      "speed_ms": {
+        "preprocess": 0.4909523034704819,
+        "inference": 3.624516111495535,
+        "loss": 0.0014377283006315193,
+        "postprocess": 0.2606079363012834
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.92068,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.75051
+        },
+        "t_intersection": {
+          "precision": 0.71182,
+          "recall": 0.40741,
+          "mAP50": 0.50918,
+          "mAP50-95": 0.22444
+        },
+        "x_intersection": {
+          "precision": 0.93904,
+          "recall": 0.81081,
+          "mAP50": 0.8812,
+          "mAP50-95": 0.46111
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "val",
+    "season": "summer",
+    "head": "one2many",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/val/summer/data.yaml",
+    "images": 63,
+    "instances": 152,
+    "thin_classes": [
+      "roundabout"
+    ],
+    "selection_statistic": true,
+    "metrics": {
+      "mAP50-95": 0.48732338059592123,
+      "mAP50": 0.7982122256777675,
+      "precision": 0.9070464795922161,
+      "recall": 0.7313903131598369,
+      "speed_ms": {
+        "preprocess": 0.5096637621699344,
+        "inference": 1.7073311101985238,
+        "loss": 0.0016034593702190453,
+        "postprocess": 0.9033203962081601
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.99704,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.75931
+        },
+        "t_intersection": {
+          "precision": 0.79672,
+          "recall": 0.38715,
+          "mAP50": 0.53277,
+          "mAP50-95": 0.22552
+        },
+        "x_intersection": {
+          "precision": 0.92738,
+          "recall": 0.80702,
+          "mAP50": 0.86686,
+          "mAP50-95": 0.47714
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "val",
+    "season": "winter",
+    "head": "one2one",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/val/winter/data.yaml",
+    "images": 57,
+    "instances": 90,
+    "thin_classes": [
+      "roundabout"
+    ],
+    "selection_statistic": true,
+    "metrics": {
+      "mAP50-95": 0.40967453949760996,
+      "mAP50": 0.7916668948261378,
+      "precision": 0.8351545362145721,
+      "recall": 0.752170114758291,
+      "speed_ms": {
+        "preprocess": 0.5592706321183135,
+        "inference": 2.5907876480599503,
+        "loss": 0.0014830168271273898,
+        "postprocess": 0.2053210178896654
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.92499,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.7157
+        },
+        "t_intersection": {
+          "precision": 0.71161,
+          "recall": 0.59375,
+          "mAP50": 0.63062,
+          "mAP50-95": 0.19583
+        },
+        "x_intersection": {
+          "precision": 0.86886,
+          "recall": 0.66276,
+          "mAP50": 0.74938,
+          "mAP50-95": 0.31749
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "val",
+    "season": "winter",
+    "head": "one2many",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/val/winter/data.yaml",
+    "images": 57,
+    "instances": 90,
+    "thin_classes": [
+      "roundabout"
+    ],
+    "selection_statistic": true,
+    "metrics": {
+      "mAP50-95": 0.4100896754764165,
+      "mAP50": 0.7655447014736314,
+      "precision": 0.8542874917677836,
+      "recall": 0.7160008221158485,
+      "speed_ms": {
+        "preprocess": 0.650750404722139,
+        "inference": 1.6294015610280137,
+        "loss": 0.0015478244198388175,
+        "postprocess": 0.8178641223103592
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.96309,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.71696
+        },
+        "t_intersection": {
+          "precision": 0.736,
+          "recall": 0.523,
+          "mAP50": 0.58998,
+          "mAP50-95": 0.22889
+        },
+        "x_intersection": {
+          "precision": 0.86377,
+          "recall": 0.625,
+          "mAP50": 0.71165,
+          "mAP50-95": 0.28443
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "val",
+    "season": "autumn",
+    "head": "one2one",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/val/autumn/data.yaml",
+    "images": 90,
+    "instances": 223,
+    "thin_classes": [],
+    "selection_statistic": true,
+    "metrics": {
+      "mAP50-95": 0.4143339422707491,
+      "mAP50": 0.7680473214954796,
+      "precision": 0.7714789294783205,
+      "recall": 0.7308388249860576,
+      "speed_ms": {
+        "preprocess": 0.6451216552199589,
+        "inference": 2.966095388142599,
+        "loss": 0.0016221653721812698,
+        "postprocess": 0.16960855573415756
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.97907,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.64806
+        },
+        "t_intersection": {
+          "precision": 0.62662,
+          "recall": 0.75238,
+          "mAP50": 0.73679,
+          "mAP50-95": 0.30524
+        },
+        "x_intersection": {
+          "precision": 0.70875,
+          "recall": 0.44014,
+          "mAP50": 0.57235,
+          "mAP50-95": 0.2897
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "val",
+    "season": "autumn",
+    "head": "one2many",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/val/autumn/data.yaml",
+    "images": 90,
+    "instances": 223,
+    "thin_classes": [],
+    "selection_statistic": true,
+    "metrics": {
+      "mAP50-95": 0.42577474808065274,
+      "mAP50": 0.8030098002937661,
+      "precision": 0.7979767518559622,
+      "recall": 0.7933277183949013,
+      "speed_ms": {
+        "preprocess": 0.6780732662365254,
+        "inference": 1.9509262004349797,
+        "loss": 0.0014945120912873081,
+        "postprocess": 0.9126848017331213
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.96519,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.63861
+        },
+        "t_intersection": {
+          "precision": 0.62499,
+          "recall": 0.85714,
+          "mAP50": 0.78329,
+          "mAP50-95": 0.31572
+        },
+        "x_intersection": {
+          "precision": 0.80375,
+          "recall": 0.52284,
+          "mAP50": 0.63074,
+          "mAP50-95": 0.323
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "val",
+    "season": "all",
+    "head": "one2one",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/data.yaml",
+    "images": 210,
+    "instances": 465,
+    "thin_classes": [],
+    "selection_statistic": true,
+    "metrics": {
+      "mAP50-95": 0.4278532313276617,
+      "mAP50": 0.7731321844886887,
+      "precision": 0.7903013914560174,
+      "recall": 0.7439438333573499,
+      "speed_ms": {
+        "preprocess": 0.552373176019284,
+        "inference": 1.7914380523420514,
+        "loss": 0.001711833534673566,
+        "postprocess": 0.1670443616430497
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.9517,
+          "recall": 1.0,
+          "mAP50": 0.99377,
+          "mAP50-95": 0.68581
+        },
+        "t_intersection": {
+          "precision": 0.63062,
+          "recall": 0.61927,
+          "mAP50": 0.62362,
+          "mAP50-95": 0.25636
+        },
+        "x_intersection": {
+          "precision": 0.78858,
+          "recall": 0.61257,
+          "mAP50": 0.70201,
+          "mAP50-95": 0.34139
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "val",
+    "season": "all",
+    "head": "one2many",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/data.yaml",
+    "images": 210,
+    "instances": 465,
+    "thin_classes": [],
+    "selection_statistic": true,
+    "metrics": {
+      "mAP50-95": 0.4363860067177184,
+      "mAP50": 0.7855947509793567,
+      "precision": 0.8059160632604813,
+      "recall": 0.7777831147829707,
+      "speed_ms": {
+        "preprocess": 0.4302786369364531,
+        "inference": 1.5456005232408643,
+        "loss": 0.0013196042605808805,
+        "postprocess": 0.7107425988319197
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.98414,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.69127
+        },
+        "t_intersection": {
+          "precision": 0.61804,
+          "recall": 0.6789,
+          "mAP50": 0.64889,
+          "mAP50-95": 0.26325
+        },
+        "x_intersection": {
+          "precision": 0.81557,
+          "recall": 0.65445,
+          "mAP50": 0.71289,
+          "mAP50-95": 0.35465
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "test",
+    "season": "summer",
+    "head": "one2one",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/test/summer/data.yaml",
+    "images": 63,
+    "instances": 178,
+    "thin_classes": [],
+    "selection_statistic": false,
+    "metrics": {
+      "mAP50-95": 0.5533721666313665,
+      "mAP50": 0.8701183437244678,
+      "precision": 0.885192306614678,
+      "recall": 0.8132818415976582,
+      "speed_ms": {
+        "preprocess": 0.5501412854914273,
+        "inference": 1.6364581746211837,
+        "loss": 0.002081747100289379,
+        "postprocess": 0.19573463433762156
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.97182,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.7738
+        },
+        "t_intersection": {
+          "precision": 0.74744,
+          "recall": 0.73134,
+          "mAP50": 0.74958,
+          "mAP50-95": 0.36624
+        },
+        "x_intersection": {
+          "precision": 0.93631,
+          "recall": 0.7085,
+          "mAP50": 0.86578,
+          "mAP50-95": 0.52007
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "test",
+    "season": "summer",
+    "head": "one2many",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/test/summer/data.yaml",
+    "images": 63,
+    "instances": 178,
+    "thin_classes": [],
+    "selection_statistic": false,
+    "metrics": {
+      "mAP50-95": 0.5645769157531452,
+      "mAP50": 0.8861733011225228,
+      "precision": 0.8847035288979793,
+      "recall": 0.8275780020706871,
+      "speed_ms": {
+        "preprocess": 0.523922572259806,
+        "inference": 1.6811221924846964,
+        "loss": 0.0017104441270468728,
+        "postprocess": 0.9005844763051423
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.98608,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.78042
+        },
+        "t_intersection": {
+          "precision": 0.74091,
+          "recall": 0.71642,
+          "mAP50": 0.77235,
+          "mAP50-95": 0.38778
+        },
+        "x_intersection": {
+          "precision": 0.92711,
+          "recall": 0.76632,
+          "mAP50": 0.89117,
+          "mAP50-95": 0.52554
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "test",
+    "season": "winter",
+    "head": "one2one",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/test/winter/data.yaml",
+    "images": 63,
+    "instances": 142,
+    "thin_classes": [],
+    "selection_statistic": false,
+    "metrics": {
+      "mAP50-95": 0.3862756640594727,
+      "mAP50": 0.7111912248405136,
+      "precision": 0.855423947812044,
+      "recall": 0.6837772844987051,
+      "speed_ms": {
+        "preprocess": 0.6911680009955216,
+        "inference": 1.8844826023153487,
+        "loss": 0.0013845237267632333,
+        "postprocess": 0.19606571489324173
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.98086,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.65331
+        },
+        "t_intersection": {
+          "precision": 0.72649,
+          "recall": 0.56604,
+          "mAP50": 0.60911,
+          "mAP50-95": 0.27388
+        },
+        "x_intersection": {
+          "precision": 0.85892,
+          "recall": 0.48529,
+          "mAP50": 0.52947,
+          "mAP50-95": 0.23163
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "test",
+    "season": "winter",
+    "head": "one2many",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/test/winter/data.yaml",
+    "images": 63,
+    "instances": 142,
+    "thin_classes": [],
+    "selection_statistic": false,
+    "metrics": {
+      "mAP50-95": 0.38969344188936034,
+      "mAP50": 0.7088734197876473,
+      "precision": 0.8601133265902424,
+      "recall": 0.6838765472901792,
+      "speed_ms": {
+        "preprocess": 0.534915078860072,
+        "inference": 1.6049843970760111,
+        "loss": 0.0018119056236058,
+        "postprocess": 0.7924222995320128
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.98643,
+          "recall": 1.0,
+          "mAP50": 0.995,
+          "mAP50-95": 0.66332
+        },
+        "t_intersection": {
+          "precision": 0.75485,
+          "recall": 0.58104,
+          "mAP50": 0.59215,
+          "mAP50-95": 0.26191
+        },
+        "x_intersection": {
+          "precision": 0.83906,
+          "recall": 0.47059,
+          "mAP50": 0.53947,
+          "mAP50-95": 0.24385
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "test",
+    "season": "autumn",
+    "head": "one2one",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/test/autumn/data.yaml",
+    "images": 103,
+    "instances": 147,
+    "thin_classes": [
+      "roundabout"
+    ],
+    "selection_statistic": false,
+    "metrics": {
+      "mAP50-95": 0.399367566771155,
+      "mAP50": 0.835827829189738,
+      "precision": 0.8472134539433105,
+      "recall": 0.7544669004407972,
+      "speed_ms": {
+        "preprocess": 0.6089678641128381,
+        "inference": 1.7503731651231647,
+        "loss": 0.0014211366504647779,
+        "postprocess": 0.16904896174928227
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.87555,
+          "recall": 0.85714,
+          "mAP50": 0.96389,
+          "mAP50-95": 0.47364
+        },
+        "t_intersection": {
+          "precision": 0.80923,
+          "recall": 0.55102,
+          "mAP50": 0.65404,
+          "mAP50-95": 0.25555
+        },
+        "x_intersection": {
+          "precision": 0.85686,
+          "recall": 0.85524,
+          "mAP50": 0.88956,
+          "mAP50-95": 0.46891
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "test",
+    "season": "autumn",
+    "head": "one2many",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/season/test/autumn/data.yaml",
+    "images": 103,
+    "instances": 147,
+    "thin_classes": [
+      "roundabout"
+    ],
+    "selection_statistic": false,
+    "metrics": {
+      "mAP50-95": 0.4165295334453843,
+      "mAP50": 0.8449838881575751,
+      "precision": 0.8684191900375883,
+      "recall": 0.769091634042035,
+      "speed_ms": {
+        "preprocess": 0.48687869063533334,
+        "inference": 1.664542873928016,
+        "loss": 0.0014907857900467313,
+        "postprocess": 0.8127595432491485
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.87556,
+          "recall": 0.85714,
+          "mAP50": 0.93667,
+          "mAP50-95": 0.49729
+        },
+        "t_intersection": {
+          "precision": 0.75579,
+          "recall": 0.56122,
+          "mAP50": 0.68623,
+          "mAP50-95": 0.26722
+        },
+        "x_intersection": {
+          "precision": 0.97391,
+          "recall": 0.88891,
+          "mAP50": 0.91205,
+          "mAP50-95": 0.48507
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "test",
+    "season": "all",
+    "head": "one2one",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/data.yaml",
+    "images": 229,
+    "instances": 467,
+    "thin_classes": [],
+    "selection_statistic": false,
+    "metrics": {
+      "mAP50-95": 0.45954499639841195,
+      "mAP50": 0.800666053346688,
+      "precision": 0.8584639699277784,
+      "recall": 0.760451257082193,
+      "speed_ms": {
+        "preprocess": 0.4095130124206626,
+        "inference": 1.6345244376842893,
+        "loss": 0.0011356238389639876,
+        "postprocess": 0.1593246198397569
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.97087,
+          "recall": 0.98214,
+          "mAP50": 0.99382,
+          "mAP50-95": 0.69041
+        },
+        "t_intersection": {
+          "precision": 0.73978,
+          "recall": 0.61009,
+          "mAP50": 0.65897,
+          "mAP50-95": 0.28895
+        },
+        "x_intersection": {
+          "precision": 0.86474,
+          "recall": 0.68912,
+          "mAP50": 0.7492,
+          "mAP50-95": 0.39928
+        }
+      }
+    }
+  },
+  {
+    "model": "tuned-yolo26n",
+    "split": "test",
+    "season": "all",
+    "head": "one2many",
+    "end2end": true,
+    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/data.yaml",
+    "images": 229,
+    "instances": 467,
+    "thin_classes": [],
+    "selection_statistic": false,
+    "metrics": {
+      "mAP50-95": 0.4686407133469345,
+      "mAP50": 0.813258439980365,
+      "precision": 0.8776104220337898,
+      "recall": 0.76655877956934,
+      "speed_ms": {
+        "preprocess": 0.3862443939766411,
+        "inference": 1.4156808427994558,
+        "loss": 0.0016586628831988077,
+        "postprocess": 0.7086898656216283
+      },
+      "per_class": {
+        "roundabout": {
+          "precision": 0.99076,
+          "recall": 0.98214,
+          "mAP50": 0.99336,
+          "mAP50-95": 0.69654
+        },
+        "t_intersection": {
+          "precision": 0.74258,
+          "recall": 0.62193,
+          "mAP50": 0.67314,
+          "mAP50-95": 0.29728
+        },
+        "x_intersection": {
+          "precision": 0.8995,
+          "recall": 0.69561,
+          "mAP50": 0.77328,
+          "mAP50-95": 0.4121
+        }
+      }
+    }
+  }
+]

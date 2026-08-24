@@ -2426,7 +2426,10 @@ def _clipped_edge_count(inst):
 # the wrong focus class, or one that does not exist is reported and falls back
 # to an automatic pick rather than silently violating the grid. Whatever ends
 # up on the canvas is listed per panel in sample_annotated_frames.json.
-MONTAGE_FRAMES = []
+MONTAGE_FRAMES = [
+    ["0854","0147", "0252" ],
+    ["0804","0134", "1276" ]
+]
 
 
 def _normalise_overrides(overrides, n_rows, n_cols, row_names=None,
