@@ -6,8 +6,7 @@
 *.zip
 *.tar.gz
 
-# --- IGNORE ---
-*.pt
+
 # ...except the deployment checkpoint. bench/ is copied to the Pi / Jetson as a
 # unit, so the weights the edge numbers were produced with have to travel with
 # the script that produced them. Anchored with a leading slash so it matches
@@ -34,3 +33,15 @@ __pycache__/
 # Generated symlink trees -- rebuild with kfold_split.py / season_split.py
 /codebase/data/folds
 /codebase/data/season
+
+
+# IGNORE MODELs 
+*.pt
+*.engine
+*.mnn
+*.onnx
+*.pb
+*.torchscript
+**/best_ncnn_model/
+**/best_saved_model/
+calibration_image_sample_data_20x128x128x3_float32.npy
