@@ -6,10 +6,33 @@ training machine. It validates every export format Ultralytics can build there
 and writes one CSV + one Markdown table per run.
 
     python bench.py                                  # FP32 + FP16 + INT8
-    python bench.py --model run/baseline/yolo26s/yolo26s/weights/best.pt
     python bench.py --precisions 32 8                # skip FP16
     python bench.py --format engine                  # one format only
     python bench.py --imgsz 640 --device cuda:0
+
+THIS FOLDER IS WHAT YOU COPY TO THE BOARD
+-----------------------------------------
+    bench.py                    this script
+    best.pt                     the tuned checkpoint, copied from run/tune/
+    tune_verify.json            what that checkpoint scored on the training box
+    result/                     one CSV + one Markdown table PER BOARD
+
+best_hyperparameters.yaml is deliberately NOT here. What lr0 or mosaic the search
+settled on cannot change an export's size or its latency, so it would be a file
+nobody reads. tune_verify.json stays because it IS read -- see REFERENCE ACCURACY.
+
+It has no imports from the rest of the repo, deliberately: a Pi or an Orin gets
+this directory and the dataset, and nothing else. `--data` defaults to
+`../data/data.yaml`, which resolves inside the checkout; on a board where you
+copied only this folder, point it at wherever the images landed.
+
+RESULTS ARE NAMED BY BOARD, NOT BY TIMESTAMP
+--------------------------------------------
+`result/raspberry-pi-5.csv`, `result/orin-nano.csv`, `result/jetson.md` — one
+stem per device, so the paper's multi-device table is `result/*.csv` and a
+re-run on the same board replaces that board's row set rather than accumulating
+directories nobody prunes. A previous file is moved to `result/archive/` first;
+an edge sweep is slow enough that silently overwriting one would hurt.
 
 WHY IT IS SHORT
 ---------------
@@ -42,6 +65,16 @@ others: its NMS-free head means its postprocessing is ~0.1ms where the YOLO
 families spend 1.2-1.6ms, and that difference does not appear in this column.
 For an end-to-end latency claim, add the postprocess figure from validation.
 
+REFERENCE ACCURACY
+------------------
+The mAP column benchmark() produces is NOT the number the paper quotes, even for
+the PyTorch row. benchmark() validates at batch=1 conf=0.001 through whichever
+head the export baked in, which on this checkpoint lands ~0.013 below tune.py's
+published test figure. So the published number is printed in the results header,
+read from tune_verify.json: without it, a reader comparing the edge table to the
+accuracy table finds a gap and no explanation, and a genuine INT8 accuracy
+collapse looks the same as that harmless offset.
+
 Method reference: https://docs.ultralytics.com/modes/benchmark
 """
 
@@ -51,9 +84,12 @@ import platform
 from datetime import datetime
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent
-DEFAULT_MODEL = 'run/baseline/yolo26s/yolo26s/weights/best.pt'
-DEFAULT_DATA = 'data/data.yaml'
+HERE = Path(__file__).resolve().parent      # codebase/bench -- copied to the board whole
+# The tuned checkpoint sits beside this script, so the default needs no repo layout.
+DEFAULT_MODEL = 'best.pt'
+# One level up, inside the checkout. Overridden with --data on a board that only has
+# this folder plus an image tree.
+DEFAULT_DATA = '../data/data.yaml'
 
 # half= and int8= are booleans on benchmark(), so each precision is its own call.
 PRECISIONS = {
@@ -97,10 +133,10 @@ def board_slug(board):
 def resolve(path):
     """Resolve a relative path against this script, not the cwd."""
     p = Path(path)
-    return p if p.is_absolute() else (ROOT_DIR / p).resolve()
+    return p if p.is_absolute() else (HERE / p).resolve()
 
 
-def data_for_split(data, split, out_dir):
+def data_for_split(data, split, out_dir, slug):
     """Return a data yaml that makes `benchmark()` evaluate on `split`.
 
     benchmark() cannot be told which split to use. Its validation call is a fixed
@@ -131,7 +167,7 @@ def data_for_split(data, split, out_dir):
     cfg['val'] = cfg[split]          # what val() will actually load
     cfg['path'] = str(Path(data).parent)
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / f'data_{split}.yaml'
+    out = out_dir / f'{slug}.data-{split}.yaml'
     out.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding='utf-8')
     return out
 
@@ -168,8 +204,64 @@ def run(model, data, imgsz, device, precisions, fmt, split='test'):
     return rows
 
 
-def write_outputs(rows, out_dir, board, model, data, imgsz):
-    """Write results.csv and results.md. CSV for analysis, md to paste into notes."""
+def _archive(path):
+    """Move an existing result out of the way instead of overwriting it.
+
+    The filename is the board, so a second run on the same device lands on the same two
+    files -- which is the point, one stem per device. But a full export sweep on a Pi is
+    tens of minutes and can be interrupted, so the previous CSV is worth more than the
+    tidiness of not having an archive/ directory. Named by the file's own mtime, not by
+    now(), so the copy is stamped when it was PRODUCED.
+    """
+    if not path.exists():
+        return None
+    stamp = datetime.fromtimestamp(path.stat().st_mtime).strftime('%Y%m%d-%H%M%S')
+    dest = path.parent / 'archive' / f'{path.stem}-{stamp}{path.suffix}'
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    path.replace(dest)
+    return dest
+
+
+def model_md5(path):
+    """md5 of the checkpoint, so a results file can be tied to exact weights."""
+    import hashlib
+    h = hashlib.md5()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def reference_note():
+    """The training-box accuracy for this checkpoint, if tune_verify.json is beside it.
+
+    Returns markdown lines, or nothing at all when the file is absent -- this is context
+    for a human reading the table, never something the benchmark depends on.
+    """
+    path = HERE / 'tune_verify.json'
+    if not path.exists():
+        return []
+    import json
+    try:
+        ref = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    rows = [f'`{k}` mAP50 {v["mAP50"]:.4f} / mAP50-95 {v["mAP50-95"]:.4f}'
+            for k, v in ref.items()
+            if isinstance(v, dict) and 'mAP50' in v and k.startswith('test/')]
+    if not rows:
+        return []
+    return ['Reference accuracy for this checkpoint, measured on the training box '
+            '(tune_verify.json): ' + '; '.join(rows) + '.',
+            '',
+            "The mAP column below is benchmark()'s own validation at batch=1 "
+            'conf=0.001 and runs slightly under those figures for every format, '
+            'PyTorch included. Compare formats against each other, and against the '
+            'PyTorch row here -- not against the reference.']
+
+
+def write_outputs(rows, out_dir, board, model, data, imgsz, slug):
+    """Write <board>.csv and <board>.md. CSV for analysis, md to paste into notes."""
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Union of keys, order-preserving — benchmark()'s metric column name varies by
@@ -180,7 +272,10 @@ def write_outputs(rows, out_dir, board, model, data, imgsz):
             if k not in fields:
                 fields.append(k)
 
-    csv_path = out_dir / 'results.csv'
+    csv_path = out_dir / f'{slug}.csv'
+    archived = _archive(csv_path)
+    if archived:
+        print(f'  previous run archived to {archived}')
     with csv_path.open('w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction='ignore')
         w.writeheader()
@@ -194,9 +289,15 @@ def write_outputs(rows, out_dir, board, model, data, imgsz):
         f'- Board: {board}',
         f'- Platform: {platform.platform()} / {platform.machine()}',
         f'- Model: {model}',
+        # Computed from the file, not copied from a note: a checkpoint that was
+        # swapped without anyone saying so is otherwise indistinguishable here, and
+        # latency numbers attributed to the wrong weights are worse than none.
+        f'- Model md5: {model_md5(model)}',
         f'- Data: {data}',
         f'- imgsz: {imgsz}',
         f'- Ultralytics: {ultralytics.__version__}',
+        '',
+        *reference_note(),
         '',
         'Inference time is model inference only — pre/postprocessing excluded.',
         '',
@@ -205,7 +306,8 @@ def write_outputs(rows, out_dir, board, model, data, imgsz):
     ]
     for r in rows:
         md.append('| ' + ' | '.join(str(r.get(k, '')).replace('|', r'\|') for k in fields) + ' |')
-    md_path = out_dir / 'results.md'
+    md_path = out_dir / f'{slug}.md'
+    _archive(md_path)
     md_path.write_text('\n'.join(md) + '\n', encoding='utf-8')
     return csv_path, md_path
 
@@ -225,8 +327,8 @@ def main():
     ap.add_argument('--split', default='test', choices=['test', 'val'],
                     help='split to score mAP on; default test, the held-out set the '
                          'paper reports (best.pt was SELECTED on val)')
-    ap.add_argument('--out', default='run/bench',
-                    help='parent dir; a timestamped subdir is created per run')
+    ap.add_argument('--out', default='result',
+                    help='output dir; files are named after the detected board')
     args = ap.parse_args()
 
     model, data = resolve(args.model), resolve(args.data)
@@ -241,12 +343,12 @@ def main():
     # default follows the detected board and can always be overridden.
     device = args.device or ('cuda:0' if slug.startswith(('orin', 'jetson')) else 'cpu')
 
-    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-    out_dir = resolve(args.out) / f'{stamp}_{slug}_{model.parent.parent.name}_{args.split}'
-    eval_data = data_for_split(data, args.split, out_dir)
+    out_dir = resolve(args.out)
+    eval_data = data_for_split(data, args.split, out_dir, slug)
 
-    print(f'Board:   {board}')
+    print(f'Board:   {board}  (slug: {slug})')
     print(f'Device:  {device}')
+    print(f'Output:  {out_dir}/{slug}.csv')
     print(f'Model:   {model}')
     print(f'Split:   {args.split}')
     print(f'Formats: {args.format or "all"} | precisions: {args.precisions}')
@@ -257,7 +359,7 @@ def main():
     for r in rows:
         r['split'] = args.split
 
-    csv_path, md_path = write_outputs(rows, out_dir, board, model, data, args.imgsz)
+    csv_path, md_path = write_outputs(rows, out_dir, board, model, data, args.imgsz, slug)
 
     ok = sum(1 for r in rows if '✅' in str(r.get('Status❔', '')))
     print(f'\n{len(rows)} row(s), {ok} successful')

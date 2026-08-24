@@ -5,11 +5,16 @@ This folder contains the model training, tuning, and evaluation scripts used for
 ## What Is In This Folder
 
 - train.py: Baseline training for selected model variants.
-- kfold_train.py: 5-fold cross-validation training.
-- merge_kfold_results.py: Merges per-fold CSV metrics into one averaged CSV.
+- kfold_split.py: Builds the site-grouped stratified K-fold trees under data/folds.
+- kfold_train.py: K-fold cross-validation training, evaluation, and aggregation.
+- kfold.yaml: K-fold configuration, holding the tuned hyperparameters.
+- season_split.py: Slices val/test by season into data/season.
+- season/: Self-contained cross-season evaluation — season_val.py, season.yaml,
+  the tuned checkpoint, and result/ with the tables and figures.
 - tune_wandb.py: Hyperparameter sweep with Weights and Biases.
 - tune.yaml: Sweep search space configuration.
-- bench.py: Inference/export benchmark helper.
+- bench/: Self-contained edge benchmark — bench.py, the tuned checkpoint, and
+  result/ with one CSV + Markdown table per board. Copy this folder to the device.
 - requirements.txt: Python dependencies for these scripts.
 - clear.sh: Utility cleanup script.
 - run/: Output directory for experiment artifacts.
@@ -39,13 +44,22 @@ Training scripts expect a dataset YAML file at:
 
 - ../data/data.yaml
 
-For k-fold training, generated files should exist at:
+For k-fold training, the fold trees must exist at:
 
-- ../data/kfold/split_1/split_1_dataset.yaml
+- data/folds/fold_0/data.yaml
 - ...
-- ../data/kfold/split_5/split_5_dataset.yaml
+- data/folds/fold_4/data.yaml
 
-If these are missing, run the split creation utilities in the data folder first.
+If they are missing, build them with `python kfold_split.py`.
+
+For cross-season validation, the per-season slices must exist at:
+
+- data/season/val/{summer,winter,autumn}/data.yaml
+- data/season/test/{summer,winter,autumn}/data.yaml
+
+If they are missing, build them with `python season_split.py`. Both data/folds
+and data/season are generated symlinks and are gitignored; rebuild rather than
+commit them.
 
 ## Baseline Training
 
@@ -64,24 +78,105 @@ Notes:
 
 ## K-Fold Cross Validation
 
-Run:
+Build the folds once, then train:
 
 ```bash
+python kfold_split.py -k 5 --seed 42 --weight 0.5
 python kfold_train.py
-```
-
-Then merge results:
-
-```bash
-python merge_kfold_results.py
 ```
 
 Notes:
 
-- kfold_train.py expects exactly 5 split YAML files.
-- Training logs go to W&B project Road-Intersection-kfold.
-- Per-fold outputs are saved under run/kfold.
-- merge_kfold_results.py reads fold results.csv files and writes averaged metrics CSV.
+- Configuration is `kfold.yaml`. It carries the tuned hyperparameters from the
+  100-trial `tune.py` search verbatim; `kfold_train.py` re-reads the tuner's
+  `best_hyperparameters.yaml` and aborts if the two have drifted apart. Pass
+  `--no-provenance-check` to run a deliberate variant.
+- Folds are discovered from `data/folds/`, not from a `k:` setting, so the config
+  cannot claim a fold count the tree does not have.
+- The 229 test images are held out of every fold, so all K checkpoints are scored
+  on the same unseen split. **That test row is the reported result.** Per-fold
+  validation mAP is also recorded, flagged as a selection statistic, because
+  `best.pt` is chosen on it.
+- Both YOLO26 heads are evaluated on every split; `common.primary_head`
+  (`one2many`, the NMS head we deploy) picks which one the tables quote.
+- Per-fold outputs go to `run/kfold/fold_i-seed_s/`. Aggregation runs
+  automatically at the end and writes `run/kfold/kfold_summary.json`,
+  `run/kfold/kfold_table.csv`, and a booktabs table at
+  `paper/fig/results/table_kfold_results.tex`. There is no separate merge step.
+- The console verdict compares the fold mean against the untuned baseline and
+  says outright whether the difference clears the fold-to-fold standard
+  deviation. A gain smaller than the spread is reported as a tie.
+
+Useful flags:
+
+```bash
+python kfold_train.py --folds 0,3      # resume a killed sweep
+python kfold_train.py --seeds 0,1,2    # add optimisation variance (3x wall clock)
+python kfold_train.py --eval           # re-aggregate existing checkpoints
+```
+
+## Cross-Season Validation
+
+Evaluation only — nothing is trained. One already-trained checkpoint is scored on
+each season separately, because a single pooled mAP can hide a season the
+detector is bad at.
+
+```bash
+python season_split.py            # from codebase/, builds data/season
+cd season && python season_val.py
+```
+
+`codebase/season/` is self-contained:
+
+```
+season/
+  season_val.py               the evaluation
+  season.yaml                 its configuration
+  best.pt                     the tuned checkpoint, copied from run/tune/
+  best_hyperparameters.yaml   the search result that produced it
+  tune_verify.json            the figures tune.py published for it
+  result/                     tables and figures  <- outputs land here
+```
+
+Everything needed to re-run and audit the evaluation is in that folder except the
+images, which stay under `data/` and are shared. `best.pt` is copied rather than
+symlinked so the folder survives `run/` being cleaned.
+
+Notes:
+
+- `season_split.py` slices the **existing** val and test splits by the `season`
+  field of `metadata.json`. It moves no image between splits: the three val cells
+  partition `data/valid` exactly and the three test cells partition `data/test`
+  exactly, verified at build time. A per-season row and the pooled row therefore
+  describe the same images.
+- **This is not leave-one-season-out.** Every score comes from one checkpoint
+  trained on all three seasons, so these rows say how well it does on each
+  season, not how it would do on a season it had never seen. Site recurrence
+  across seasons is not leakage here — the model never trained on any val or
+  test image.
+- The pooled row is measured alongside the cells and checked against
+  `tune_verify.json`. If it stops reproducing, the `val:` settings have drifted
+  and the per-season rows are on a different scale than the published figure.
+- Cells are 57-103 images. Per-season means are usable; per-class per-season AP
+  is thin, marked in the tables and hatched in the figures (`test/autumn` has 7
+  roundabout instances).
+- The `val` rows are a selection statistic — `best.pt` was chosen on that split —
+  and are labelled everywhere they appear. Quote test.
+- Outputs in `season/result/`: `season_summary.json`, `season_table.csv`,
+  `table_season_results.tex`, and five figures as PNG + PDF + a companion JSON of
+  the plotted numbers. The `.tex` and its JSON are also copied to
+  `paper/fig/results/`, where the manuscript's `\input{}` points; set
+  `paper_dir:` to null in `season.yaml` to stop that.
+- Add checkpoints under `models:` in `season.yaml` to score more than one — it
+  costs seconds, not a training run. The untuned baseline is there commented out.
+
+Useful flags:
+
+```bash
+python season_val.py --splits test           # test only
+python season_val.py --seasons winter        # one season
+python season_val.py --weights path/to/best.pt --name my-run
+```
 
 ## Hyperparameter Tuning (W&B Sweeps)
 
@@ -100,35 +195,67 @@ Notes:
 
 ## Benchmarking
 
-Run:
+Run this **on the target board** — Raspberry Pi 5, Jetson Orin Nano/NX — not on the
+training machine.
 
 ```bash
-python bench.py
+cd bench && python bench.py
 ```
+
+`codebase/bench/` is self-contained and is what you copy to the device:
+
+```
+bench/
+  bench.py                    the benchmark
+  best.pt                     the tuned checkpoint, copied from run/tune/
+  tune_verify.json            what that checkpoint scored on the training box
+  result/                     one CSV + one .md PER BOARD  <- outputs land here
+```
+
+`best.pt` is the one `.pt` the repo tracks — `.gitignore` excludes `*.pt` and
+then re-includes `/codebase/bench/best.pt`, because the folder is copied to the
+board as a unit and the weights have to travel with the script that measured
+them. No `best_hyperparameters.yaml` here: lr0 and mosaic cannot change an
+export's size or latency, so it would be a file nobody reads.
+
+It imports nothing from the rest of the repo, so the board needs only this folder
+plus the dataset. `--data` defaults to `../data/data.yaml`, which resolves inside
+the checkout; point it elsewhere on a device where you copied only this folder.
 
 Notes:
 
-- The default model is `run/baseline/yolo11s/yolo11s/weights/best.pt` and the
-  default dataset is `data/data.yaml`; paths are resolved relative to `bench.py`.
-- The board is auto-detected. By default, `bench.py` discovers every format in
-  the installed Ultralytics version and runs FP32 plus every FP16/INT8 variation
-  declared by that exporter.
-- Every combination runs in an isolated child process so an exporter crash does
-  not terminate the remaining study. Unsupported hardware combinations,
-  missing dependencies, and failed exports remain visible in the result table.
-- On Jetson, GPU-capable formats use CUDA and CPU-only formats fall back to CPU.
-- Preview or restrict the complete matrix from the command line:
+- **Results are named after the detected board**, not timestamped:
+  `result/raspberry-pi-5.csv`, `result/orin-nano.csv`, `result/jetson.md`. One
+  stem per device, so the paper's multi-device table is `result/*.csv`. Board
+  detection reads the device-tree model string and falls back to the hostname.
+- Re-running on the same board replaces that board's files, moving the previous
+  pair to `result/archive/<board>-<timestamp>.*` first. An edge sweep is slow
+  enough that a silent overwrite would hurt.
+- Each precision (FP32 / FP16 / INT8) is a separate `benchmark()` call, because
+  `half=` and `int8=` are flags rather than a mode.
+- mAP is scored on the **test** split by default, matching the accuracy tables.
+  `benchmark()` has no `split=` argument and always validates `val:`, so bench.py
+  writes a copy of the data yaml whose `val:` key points at the test images.
+- No subprocess isolation: `benchmark()` catches Python exceptions per format, so
+  a failed export becomes a row, but a hard crash (segfault, OOM-killer) takes
+  the process down. Re-run the rest with `--format <name>`.
+- The results header records the checkpoint's md5, computed from the file, and
+  the reference accuracy from `tune_verify.json`. `benchmark()` validates at
+  batch=1 conf=0.001 and lands ~0.013 below the published figure for *every*
+  format including PyTorch, so compare formats against each other and against the
+  PyTorch row — not against the paper's number.
+- "Inference time (ms/im)" excludes pre/postprocessing. That matters against
+  YOLO26: its NMS-free head spends ~0.1ms postprocessing where the other
+  families spend 1.2-1.6ms, and this column does not show it.
 
-  ```bash
-  python bench.py --target raspberry-pi --dry-run
-  python bench.py --target jetson
-  python bench.py --formats pytorch onnx ncnn engine --precisions all
-  python bench.py --model run/baseline/yolo26n/yolo26n/weights/best.pt
-  ```
+Useful flags:
 
-- Each timestamped directory under `benchmark_results/` contains:
-  `results.csv`, `results.json`, `report.md`, `metadata.json`, a complete
-  `benchmark.log`, and one raw log per format/precision combination.
+```bash
+python bench.py --precisions 32 8      # skip FP16
+python bench.py --format engine        # one format only
+python bench.py --imgsz 640 --device cuda:0
+python bench.py --split val            # default is test
+```
 
 ## Important Path Configuration
 
@@ -138,7 +265,6 @@ Before running on your environment, review and update path variables in:
 
 - train.py
 - kfold_train.py
-- merge_kfold_results.py
 
 Recommended approach:
 
@@ -153,8 +279,12 @@ Recommended approach:
 
 ## Troubleshooting
 
-- Out-of-memory (CUDA): reduce batch size in train.py or kfold_train.py.
-- Missing fold files: ensure ../data/kfold/split_i/split_i_dataset.yaml exists for i=1..5.
+- Benchmark crashed mid-sweep: re-run the remaining formats with `--format <name>`;
+  whatever completed is already in `bench/result/<board>.csv`.
+- Out-of-memory (CUDA): both train.py and kfold_train.py halve the batch and retry
+  down to `min_batch`. A fold that fell back is flagged in the k-fold summary,
+  because it is no longer strictly the tuned config.
+- Missing fold files: run `python kfold_split.py` to rebuild data/folds/.
 - W&B errors: run wandb login and verify network access.
 - Slow first epoch: expected due to dataset/cache initialization.
 
@@ -162,6 +292,6 @@ Recommended approach:
 
 1. Verify dataset structure and YAML files in ../data.
 2. Run baseline training with train.py.
-3. Run k-fold training for robustness.
-4. Merge fold metrics with merge_kfold_results.py.
-5. Run sweep tuning with tune_wandb.py if further optimization is needed.
+3. Run sweep tuning with tune.py if further optimization is needed.
+4. Run k-fold training to put error bars on the tuned result before reporting it.
+5. Run cross-season validation to check no season is being hidden by the average.

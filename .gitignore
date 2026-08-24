@@ -8,7 +8,14 @@
 
 # --- IGNORE ---
 *.pt
+# ...except the deployment checkpoint. bench/ is copied to the Pi / Jetson as a
+# unit, so the weights the edge numbers were produced with have to travel with
+# the script that produced them. Anchored with a leading slash so it matches
+# exactly this file and not a best.pt anywhere else.
+!/codebase/bench/best.pt
 *.cache 
+# Ultralytics writes this into the cwd during benchmark()
+benchmarks.log
 __pycache__/
 .draft/
 .figure/
@@ -24,4 +31,6 @@ __pycache__/
 /images/
 # /codebase/wandb
 
+# Generated symlink trees -- rebuild with kfold_split.py / season_split.py
 /codebase/data/folds
+/codebase/data/season
