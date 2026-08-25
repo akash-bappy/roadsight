@@ -1,5 +1,15 @@
 {
   "note": "tuned vs untuned yolo26n on one evaluation standard; control isolates cos_lr, which is not a searched parameter",
+  "arms": {
+    "untuned": "run/recipe/yolo26n -- the published recipe, cos_lr off",
+    "control": "run/recipe/yolo26n-coslr -- the published recipe with cos_lr on; cos_lr is fixed in tune/tune.yaml, not searched",
+    "tuned": "trial 27 of the sweep, verified on both splits"
+  },
+  "deltas": {
+    "schedule": "control - untuned; the cos_lr schedule change alone",
+    "search": "tuned - control; the 22 searched parameters alone, and the number the tuning claim rests on",
+    "total": "tuned - untuned; schedule and search together"
+  },
   "sources": {
     "untuned": "/media/ubuntu/ssd/github/roadsight/codebase/run/recipe/yolo26n/eval.json",
     "control": "/media/ubuntu/ssd/github/roadsight/codebase/run/recipe/yolo26n-coslr/eval.json",

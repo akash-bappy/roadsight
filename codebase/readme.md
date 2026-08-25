@@ -15,7 +15,11 @@ This folder contains the model training, tuning, and evaluation scripts used for
 - tune_wandb.py: Hyperparameter sweep with Weights and Biases.
 - tune/tune.yaml: Sweep search space configuration (with tune/tune.py).
 - bench/: Self-contained edge benchmark — bench.py, the tuned checkpoint, and
-  result/ with one CSV + Markdown table per board. Copy this folder to the device.
+  result/ with a JSON record, a Markdown report and the worker log per board.
+  Copy this folder to the device.
+- bench.md: The benchmark protocol, the two defects that withdrew the
+  2026-08-24 sweep, and what a re-run has to demonstrate before its numbers are
+  quotable.
 - requirements.txt: Python dependencies for these scripts.
 - clear.sh: Utility cleanup script.
 - run/: Output directory for experiment artifacts.
@@ -102,8 +106,8 @@ Notes:
   (`one2many`, the NMS head we deploy) picks which one the tables quote.
 - Per-fold outputs go to `run/kfold/fold_i-seed_s/`. Aggregation runs
   automatically at the end and writes `run/kfold/kfold_summary.json`,
-  `run/kfold/kfold_table.csv`, and a booktabs table at
-  `paper/fig/results/table_kfold_results.tex`. There is no separate merge step.
+  `run/kfold/kfold_table.csv`, and a Markdown table at
+  `paper/fig/results/table_kfold_results.md`. There is no separate merge step.
 - The console verdict compares the fold mean against the untuned baseline and
   says outright whether the difference clears the fold-to-fold standard
   deviation. A gain smaller than the spread is reported as a tie.
@@ -170,9 +174,9 @@ Notes:
 - The `val` rows are a selection statistic — `best.pt` was chosen on that split —
   and are labelled everywhere they appear. Quote test.
 - Outputs in `season/result/`: `season_summary.json`, `season_table.csv`,
-  `table_season_results.tex`, and five figures as PNG + PDF + a companion JSON of
-  the plotted numbers. The `.tex` and its JSON are also copied to
-  `paper/fig/results/`, where the manuscript's `\input{}` points; set
+  `table_season_results.md`, and five figures as PNG + PDF + a companion JSON of
+  the plotted numbers. The `.md` and its JSON are also copied to
+  `paper/fig/results/`, where the manuscript's numbers are authored from; set
   `paper_dir:` to null in `season.yaml` to stop that.
 - Add checkpoints under `models:` in `season.yaml` to score more than one — it
   costs seconds, not a training run. The untuned baseline is there commented out.
@@ -235,8 +239,8 @@ Notes:
   (806-1030 images), three folds is three points, and `hyp` was tuned on a pooled
   split containing every held-out season.
 - Outputs in `season/result_loso/`: `loso_summary.json`, `loso_table.csv`,
-  `table_loso_results.tex`, and two figures as PNG + PDF + a companion JSON. The
-  `.tex` and its JSON are copied to `paper/fig/results/` as well.
+  `table_loso_results.md`, and two figures as PNG + PDF + a companion JSON. The
+  `.md` and its JSON are copied to `paper/fig/results/` as well.
 
 Useful flags:
 
@@ -264,66 +268,118 @@ Notes:
 
 ## Benchmarking
 
-Run this **on the target board** — Raspberry Pi 5, Jetson Orin Nano/NX — not on the
-training machine.
+Run this **on the target board**, Raspberry Pi 5 or Jetson Orin Nano/NX, not on the
+training machine. [`bench.md`](bench.md) documents the protocol and the evidence
+behind the controls summarised here.
+
+### Set the board up first, then measure
+
+This is not optional, and it is the step the 2026-08-24 sweep skipped. That run
+put the Orin Nano at 9.58 ms on TensorRT and the Orin NX at 19.86 ms, which is
+backwards: every GPU backend favoured the Nano while every CPU backend favoured
+the NX, exactly the signature of a healthy CPU beside a downclocked GPU. Nothing
+in the output recorded the power mode, so the result could not be interpreted
+after the fact and had to be discarded.
 
 ```bash
-cd bench && python bench.py
+sudo nvpmodel -m 0          # MAXN / MAXN SUPER; `nvpmodel -q` to confirm
+sudo jetson_clocks          # lock the clocks so DVFS does not ramp mid-sweep
+# let the board sit until temperatures settle, then:
+cd bench && python bench.py --require-power-mode MAXN
 ```
 
-`codebase/bench/` is self-contained and is what you copy to the device:
+`--require-power-mode` aborts before any export when the mode does not match, so
+a mis-configured board costs seconds rather than a whole sweep. Every board in a
+multi-device table has to run in the same mode; a Pi 5 has no equivalent, so give
+it a fan and check `pi_throttled` in the results header afterwards.
+
+### What gets copied to the board
+
+`codebase/bench/` is self-contained:
 
 ```
 bench/
   bench.py                    the benchmark
   best.pt                     the tuned checkpoint, copied from run/tune/
-  tune_verify.json            what that checkpoint scored on the training box
-  result/                     one CSV + one .md PER BOARD  <- outputs land here
+  result/                     outputs land here, named after the board
 ```
 
-`best.pt` is the one `.pt` the repo tracks — `.gitignore` excludes `*.pt` and
-then re-includes `/codebase/bench/best.pt`, because the folder is copied to the
-board as a unit and the weights have to travel with the script that measured
-them. No `best_hyperparameters.yaml` here: lr0 and mosaic cannot change an
-export's size or latency, so it would be a file nobody reads.
+Each run writes three files per board:
+
+```
+result/<board>.json           source of record: settings, board state, software
+                              versions, the summary, and every individual pass
+result/<board>.md             the same content laid out to be read
+result/<board>.log            every worker's Ultralytics output, verbatim
+```
+
+The JSON keeps the per-pass rows the Markdown table has no room for, so a later
+question about dispersion or pass order does not need the sweep re-run.
+
+`best.pt` is the one `.pt` the repo tracks: `.gitignore` excludes `*.pt` and then
+re-includes `/codebase/bench/best.pt`, because the folder is copied to the board
+as a unit and the weights have to travel with the script that measured them. No
+`best_hyperparameters.yaml` here: lr0 and mosaic cannot change an export's size
+or latency, so it would be a file nobody reads.
 
 It imports nothing from the rest of the repo, so the board needs only this folder
 plus the dataset. `--data` defaults to `../data/data.yaml`, which resolves inside
 the checkout; point it elsewhere on a device where you copied only this folder.
 
-Notes:
+### Notes
 
-- **Results are named after the detected board**, not timestamped:
-  `result/raspberry-pi-5.csv`, `result/orin-nano.csv`, `result/jetson.md`. One
-  stem per device, so the paper's multi-device table is `result/*.csv`. Board
-  detection reads the device-tree model string and falls back to the hostname.
-- Re-running on the same board replaces that board's files, moving the previous
-  pair to `result/archive/<board>-<timestamp>.*` first. An edge sweep is slow
-  enough that a silent overwrite would hurt.
-- Each precision (FP32 / FP16 / INT8) is a separate `benchmark()` call, because
-  `half=` and `int8=` are flags rather than a mode.
+- **A precision is only reported when the exporter demonstrably applied it.**
+  Ultralytics declares per-format `valid_args`; NCNN lists only `half`, so
+  `int8=True` was silently dropped, and ExecuTorch and TensorFlow GraphDef list
+  neither. Pairs the format cannot receive are skipped with a printed reason.
+  Every export is also hashed, so a flag that was accepted and changed nothing is
+  caught too: those rows stay under `runs` in the JSON, are kept out of the
+  summary, are listed under "Suppressed rows" in the `.md`, and the script
+  exits 2.
+- **Each (format, precision) pair runs in its own subprocess**, and pair order is
+  shuffled per repeat. TensorFlow, MNN and PaddlePaddle fight over protobuf and
+  CPU thread pools when they share an interpreter, so a fixed in-process order
+  was itself a confound: on the Pi the third pass came out 30 to 55 percent
+  faster than the first for artifacts that were provably identical. Isolation
+  also means a segfault is one failed row rather than a lost sweep.
+- **`--repeat` defaults to 3** and the tables report the median with min and max.
+  One pass cannot separate a result from noise here: NCNN on the Orin NX returned
+  214.79, 67.03 and 252.78 ms for a byte-identical model.
+- **`backend_device`, not `device`, says where a row ran.** `--device cuda:0` is
+  what was requested; ONNX without a CUDA execution provider, and every
+  TensorFlow, MNN, NCNN and OpenVINO build, run on the CPU regardless.
+- The header records the power mode, GPU and CPU clocks and thermal zones before
+  and after the sweep, plus torch, CUDA, cuDNN, TensorRT and the active
+  onnxruntime providers. The three archived runs turned out to be on Ultralytics
+  8.4.125, 8.4.126 and 8.4.127 and nobody knew, because only that one version was
+  printed.
+- **Results are named after the detected board**, not timestamped. One stem per
+  device, so the paper's multi-device table is `result/*.json`. Board detection
+  reads the device-tree model string and falls back to the hostname. Re-running
+  replaces that board's files, moving the previous set to
+  `result/archive/<board>-<timestamp>.*` first.
 - mAP is scored on the **test** split by default, matching the accuracy tables.
   `benchmark()` has no `split=` argument and always validates `val:`, so bench.py
   writes a copy of the data yaml whose `val:` key points at the test images.
-- No subprocess isolation: `benchmark()` catches Python exceptions per format, so
-  a failed export becomes a row, but a hard crash (segfault, OOM-killer) takes
-  the process down. Re-run the rest with `--format <name>`.
-- The results header records the checkpoint's md5, computed from the file, and
-  the reference accuracy from `tune_verify.json`. `benchmark()` validates at
-  batch=1 conf=0.001 and lands ~0.013 below the published figure for *every*
-  format including PyTorch, so compare formats against each other and against the
-  PyTorch row — not against the paper's number.
+- The header records the checkpoint's md5, computed from the file, so a report
+  is tied to exact weights. The mAP column is not a full test evaluation:
+  `benchmark()` validates at batch=1 conf=0.001 and lands about 0.013 below the
+  published figure for *every* format including PyTorch, so compare formats
+  against each other and against the PyTorch row in the same report, not against
+  the paper's number.
 - "Inference time (ms/im)" excludes pre/postprocessing. That matters against
-  YOLO26: its NMS-free head spends ~0.1ms postprocessing where the other
-  families spend 1.2-1.6ms, and this column does not show it.
+  YOLO26: its NMS-free head spends about 0.1 ms postprocessing where the other
+  families spend 1.2 to 1.6 ms, and this column does not show it.
 
 Useful flags:
 
 ```bash
-python bench.py --precisions 32 8      # skip FP16
-python bench.py --format engine        # one format only
-python bench.py --imgsz 640 --device cuda:0
-python bench.py --split val            # default is test
+python bench.py --precisions 32 8         # skip FP16
+python bench.py --format engine           # one format only
+python bench.py --repeat 5 --seed 7       # more passes, different shuffle
+python bench.py --warmup-seconds 60       # longer clock ramp before timing
+python bench.py --split val               # default is test
+python bench.py --no-precision-filter     # reproduce the old, wrong behaviour
 ```
 
 ## Important Path Configuration
@@ -348,8 +404,11 @@ Recommended approach:
 
 ## Troubleshooting
 
-- Benchmark crashed mid-sweep: re-run the remaining formats with `--format <name>`;
-  whatever completed is already in `bench/result/<board>.csv`.
+- Benchmark crashed mid-sweep: a single format cannot take the sweep down any
+  more, since each (format, precision) pair runs in its own subprocess and a dead
+  worker becomes a failed row. If the parent itself died, re-run the remaining
+  formats with `--format <name>`; the previous report is in
+  `bench/result/archive/`.
 - Out-of-memory (CUDA): both train.py and kfold_train.py halve the batch and retry
   down to `min_batch`. A fold that fell back is flagged in the k-fold summary,
   because it is no longer strictly the tuned config.

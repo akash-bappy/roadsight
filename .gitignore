@@ -49,6 +49,7 @@ calibration_image_sample_data_20x128x128x3_float32.npy
 *.pte
 *.bin
 **/best_openvino_model/
+**/best_executorch_model/
 
 #CV
 codebase/yolo26n_ncnn_model

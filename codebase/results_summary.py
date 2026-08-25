@@ -9,7 +9,7 @@ one accumulating JSON record (`results_summary.json`) and renders the baseline
 comparison table from it, in the same three artefacts the dataset tables use:
 
   * ``table_baseline_results.json`` -- source of record
-  * ``table_baseline_results.tex``  -- booktabs tabular, what the paper \\inputs
+  * ``table_baseline_results.md``   -- pipe table, the same numbers to read
   * ``table_baseline_results.png``  -- preview only, never for print
 
 The summary is **appended to, not rebuilt**. Runs are upserted by run id, and a
@@ -446,8 +446,8 @@ def baseline_table(summary, group="baseline"):
 def _writing_to(output_dir):
     """Point dataset_analysis's renderer at our output directory.
 
-    `_render_table`/`_latex_table`/`_save` all resolve FIGURE_DIR (and the .tex
-    header's GENERATOR) as module globals. Rebinding them here reuses the exact
+    `_render_table`/`_markdown_table`/`_save` all resolve FIGURE_DIR (and the
+    .md header's GENERATOR) as module globals. Rebinding them here reuses the exact
     table styling the dataset tables ship with, instead of a second renderer
     that would drift from it.
     """
@@ -522,7 +522,7 @@ def main():
     if not args.no_table:
         print(f"\ntables -> {args.output_dir}")
         for path in render_tables(summary, args.output_dir):
-            print(f"  {Path(path).stem}.png + .json + .tex")
+            print(f"  {Path(path).stem}.png + .json + .md")
 
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     # Written last so a crash in rendering cannot leave the ledger claiming a
