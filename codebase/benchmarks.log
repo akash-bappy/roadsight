@@ -14,3 +14,507 @@ Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - 
 +=========================================================================================+
 | 1   ONNX     ✅         36.4        0.4209                111.28                   8.99 |
 +-----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (23.12s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++==========================================================================================+
+| 1   MNN      ✅         9.2         0.4555                46.2                     21.64 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   Hailo    ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------------+
+|     Format         Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==============================================================================================+
+| 1   Qualcomm QNN   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format       Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++============================================================================================+
+| 1   ExecuTorch   ❌         0.0         -                     -                        -   |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (11.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-------------------------------------------------------------------------------------------+
+|     Format    Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++===========================================================================================+
+| 1   PyTorch   ✅         5.1         0.4596                25.25                    39.61 |
++-------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   LiteRT   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (23.04s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++==========================================================================================+
+| 1   NCNN     ✅         9.3         0.4708                46.02                    21.73 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (22.98s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++==========================================================================================+
+| 1   ONNX     ✅         9.4         0.4558                57.69                    17.33 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==========================================================================================+
+| 1   OpenVINO   ❌         0.0         -                     -                        -   |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------------+
+|     Format         Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==============================================================================================+
+| 1   PaddlePaddle   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   CoreML   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (75.19s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------------------+
+|     Format                Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++======================================================================================================+
+| 1   TensorFlow GraphDef   ✅         9.4         0.4558                101.67                   9.84 |
++------------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (118.63s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++---------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS    |
++=============================================================================================+
+| 1   TensorRT   ✅         57.3        0.4559                9.69                     103.14 |
++---------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------------+
+|     Format          Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++===============================================================================================+
+| 1   Huawei Ascend   ❌         0.0         -                     -                        -   |
++-----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (70.03s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------------------+
+|     Format                  Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++========================================================================================================+
+| 1   TensorFlow SavedModel   ✅         23.5        0.4558                104.71                   9.55 |
++--------------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format       Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++============================================================================================+
+| 1   Axelera AI   ❌         0.0         -                     -                        -   |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   DEEPX    ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------------------+
+|     Format                Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++=====================================================================================================+
+| 1   TensorFlow Edge TPU   ❌         0.0         -                     -                        -   |
++-----------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (14.26s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------------+
+|     Format        Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++===============================================================================================+
+| 1   TorchScript   ✅         9.6         0.4558                16.4                     60.98 |
++-----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   RKNN     ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   IMX      ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------------+
+|     Format          Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++===============================================================================================+
+| 1   Huawei Ascend   ❌         0.0         -                     -                        -   |
++-----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------------+
+|     Format         Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==============================================================================================+
+| 1   Qualcomm QNN   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   Hailo    ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (22.30s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++==========================================================================================+
+| 1   NCNN     ✅         9.3         0.4708                43.53                    22.97 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   CoreML   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.69s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------------+
+|     Format         Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==============================================================================================+
+| 1   PaddlePaddle   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (11.79s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format    Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++==========================================================================================+
+| 1   PyTorch   ✅         5.1         0.4596                25.25                    39.6 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format       Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++============================================================================================+
+| 1   ExecuTorch   ❌         0.0         -                     -                        -   |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (13.53s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------------+
+|     Format        Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++===============================================================================================+
+| 1   TorchScript   ✅         9.6         0.4558                16.18                    61.81 |
++-----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   DEEPX    ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (71.06s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------------------+
+|     Format                  Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++========================================================================================================+
+| 1   TensorFlow SavedModel   ✅         23.5        0.4558                106.86                   9.36 |
++--------------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (22.14s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++==========================================================================================+
+| 1   MNN      ✅         9.2         0.4555                46.55                    21.48 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   RKNN     ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (72.69s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------------------+
+|     Format                Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++======================================================================================================+
+| 1   TensorFlow GraphDef   ✅         9.4         0.4558                101.34                   9.87 |
++------------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.69s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   IMX      ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.69s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format       Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++============================================================================================+
+| 1   Axelera AI   ❌         0.0         -                     -                        -   |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.70s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==========================================================================================+
+| 1   OpenVINO   ❌         0.0         -                     -                        -   |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------------------+
+|     Format                Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++=====================================================================================================+
+| 1   TensorFlow Edge TPU   ❌         0.0         -                     -                        -   |
++-----------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (23.77s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++==========================================================================================+
+| 1   ONNX     ✅         9.4         0.4558                60.93                    16.41 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   LiteRT   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (117.49s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++============================================================================================+
+| 1   TensorRT   ✅         57.5        0.4559                10.29                    97.18 |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (23.62s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++=========================================================================================+
+| 1   MNN      ✅         9.2         0.4555                46.94                    21.3 |
++-----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------------+
+|     Format          Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++===============================================================================================+
+| 1   Huawei Ascend   ❌         0.0         -                     -                        -   |
++-----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (72.69s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------------------+
+|     Format                Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++======================================================================================================+
+| 1   TensorFlow GraphDef   ✅         9.4         0.4558                101.29                   9.87 |
++------------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.69s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-----------------------------------------------------------------------------------------------------+
+|     Format                Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++=====================================================================================================+
+| 1   TensorFlow Edge TPU   ❌         0.0         -                     -                        -   |
++-----------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format       Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++============================================================================================+
+| 1   ExecuTorch   ❌         0.0         -                     -                        -   |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   IMX      ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   DEEPX    ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (70.16s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------------------+
+|     Format                  Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++========================================================================================================+
+| 1   TensorFlow SavedModel   ✅         23.5        0.4558                102.57                   9.75 |
++--------------------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   LiteRT   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------------+
+|     Format         Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==============================================================================================+
+| 1   Qualcomm QNN   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (11.87s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-------------------------------------------------------------------------------------------+
+|     Format    Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++===========================================================================================+
+| 1   PyTorch   ✅         5.1         0.4596                25.37                    39.42 |
++-------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   RKNN     ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==========================================================================================+
+| 1   OpenVINO   ❌         0.0         -                     -                        -   |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.67s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format       Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++============================================================================================+
+| 1   Axelera AI   ❌         0.0         -                     -                        -   |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (116.91s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++============================================================================================+
+| 1   TensorRT   ✅         57.4        0.4558                9.96                     100.4 |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.69s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------------+
+|     Format         Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++==============================================================================================+
+| 1   PaddlePaddle   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.69s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   CoreML   ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (23.79s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++==========================================================================================+
+| 1   NCNN     ✅         9.3         0.4708                49.85                    20.06 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (0.68s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS |
++========================================================================================+
+| 1   Hailo    ❌         0.0         -                     -                        -   |
++----------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (24.18s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format   Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++==========================================================================================+
+| 1   ONNX     ✅         9.4         0.4558                62.63                    15.97 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/Documents/roadsight/codebase/bench/best.pt on /home/jetson/Documents/roadsight/codebase/bench/result/orin-nx.data-test.yaml at imgsz=640 (13.81s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++----------------------------------------------------------------------------------------------+
+|     Format        Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++==============================================================================================+
+| 1   TorchScript   ✅         9.6         0.4558                16.29                    61.4 |
++----------------------------------------------------------------------------------------------+
