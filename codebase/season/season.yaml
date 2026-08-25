@@ -84,7 +84,7 @@ common:
   project: result           # tables and figures land here; result/<model>/ holds
                             # the raw Ultralytics val output per cell.
 
-  paper_dir: ../../paper/fig/results
+  paper_dir: ../../wacv/fig/results
                             # The .tex and its JSON are ALSO copied here, because
                             # that is where the manuscript's \input{} points. The
                             # copy in result/ is the source of record. Set to null

@@ -333,17 +333,17 @@ the definition of the augmentation.*
 
 [4] B. Jacob, S. Kligys, B. Chen, M. Zhu, M. Tang, A. Howard, H. Adam, and D. Kalenichenko.
 "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only
-Inference." *CVPR 2018*. — *Already in `paper/main.bib` as
+Inference." *CVPR 2018*. — *Already in `wacv/main.bib` as
 `jacob2017quantizationtrainingneuralnetworks`; not re-verified here.*
 
 [5] E. Jeong, J. Kim, and S. Ha. "TensorRT-Based Framework and Optimization Methodology for
 Deep Learning Inference on Jetson Boards." *ACM Transactions on Embedded Computing
-Systems*, 2022. doi:10.1145/3508391. — *Already in `paper/main.bib` as `10.1145/3508391`;
+Systems*, 2022. doi:10.1145/3508391. — *Already in `wacv/main.bib` as `10.1145/3508391`;
 not re-verified here.*
 
 [6] Y. Zhao, W. Lv, S. Xu, J. Wei, G. Wang, Q. Dang, Y. Liu, and J. Chen. "DETRs Beat YOLOs
 on Real-Time Object Detection." *CVPR 2024*, pp. 16965–16974.
-doi:10.1109/CVPR52733.2024.01605. — *Already in `paper/main.bib` as `zhao2024rtdetr`; not
+doi:10.1109/CVPR52733.2024.01605. — *Already in `wacv/main.bib` as `zhao2024rtdetr`; not
 re-verified here.*
 
 **Not cited, and why.** Two claims in this document rest on our own measurements alone and

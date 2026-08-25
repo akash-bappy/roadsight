@@ -18,7 +18,7 @@ otherwise write K-1 redundant copies of a 3 GB dataset; the links cost bytes and
 YOLO loaders follow them transparently. The link targets are relative, so the whole
 data/ tree stays movable.
 
-The composition is written twice: as the paper's table under paper/fig/dataset/, and
+The composition is written twice: as the paper's table under wacv/fig/dataset/, and
 as kfold_report.md + kfold_report.json inside the fold tree itself. The second copy is
 there because the fold tree is what someone actually trains against, and a directory
 of symlinks says nothing about what it contains.
@@ -45,7 +45,7 @@ from image_metadata import class_counts
 FOLDS_DIR = DATA_DIR / "folds"
 METADATA_PATH = DATA_DIR / "metadata.json"
 DATA_YAML = DATA_DIR / "data.yaml"
-PAPER_DATASET_DIR = Path(__file__).resolve().parent.parent / "paper" / "fig" / "dataset"
+PAPER_DATASET_DIR = Path(__file__).resolve().parent.parent / "wacv" / "fig" / "dataset"
 SEASON_ORDER = ("summer", "winter", "autumn")
 # 5 is the default because per-fold validation size tracks the 15% validation share
 # the 70:15:15 partition already uses (1/5 = 20%), so a fold's val set is close in

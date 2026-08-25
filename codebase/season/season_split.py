@@ -53,7 +53,7 @@ from image_metadata import class_counts
 from kfold_split import DATA_YAML, METADATA_PATH, SEASON_ORDER, _md_table, link, source_paths
 
 SEASON_DIR = DATA_DIR / "season"
-PAPER_DATASET_DIR = Path(__file__).resolve().parent.parent / "paper" / "fig" / "dataset"
+PAPER_DATASET_DIR = Path(__file__).resolve().parents[2] / "wacv" / "fig" / "dataset"
 # metadata.json calls it 'valid'; the tree is named 'val' to match the Ultralytics split
 # name that season_val.py passes, so the directory reads the same as the argument.
 SPLIT_DIRS = {"valid": "val", "test": "test"}

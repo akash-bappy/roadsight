@@ -82,7 +82,7 @@ from kfold_split import (DATA_YAML, METADATA_PATH, SEASON_ORDER, _md_table, assi
 from season_split import THIN_INSTANCES
 
 LOSO_DIR = DATA_DIR / "loso"
-PAPER_DATASET_DIR = CODEBASE.parent / "paper" / "fig" / "dataset"
+PAPER_DATASET_DIR = CODEBASE.parent / "wacv" / "fig" / "dataset"
 
 # The val slice is one fold of a K-way split of the two training seasons, so its share is
 # 1/K. 7 gives 14.3%, the closest to the 15% VAL_RATIO the tuned hyperparameters were

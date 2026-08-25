@@ -10,7 +10,7 @@ Run from the repository root or ``codebase/``:
 
     python codebase/generate_figure_candidates.py
 
-Replace the values in ``paper/fig/candidates/data/*.csv`` after the experiments
+Replace the values in ``wacv/fig/candidates/data/*.csv`` after the experiments
 and change ``data_status`` to ``measured``.  The watermark disappears only when
 all rows in that input are measured.
 """
@@ -29,7 +29,7 @@ from matplotlib.lines import Line2D
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "codebase" / "data"
-PAPER_DIR = ROOT / "paper"
+PAPER_DIR = ROOT / "wacv"
 OUT_DIR = PAPER_DIR / "fig" / "candidates"
 INPUT_DIR = OUT_DIR / "data"
 METADATA_PATH = DATA_DIR / "metadata.json"

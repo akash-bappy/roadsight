@@ -102,7 +102,7 @@ The larger validation and test shares are deliberate: per-season, per-class AP a
 80:10:10 would rest on roughly twenty instances a cell.
 
 The location cluster radius is justified in the paper's data-split appendix
-(`paper/sec/appendix.tex`, "Why a 75 m radius"): there is no standard blocking
+(`wacv/sec/appendix.tex`, "Why a 75 m radius"): there is no standard blocking
 distance, 75 m contains the oblique orbit flown around one junction at the median
 altitude, and the choice errs generous because merging two junctions only coarsens
 the partition whereas dividing one defeats the leakage control. Keep the two in

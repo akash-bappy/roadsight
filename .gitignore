@@ -19,7 +19,7 @@ __pycache__/
 .draft/
 .figure/
 .venv/
-.paper/
+.wacv/
 # Secrets (codebase/.env holds the Roboflow API key); the template is tracked
 .env
 !.env.example

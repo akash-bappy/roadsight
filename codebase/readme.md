@@ -107,7 +107,7 @@ Notes:
 - Per-fold outputs go to `run/kfold/fold_i-seed_s/`. Aggregation runs
   automatically at the end and writes `run/kfold/kfold_summary.json`,
   `run/kfold/kfold_table.csv`, and a Markdown table at
-  `paper/fig/results/table_kfold_results.md`. There is no separate merge step.
+  `wacv/fig/results/table_kfold_results.md`. There is no separate merge step.
 - The console verdict compares the fold mean against the untuned baseline and
   says outright whether the difference clears the fold-to-fold standard
   deviation. A gain smaller than the spread is reported as a tie.
@@ -176,7 +176,7 @@ Notes:
 - Outputs in `season/result/`: `season_summary.json`, `season_table.csv`,
   `table_season_results.md`, and five figures as PNG + PDF + a companion JSON of
   the plotted numbers. The `.md` and its JSON are also copied to
-  `paper/fig/results/`, where the manuscript's numbers are authored from; set
+  `wacv/fig/results/`, where the manuscript's numbers are authored from; set
   `paper_dir:` to null in `season.yaml` to stop that.
 - Add checkpoints under `models:` in `season.yaml` to score more than one — it
   costs seconds, not a training run. The untuned baseline is there commented out.
@@ -240,7 +240,7 @@ Notes:
   split containing every held-out season.
 - Outputs in `season/result_loso/`: `loso_summary.json`, `loso_table.csv`,
   `table_loso_results.md`, and two figures as PNG + PDF + a companion JSON. The
-  `.md` and its JSON are copied to `paper/fig/results/` as well.
+  `.md` and its JSON are copied to `wacv/fig/results/` as well.
 
 Useful flags:
 

@@ -65,7 +65,7 @@ DATA_YAML = ROOT_DIR / "data" / "data.yaml"
 # Beside the dataset tables, in the paper repo: the ledger is the source of
 # record for a published table, so it belongs where the paper is versioned, not
 # in the gitignored run/ tree it summarises.
-OUTPUT_DIR = ROOT_DIR.parent / "paper" / "fig" / "results"
+OUTPUT_DIR = ROOT_DIR.parent / "wacv" / "fig" / "results"
 SUMMARY_PATH = OUTPUT_DIR / "results_summary.json"
 
 # Bumped when a field changes meaning, so an old summary is not silently merged

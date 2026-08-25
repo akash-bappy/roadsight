@@ -41,8 +41,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPORT = ROOT / "paper" / "fig" / "dataset" / "dataset_analysis_report.json"
-OUT_DIR = ROOT / "paper" / "fig"
+REPORT = ROOT / "wacv" / "fig" / "dataset" / "dataset_analysis_report.json"
+OUT_DIR = ROOT / "wacv" / "fig"
 
 # Drop real crops in here (any path readable from the repo root) and they are
 # embedded in place of the dashed placeholder tiles. Keys are slot names used

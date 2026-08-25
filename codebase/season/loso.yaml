@@ -118,7 +118,7 @@ common:
   result_dir: result_loso   # tables and figures, resolved against THIS folder.
                             # The source of record; the paper copy is a copy.
 
-  paper_dir: ../../paper/fig/results
+  paper_dir: ../../wacv/fig/results
                             # Where the manuscript's \input{} points. Set to
                             # null to stop writing into the paper tree.
 

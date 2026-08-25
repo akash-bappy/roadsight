@@ -59,7 +59,7 @@ from train import _is_oom, _metrics, _record_progloss, _release, _summary, _veri
 
 ROOT_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT_DIR / 'kfold.yaml'
-PAPER_RESULTS_DIR = ROOT_DIR.parent / 'paper' / 'fig' / 'results'
+PAPER_RESULTS_DIR = ROOT_DIR.parent / 'wacv' / 'fig' / 'results'
 
 # Keys kfold_train.py consumes itself. Everything else under `fixed` and `hyp` is
 # forwarded to model.train() verbatim, so a new shared setting is one edit in kfold.yaml.
