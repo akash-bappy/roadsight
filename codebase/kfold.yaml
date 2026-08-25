@@ -50,7 +50,13 @@ common:
   device: 0                 # explicit: raises if CUDA is absent rather than
                             # silently training on CPU.
 
-  model: yolo26n.pt         # Must match tune.yaml's `train.model`. The tuned
+  model: yolo26n.pt         # DEFERRED: tune/tune.yaml now targets yolo11s, which
+                            # the validation-split gate carries forward. This
+                            # file, its `hyp` and everything under run/kfold
+                            # still describe the COMPLETED yolo26n
+                            # cross-validation and remain internally consistent;
+                            # they are not yet regenerated for yolo11s.
+                            # Normally must match tune.yaml's `train.model`. The tuned
                             # values below are a joint optimum for THIS
                             # architecture at THIS resolution; transplanting
                             # them onto yolo26s/m is a new search, not a
@@ -111,7 +117,7 @@ common:
 # -----------------------------------------------------------------------------
 provenance:
   best_hyperparameters: run/tune/RoadSight-tune-yolo26n-100/fine-tune-20260822-165605-100/best_hyperparameters.yaml
-  tune_config: tune.yaml
+  tune_config: tune/tune.yaml
   iterations: 100
   best_iteration: 27        # best fitness observed at trial 27 of 100
   best_fitness: 0.42785     # = val mAP50-95, one2one head, data/data.yaml

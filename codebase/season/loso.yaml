@@ -1,0 +1,196 @@
+# =============================================================================
+# roadsight — leave-one-season-out (LOSO) cross-season validation
+# =============================================================================
+#   cd codebase/season && python loso_split.py   # build the fold trees (once)
+#   python loso_train.py                          # every season x seed
+#   python loso_train.py --seasons winter --seeds 0   # one fold, to smoke-test
+#   python loso_train.py --eval                   # re-aggregate, no training
+#
+# WHAT THIS IS, AND WHY season.yaml IS NOT IT
+# -------------------------------------------
+# season.yaml scores ONE checkpoint — trained on all three seasons — on each
+# season's images. Those rows say how good the model is on each season. They
+# cannot say how good it would be on a season it had never seen, and its own
+# `WHAT IT IS NOT` block says so.
+#
+# This is the experiment that can. Three folds, one per season; each trains the
+# tuned recipe from scratch on the other two seasons and is tested on the held-
+# out one. Nothing about the held-out season reaches the model: not through
+# train, and not through val, which is the door that matters because val selects
+# best.pt. loso_split.py verifies both at build time and refuses to write a tree
+# that violates either.
+#
+# THIS TRAINS. IT IS NOT FREE.
+# ----------------------------
+# 3 seasons x 3 seeds = 9 runs at ~22 min each on the 2080 Ti (the rate the
+# k-fold sweep measured), so budget ~3.5 h. `--seasons` and `--seeds` cut it
+# down; `--eval` re-aggregates finished runs without touching the GPU.
+#
+# WHAT GETS MEASURED PER FOLD
+# ---------------------------
+#   plain     the whole held-out season (386-610 images). The headline.
+#   matched   the held-out season's valid+test images (120-193), which the
+#             POOLED tuned checkpoint never trained on either. Both models are
+#             scored here, so the seen-vs-unseen gap is a difference on ONE set
+#             of images rather than a subtraction across two.
+#   val       the fold's own validation slice, from the two TRAINING seasons.
+#             In-distribution and a selection statistic; it is recorded because
+#             the val-test gap is the domain-shift readout, and it is marked
+#             `selection_statistic: true` everywhere it appears.
+#
+# CAPTURE SITE IS OUT OF SCOPE, BY DECISION
+# -----------------------------------------
+# The held-out axis is SEASON and only season. 13 of 62 sites appear in more than
+# one season, and those images stay in the test set: a drone surveying a road
+# network flies over the same junctions in February that it flew in July, so site
+# recurrence across seasons is the deployment condition, not contamination.
+# See `variants` below for the measurement that was taken before this was scoped
+# out, and for how to put it back.
+#
+# This says nothing about site WITHIN a fold, which is a different problem and is
+# enforced: no capture site spans train/val, because there both sides are the
+# same two seasons and orbit frames of one junction really are near-duplicates.
+#
+# READ THE CAVEATS IN THE SUMMARY BEFORE QUOTING A NUMBER
+# -------------------------------------------------------
+# Three folds is three points, the folds train on unequal pools (806-1030
+# images, so holding out autumn is the hardest fold for two independent
+# reasons), and `hyp` below was tuned on a pooled split that CONTAINED every
+# held-out season. loso_train.py writes all three into the summary as
+# `caveats`, because each one is a way to over-read the result.
+# =============================================================================
+
+inherit_from: ../kfold.yaml
+inherit: [fixed, hyp, provenance]
+# The tuned recipe has one definition, in kfold.yaml, and this inherits it
+# whole. Copying it would let the k-fold and LOSO experiments drift into
+# training different models while still being compared to each other.
+# `provenance` comes across too, so loso_train.py can run kfold_train's drift
+# check against the tuner's own best_hyperparameters.yaml — see the note at the
+# end of this file about what that check does and does not certify here.
+
+common:
+
+  loso_dir: data/loso       # loso_split.py's output. Each <season>/data.yaml is
+                            # a drop-in --data argument: train/ and val/ from
+                            # the other two seasons, test/ the held-out one.
+                            # Resolved against codebase/, where data/ lives.
+
+  seasons: [summer, winter, autumn]
+                            # Which folds to run. Calendar order, which is the
+                            # reporting order everywhere else in the project.
+
+  variants: [plain, matched]
+                            # Which eval passes each checkpoint gets.
+                            #
+                            # `strict` is DELIBERATELY ABSENT. Capture site is out
+                            # of scope for this experiment: the question is
+                            # whether the detector transfers to an unseen SEASON,
+                            # and a drone surveying a road network flies over the
+                            # same junctions in February that it flew in July, so
+                            # site recurrence across seasons is the deployment
+                            # condition rather than contamination. Excluding it
+                            # would answer a different, compound question
+                            # ("unseen season AND unseen place") on a subsample
+                            # biased toward the junctions nobody revisited.
+                            #
+                            # The trees and the yaml still exist -- loso_split.py
+                            # builds test_strict/ and data_strict.yaml, and the
+                            # composition report counts them -- so adding
+                            # `strict` back here costs one eval pass and no
+                            # retraining. It was measured once before being
+                            # scoped out: the plain-minus-strict deltas had no
+                            # consistent sign across seasons or classes, so the
+                            # headline carries no site-familiarity inflation to
+                            # correct for.
+                            #
+                            # Site IS controlled where it matters and that is not
+                            # negotiable: no capture site spans the train/val
+                            # boundary inside a fold, where both sides are the
+                            # same two seasons and orbit frames really would be
+                            # near-duplicates. loso_split.py enforces it.
+
+  project: run/loso         # run/loso/<season>-seed_<s>/ per run. Resolved
+                            # against codebase/, beside run/kfold and run/tune:
+                            # checkpoints are large and belong with the other
+                            # training output, not in this folder.
+
+  result_dir: result_loso   # tables and figures, resolved against THIS folder.
+                            # The source of record; the paper copy is a copy.
+
+  paper_dir: ../../paper/fig/results
+                            # Where the manuscript's \input{} points. Set to
+                            # null to stop writing into the paper tree.
+
+  pooled_weights: best.pt   # The all-season tuned checkpoint, the control in
+                            # the paired comparison. Same file season_val.py
+                            # scored (md5 c9048a710db9f2c1277726720fed1d12).
+
+  pooled_reference: result/season_summary.json
+                            # season_val.py's output, read for context: the
+                            # per-season val and test cell numbers this model
+                            # already scored. The paired comparison does NOT
+                            # quote them — it re-measures the pooled model on
+                            # `matched` under the settings below — but the
+                            # summary prints them beside it, because a pooled
+                            # `matched` number far outside its own val/test
+                            # cells means the two runs are not comparable and
+                            # something in `val:` has drifted.
+
+  model: ../yolo26n.pt      # Must match kfold.yaml's `common.model` and
+                            # tune.yaml's `train.model`. Path-relative because
+                            # loso_train.py runs from codebase/season/.
+
+  device: 0                 # explicit: raises if CUDA is absent rather than
+                            # silently training on CPU.
+
+  min_batch: 4              # floor for the OOM-halving retry, as in kfold.yaml.
+                            # The starting batch is hyp.batch (8).
+
+  seeds: [0, 1, 2]          # Three, unlike kfold.yaml's one, and the reason is
+                            # the whole design. There are only 3 LOSO folds, and
+                            # they differ in BOTH the training data and the test
+                            # data, so fold-to-fold spread confounds "this
+                            # season is hard" with ordinary run-to-run noise.
+                            # Seeds at fixed fold measure that noise directly,
+                            # which is what lets a per-season gap be reported as
+                            # a gap instead of asserted as one. Drop to [0] only
+                            # for a smoke test.
+
+  primary_head: one2many    # The NMS head we deploy and the one every table
+                            # quotes. one2one is measured on every pass too.
+
+val:
+  # Forwarded to model.val() verbatim, and IDENTICAL to season.yaml's block. The
+  # pooled control is scored here under these settings rather than quoted from
+  # season/result/, but the two must still line up: if this block drifts from
+  # season.yaml's, the LOSO rows and the cross-season table stop being on one
+  # scale and no error would say so.
+  imgsz: 640
+  batch: 8
+  iou: 0.7                  # NMS IoU; affects the one2many path only
+  max_det: 300              # far above the ~1 instance/image here
+  half: false
+  plots: false
+  save_json: false
+  verbose: false            # per-class rows are captured from r.summary() anyway
+
+wandb:
+  project: RoadSight-loso-yolo26n
+  job_type: loso
+  summary_run: true
+
+# -----------------------------------------------------------------------------
+# WHAT THE PROVENANCE CHECK DOES NOT CERTIFY HERE
+# -----------------------------------------------------------------------------
+# It confirms `hyp` is trial 27 of the 100-trial search, unchanged. It does not
+# make those hyperparameters innocent of the held-out season: the search ran on
+# data/data.yaml, whose train split contains summer, winter and autumn images,
+# so every fold inherits a recipe tuned with some sight of its own test domain.
+#
+# The honest alternative is retuning inside each fold — 3 x 100 trials, ~87 h at
+# the measured search rate — which buys a cleaner protocol for a result whose
+# error bars are set by having three folds, not by hyperparameter bias. So the
+# recipe is held fixed across folds, which is the standard choice, and the
+# limitation is stated in the summary rather than papered over.
+# -----------------------------------------------------------------------------

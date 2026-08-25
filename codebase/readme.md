@@ -8,11 +8,12 @@ This folder contains the model training, tuning, and evaluation scripts used for
 - kfold_split.py: Builds the site-grouped stratified K-fold trees under data/folds.
 - kfold_train.py: K-fold cross-validation training, evaluation, and aggregation.
 - kfold.yaml: K-fold configuration, holding the tuned hyperparameters.
-- season_split.py: Slices val/test by season into data/season.
-- season/: Self-contained cross-season evaluation — season_val.py, season.yaml,
-  the tuned checkpoint, and result/ with the tables and figures.
+- season/: Self-contained cross-season work — season_split.py + season_val.py
+  (per-season evaluation of one pooled checkpoint), loso_split.py + loso_train.py
+  + loso.yaml (leave-one-season-out validation, which trains), the tuned
+  checkpoint, and result*/ with the tables and figures.
 - tune_wandb.py: Hyperparameter sweep with Weights and Biases.
-- tune.yaml: Sweep search space configuration.
+- tune/tune.yaml: Sweep search space configuration (with tune/tune.py).
 - bench/: Self-contained edge benchmark — bench.py, the tuned checkpoint, and
   result/ with one CSV + Markdown table per board. Copy this folder to the device.
 - requirements.txt: Python dependencies for these scripts.
@@ -88,7 +89,7 @@ python kfold_train.py
 Notes:
 
 - Configuration is `kfold.yaml`. It carries the tuned hyperparameters from the
-  100-trial `tune.py` search verbatim; `kfold_train.py` re-reads the tuner's
+  100-trial `tune/tune.py` search verbatim; `kfold_train.py` re-reads the tuner's
   `best_hyperparameters.yaml` and aborts if the two have drifted apart. Pass
   `--no-provenance-check` to run a deliberate variant.
 - Folds are discovered from `data/folds/`, not from a `k:` setting, so the config
@@ -122,20 +123,26 @@ each season separately, because a single pooled mAP can hide a season the
 detector is bad at.
 
 ```bash
-python season_split.py            # from codebase/, builds data/season
-cd season && python season_val.py
+cd season
+python season_split.py            # builds data/season
+python season_val.py
 ```
 
 `codebase/season/` is self-contained:
 
 ```
 season/
+  season_split.py             builds the per-season slices in data/season
   season_val.py               the evaluation
   season.yaml                 its configuration
+  loso_split.py               builds the LOSO fold trees in data/loso
+  loso_train.py               the LOSO experiment (this one TRAINS)
+  loso.yaml                   its configuration
   best.pt                     the tuned checkpoint, copied from run/tune/
   best_hyperparameters.yaml   the search result that produced it
-  tune_verify.json            the figures tune.py published for it
-  result/                     tables and figures  <- outputs land here
+  tune_verify.json            the figures tune/tune.py published for it
+  result/                     season_val.py tables and figures
+  result_loso/                loso_train.py tables and figures
 ```
 
 Everything needed to re-run and audit the evaluation is in that folder except the
@@ -153,7 +160,7 @@ Notes:
   trained on all three seasons, so these rows say how well it does on each
   season, not how it would do on a season it had never seen. Site recurrence
   across seasons is not leakage here — the model never trained on any val or
-  test image.
+  test image. For the unseen-season question, see the LOSO section below.
 - The pooled row is measured alongside the cells and checked against
   `tune_verify.json`. If it stops reproducing, the `val:` settings have drifted
   and the per-season rows are on a different scale than the published figure.
@@ -178,6 +185,68 @@ python season_val.py --seasons winter        # one season
 python season_val.py --weights path/to/best.pt --name my-run
 ```
 
+## Leave-One-Season-Out (LOSO) Validation
+
+The experiment the section above cannot be. **This one trains.** Three folds, one
+per season: each trains the tuned recipe from scratch on the other two seasons and
+is tested on the held-out one, so the test season is genuinely out of distribution.
+
+```bash
+cd season
+python loso_split.py              # builds data/loso (once)
+python loso_train.py              # 3 seasons x 3 seeds ~ 3.5 h on the 2080 Ti
+```
+
+Notes:
+
+- `loso_split.py` **discards** the train/valid/test partition and regroups all 1416
+  images by season. That partition exists to give one pooled model an unbiased test
+  set; a fold retrains from scratch, so keeping it would waste 70% of each held-out
+  season on a split no LOSO model may see.
+- The held-out season reaches the model through **no** door. The quiet one is
+  validation: Ultralytics selects `best.pt` on the val set, so the val slice is
+  carved out of the two *training* seasons only, with `kfold_split`'s site-grouped
+  stratified assigner. Every invariant is verified at build time and violations
+  raise rather than warn.
+- Three numbers per fold. `plain` (the whole held-out season) is the headline;
+  `matched` is the held-out season's valid+test images, which the **pooled**
+  checkpoint never trained on either, so both models can be scored on identical
+  images; `val` is in-distribution and a selection statistic, marked as such
+  everywhere.
+- **Capture site is out of scope.** The held-out axis is season and only season.
+  13 of 62 sites appear in more than one season and those images stay in the test
+  set, because a drone surveying a road network flies over the same junctions in
+  February that it flew in July — site recurrence across seasons is the deployment
+  condition, not contamination. A fourth pass, `strict`, drops them; it is built
+  and available but absent from `variants` in `loso.yaml`. Putting it back costs
+  one eval pass and no retraining.
+- Site **is** controlled inside each fold: no capture site spans the train/val
+  boundary, where both sides are the same two seasons and orbit frames of one
+  junction are genuine near-duplicates. That is enforced at build time and is
+  unrelated to the scope decision above.
+- The pooled control is **re-measured** on `matched` under the same `val:` settings
+  rather than quoted from `season/result/`, and the paired difference is the
+  seasonal generalisation gap.
+- Three seeds per fold, unlike k-fold's one: there are only three LOSO folds and
+  they differ in both training and test data, so fold spread confounds season
+  difficulty with run-to-run noise. Seeds measure that noise directly, and every
+  spread verdict is reported against it.
+- Read `caveats` in the summary before quoting anything. Unequal training pools
+  (806-1030 images), three folds is three points, and `hyp` was tuned on a pooled
+  split containing every held-out season.
+- Outputs in `season/result_loso/`: `loso_summary.json`, `loso_table.csv`,
+  `table_loso_results.tex`, and two figures as PNG + PDF + a companion JSON. The
+  `.tex` and its JSON are copied to `paper/fig/results/` as well.
+
+Useful flags:
+
+```bash
+python loso_train.py --seasons winter --seeds 0   # one fold, to smoke-test
+python loso_train.py --eval                       # re-aggregate, no training
+python loso_train.py --no-pooled                  # skip the paired control
+python loso_split.py --dry-run                    # fold sizes, no links written
+```
+
 ## Hyperparameter Tuning (W&B Sweeps)
 
 Run:
@@ -188,7 +257,7 @@ python tune_wandb.py
 
 Notes:
 
-- Sweep settings come from tune.yaml.
+- Sweep settings come from tune/tune.yaml.
 - The script creates a sweep and runs an agent for number_of_trials.
 - It trains from a model config (yolo11s.yaml) and logs each run to W&B.
 - Sweep outputs are saved under run/tune.
@@ -292,6 +361,6 @@ Recommended approach:
 
 1. Verify dataset structure and YAML files in ../data.
 2. Run baseline training with train.py.
-3. Run sweep tuning with tune.py if further optimization is needed.
+3. Run sweep tuning with tune/tune.py if further optimization is needed.
 4. Run k-fold training to put error bars on the tuned result before reporting it.
 5. Run cross-season validation to check no season is being hidden by the average.

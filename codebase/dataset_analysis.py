@@ -2409,26 +2409,34 @@ def _clipped_edge_count(inst):
 
 
 # ----- Hand-picking montage panels -------------------------------------------
-# Leave empty for the automatic selection below. To pin panels yourself, give
-# frame stems (or filenames -- "0625", "0625.jpg", both work) in grid order.
-# Either shape is accepted:
+# The grid is MONTAGE_ROWS deep by one column per season: two example frames per
+# season rather than one row per class. A frame carries whatever classes it
+# actually contains -- often several -- so the rows key nothing and the colour
+# legend is the only class key the figure needs.
+#
+# Leave MONTAGE_FRAMES empty for the automatic selection below. To pin panels
+# yourself, give frame stems (or filenames -- "0625", "0625.jpg", both work) in
+# grid order. Either shape is accepted:
 #
 #   MONTAGE_FRAMES = [                 # rows x columns, None = pick this one
-#       ["0865", "0138", "0705"],      # roundabout  | summer, winter, autumn
-#       ["0890", "1105", "0174"],      # t_intersection
-#       ["0188", "1036", "0777"],      # x_intersection
+#       ["0865", "0138", "0705"],      # summer, winter, autumn
+#       ["0890", "1105", "0174"],
 #   ]
-#   MONTAGE_FRAMES = {("x_intersection", "winter"): "1036"}   # sparse, by name
+#   MONTAGE_FRAMES = {(1, "winter"): "1036"}   # sparse, row index x season name
 #
-# Row names are the class names and column names are the seasons. Rows and
-# columns you leave out are still solved automatically, and the automatic picks
-# route around whatever you pinned. A frame with no labels, the wrong season,
-# the wrong focus class, or one that does not exist is reported and falls back
-# to an automatic pick rather than silently violating the grid. Whatever ends
-# up on the canvas is listed per panel in sample_annotated_frames.json.
+# Column names are the seasons and rows are numbered from 0. Cells you leave out
+# are still solved automatically, and the automatic picks route around whatever
+# you pinned. A frame with no labels, the wrong season, or one that does not
+# exist is reported and falls back to an automatic pick. GPS metadata is not a
+# validity condition for a manual pin. Whatever ends up on the canvas is listed
+# per panel in sample_annotated_frames.json.
+MONTAGE_ROWS = 2
+# Cleared: the previous pins were picked for the retired class-per-row grid
+# (roundabouts on top, t_intersections below), which under the current layout
+# simply spent all six panels on two of the three classes.
 MONTAGE_FRAMES = [
-    ["0854","0147", "0252" ],
-    ["0804","0134", "1276" ]
+    ["0855","0043","0373"],
+    ["0428","0127","0736"],
 ]
 
 
@@ -2476,27 +2484,32 @@ def _normalise_overrides(overrides, n_rows, n_cols, row_names=None,
     return pairs
 
 
-def _select_montage_grid(class_ids, columns, overrides=None, row_names=None):
-    """Fill the season x class grid: one frame per (row, column) cell.
+def _select_montage_grid(n_rows, columns, overrides=None, row_names=None):
+    """Fill the season grid: `n_rows` frames per column, one per (row, column).
 
-    A cell is a constraint pair: the column fixes the season and the row fixes
-    the only class allowed in the frame. The first pass solves all unpinned cells
-    together, using pure-class frames with known GPS ``location_id`` values and
-    making that location unique across the complete grid. Solving globally is
-    important: a greedy early pick can consume the only site available to a
-    scarcer class-season cell.
+    The column fixes the season; the rows carry no constraint of their own, so a
+    panel is free to hold every class its frame contains -- which is what the
+    data looks like, and what the legend already keys. Manual pins are validated
+    against that season only; their GPS metadata is descriptive, not a selection
+    constraint.
 
-    Within each cell, candidates are ordered by the largest clear, unclipped box
-    (`_exemplar_score`), then instance count. The generator fails loudly if the
-    current dataset cannot satisfy the strict pure-class/known-location
-    assignment, so a degraded future grid cannot silently retain a stronger
-    paper caption.
+    The cells are solved together rather than greedily -- a greedy early pick can
+    consume the only site left to a scarcer season -- and the first pass also
+    requires the grid as a whole to show every class at least once, so dropping
+    the per-class rows does not quietly cost the figure its taxonomy coverage.
+    When no such assignment exists that requirement is relaxed and the loss is
+    reported rather than hidden.
+
+    Within a cell, automatic candidates are ordered by whether they hold a fully
+    enclosed box, then by how many classes they show, then by the area of the
+    clearest box and the instance count. Automatic choices still prefer distinct
+    verified sites when that metadata is available.
 
     `overrides` is {(row, col): "0625"} -- see MONTAGE_FRAMES. A pinned frame is
     placed before anything is auto-picked, so the automatic picks route around
     it rather than duplicating it, and only the cells left empty are solved.
 
-    Returns {(row, col): (img, split, focus_class_id, season, counts)}.
+    Returns {(row, col): (img, split, season, counts)}.
     """
     frames = _labelled_frames()
     by_season = defaultdict(list)
@@ -2504,7 +2517,7 @@ def _select_montage_grid(class_ids, columns, overrides=None, row_names=None):
         by_season[entry[2]].append(entry)
 
     metadata = load_metadata()
-    rows = list(class_ids)
+    all_classes = {cid for entry in frames for cid in entry[3]}
     grid, used = {}, set()
     used_locations = set()
 
@@ -2512,16 +2525,18 @@ def _select_montage_grid(class_ids, columns, overrides=None, row_names=None):
         value = metadata.get(entry[0].stem, {}).get("location_id")
         return value if value and value != "unknown" else None
 
-    def candidate_quality(entry, cid):
-        has_enclosed_box = any(i.class_id == cid and _clipped_edge_count(i) == 0
-                               for i in entry[4])
-        return (has_enclosed_box, _exemplar_score(entry[4], cid), entry[3][cid],
+    def candidate_quality(entry):
+        instances = entry[4]
+        has_enclosed_box = any(_clipped_edge_count(i) == 0 for i in instances)
+        clearest = max((_exemplar_score(instances, cid) for cid in entry[3]),
+                       default=0.0)
+        return (has_enclosed_box, len(entry[3]), clearest,
                 sum(entry[3].values()), entry[0].stem)
 
-    # Pinned frames first, so automatic picks cannot repeat their images or GPS
-    # sites. Pins obey the same invariants as automatic selections.
+    # Pinned frames first. Their only data constraint is the column's season;
+    # location metadata must never override an explicit qualitative choice.
     by_stem = {entry[0].stem: entry for entry in frames}
-    pinned = _normalise_overrides(overrides, len(rows), len(columns),
+    pinned = _normalise_overrides(overrides, n_rows, len(columns),
                                   row_names=row_names,
                                   column_names=[s or "untagged" for s in columns])
     for (r, c), ref in pinned:
@@ -2530,85 +2545,91 @@ def _select_montage_grid(class_ids, columns, overrides=None, row_names=None):
             print(f"  note: montage override {ref!r} for row {r}, column {c} is "
                   f"not a labelled frame — falling back to an automatic pick.")
             continue
-        focus = rows[r]
         if entry[2] != columns[c]:
             print(f"  note: montage override {ref!r} is {entry[2] or 'untagged'}, "
                   f"not {columns[c] or 'untagged'} — falling back to an automatic pick.")
             continue
-        if focus not in entry[3]:
-            print(f"  note: montage override {ref!r} does not contain "
-                  f"{class_name(focus)} — falling back to an automatic pick.")
+        if entry[0] in used:
+            print(f"  note: montage override {ref!r} is already pinned to another "
+                  "cell — falling back to an automatic pick.")
             continue
-        loc = location(entry)
-        if set(entry[3]) != {focus}:
-            print(f"  note: montage override {ref!r} contains another class — "
-                  "falling back to an automatic pure-class pick.")
-            continue
-        if loc is None:
-            print(f"  note: montage override {ref!r} has no verified GPS site — "
-                  "falling back to an automatic pick.")
-            continue
-        if loc is not None and loc in used_locations:
-            print(f"  note: montage override {ref!r} repeats GPS site {loc} — "
-                  "falling back to an automatic pick.")
-            continue
-        grid[(r, c)] = (entry[0], entry[1], focus, entry[2], entry[3])
+        grid[(r, c)] = (entry[0], entry[1], entry[2], entry[3])
         used.add(entry[0])
+        loc = location(entry)
         if loc is not None:
+            # Auto-filled cells can still avoid a pinned frame's known site.
             used_locations.add(loc)
 
-    remaining = [(r, c, cid) for r, cid in enumerate(rows)
-                 for c in range(len(columns)) if (r, c) not in grid]
+    remaining = [(r, c) for r in range(n_rows) for c in range(len(columns))
+                 if (r, c) not in grid]
 
     # Keep only the best frame from a site for each cell. The assignment is over
     # sites, not frame IDs: frame-number distance is not geographic evidence.
-    strict_candidates = {}
-    for r, c, cid in remaining:
+    # The per-cell shortlist is capped because the search below backtracks over
+    # it, and the tail of a long list is never the frame a reader would pick.
+    MAX_CANDIDATES = 24
+    candidates = {}
+    for r, c in remaining:
         per_location = {}
         for entry in by_season.get(columns[c], []):
             loc = location(entry)
-            if (entry[0] in used or loc is None or loc in used_locations
-                    or set(entry[3]) != {cid}):
+            if entry[0] in used or loc is None or loc in used_locations:
                 continue
             previous = per_location.get(loc)
-            if previous is None or candidate_quality(entry, cid) > candidate_quality(previous, cid):
+            if previous is None or candidate_quality(entry) > candidate_quality(previous):
                 per_location[loc] = entry
-        strict_candidates[(r, c, cid)] = sorted(
-            per_location.values(), key=lambda e, cid=cid: candidate_quality(e, cid),
-            reverse=True)
+        candidates[(r, c)] = sorted(per_location.values(), key=candidate_quality,
+                                    reverse=True)[:MAX_CANDIDATES]
+
+    order = sorted(remaining, key=lambda cell: len(candidates[cell]))
+    pinned_classes = {cid for entry in grid.values() for cid in entry[3]}
+
+    def solve(index, taken_locations, covered, chosen, require_coverage):
+        if index == len(order):
+            if require_coverage and all_classes - covered:
+                return None
+            return dict(chosen)
+        # More classes still missing than cells left to place cannot be fixed by
+        # descending any further.
+        if require_coverage and len(all_classes - covered) > len(order) - index:
+            return None
+        cell = order[index]
+        for entry in candidates[cell]:
+            loc = location(entry)
+            if loc in taken_locations:
+                continue
+            chosen[cell] = entry
+            found = solve(index + 1, taken_locations | {loc},
+                          covered | set(entry[3]), chosen, require_coverage)
+            if found is not None:
+                return found
+            chosen.pop(cell, None)
+        return None
 
     assignment = None
-    order = sorted(remaining, key=lambda cell: len(strict_candidates[cell]))
-
-    def solve(index, taken_locations, chosen):
-        nonlocal assignment
-        if index == len(order):
-            assignment = dict(chosen)
-            return True
-        cell = order[index]
-        for entry in strict_candidates[cell]:
-            loc = location(entry)
-            if loc not in taken_locations:
-                chosen[cell[:2]] = entry
-                if solve(index + 1, taken_locations | {loc}, chosen):
-                    return True
-                chosen.pop(cell[:2], None)
-        return False
-
-    if all(strict_candidates[cell] for cell in remaining):
-        solve(0, set(used_locations), {})
+    if all(candidates[cell] for cell in remaining):
+        assignment = solve(0, set(used_locations), set(pinned_classes), {}, True)
+        if assignment is None:
+            assignment = solve(0, set(used_locations), set(pinned_classes), {}, False)
+            if assignment is not None:
+                shown = set(pinned_classes).union(
+                    *[set(e[3]) for e in assignment.values()] or [set()])
+                absent = ", ".join(sorted(class_name(c) for c in all_classes - shown))
+                reason = ("the pinned cells leave no room for it"
+                          if grid and not order else
+                          "no such frame comes from an unused verified GPS site")
+                print(f"  note: the montage shows no {absent} — {reason}. Clear or "
+                      "move a cell in MONTAGE_FRAMES to get the class back.")
 
     if assignment is not None:
         for (r, c), entry in assignment.items():
-            cid = rows[r]
-            grid[(r, c)] = (entry[0], entry[1], cid, entry[2], entry[3])
+            grid[(r, c)] = (entry[0], entry[1], entry[2], entry[3])
             used.add(entry[0])
             used_locations.add(location(entry))
     elif remaining:
-        missing = [f"{row_names[r]}/{columns[c] or 'untagged'}"
-                   for r, c, _ in remaining]
+        missing = [f"row {r} / {columns[c] or 'untagged'}" for r, c in remaining]
         raise RuntimeError(
-            "Cannot build a pure-class montage from distinct verified GPS sites "
+            "Cannot build a montage from distinct verified GPS sites "
             f"for all cells: {', '.join(missing)}")
     return grid
 
@@ -2922,24 +2943,26 @@ def add_table_figures(figures, report, raw, plt):
 def add_sample_montage(figures, plt, panels=None):
     """Qualitative figure: real annotated frames with ground-truth boxes drawn.
 
-    A season x class grid: one column per capture season and one row per class.
-    Read down a column and it is what one season looks like across the taxonomy;
-    read across a row and it is how one class is represented across seasons.
-    Samples are pure-class frames from distinct known GPS sites where the data
-    permits, so an off-row colour cannot make the matrix look mislabelled.
+    One column per capture season, `MONTAGE_ROWS` example frames deep: six
+    panels at 2 x 3. Read down a column and it is what one season looks like;
+    read across and it is the same taxonomy under three lighting and cover
+    regimes. Manual choices are constrained by season; GPS metadata, when
+    available, is recorded in the companion manifest but does not veto a panel.
+
+    The rows are deliberately unkeyed. An earlier version made each row a class
+    and labelled the y axis with it, which was a lie the moment a frame held two
+    classes -- most of them do. The colour legend is the class key, and it is the
+    only one the figure needs.
 
     `panels` overrides which frame goes in which cell; it defaults to
     MONTAGE_FRAMES, where the accepted shapes are documented. Anything left
     unset is picked by `_select_montage_grid`.
 
-    Compact row/column keys remain legible at the 237pt single-column print
-    width and make the raster interpretable without repeatedly consulting its
-    caption. Boxes carry no text because even a short badge can cover much of a
-    small x_intersection; the fixed class palette supplies the visual key.
+    Boxes carry no text because even a short badge can cover much of a small
+    x_intersection; the fixed class palette supplies the visual key.
     """
     from matplotlib.patches import Rectangle
 
-    class_ids = sorted(range(len(CLASS_NAMES))) or [0]
     frames = _labelled_frames()
     if not frames:
         return
@@ -2948,17 +2971,17 @@ def add_sample_montage(figures, plt, panels=None):
     # grid never spends a column of a three-column float on "unknown".
     present = {entry[2] for entry in frames}
     columns = [s for s in SEASONS if s in present] or [None]
-    row_names = [class_name(c) for c in class_ids]
+    rows = max(1, MONTAGE_ROWS)
+    row_names = [str(r) for r in range(rows)]
 
     grid = _select_montage_grid(
-        class_ids, columns,
+        rows, columns,
         overrides=MONTAGE_FRAMES if panels is None else panels,
         row_names=row_names)
     if not grid:
         return
 
     cols = len(columns)
-    rows = len(class_ids)
     # Size each cell from the first frame's aspect so the grid stays proportional.
     first = _load_display(next(iter(grid.values()))[0])
     cell_aspect = first.shape[0] / first.shape[1]
@@ -2968,8 +2991,10 @@ def add_sample_montage(figures, plt, panels=None):
     # downscale the rest of the figures in this file are authored for (see
     # FIGURE_DPI), which keeps the legend near 7pt on the page.
     #
-    # Every margin is only what something actually occupies: compact axis keys,
-    # the legend strip at the bottom, and a hairline at the right.
+    # Every margin is only what something actually occupies: the season titles on
+    # top, the legend strip at the bottom, and a hairline either side. The left
+    # margin is a hairline now that the rows carry no class key -- the width it
+    # used to hold went back to the photographs.
     # The height is then solved from the panel geometry rather than guessed, and
     # the margins are set directly instead of by tight_layout, because imshow holds
     # each panel to the frame's aspect: any row whose axes box is taller than
@@ -2977,14 +3002,14 @@ def add_sample_montage(figures, plt, panels=None):
     # in it. tight_layout divides the leftovers evenly and knows nothing about the
     # image aspect, which is exactly how those bands appeared. Solving instead means
     # the axes box already has the photo's aspect, so nothing letterboxes and the
-    # nine frames use the whole float -- the point of a qualitative figure in a
+    # six frames use the whole float -- the point of a qualitative figure in a
     # single column is image area, and text on the canvas is image area spent.
     #
     # The bottom margin is the legend strip: its own height (~0.15in at 8pt) plus
     # the gap that separates it from the last row of panels. Legend text hard
     # against the frames read as another row of the grid, so the gap is the
     # larger half of this number, not a rounding of it.
-    MARGINS = {"left": 0.18, "right": 0.01, "top": 0.20, "bottom": 0.34}
+    MARGINS = {"left": 0.01, "right": 0.01, "top": 0.20, "bottom": 0.34}
     GAP = 0.012  # inter-panel gap, as a fraction of a cell
     fig_w = 4.0
     cell_w = ((fig_w - MARGINS["left"] - MARGINS["right"])
@@ -3012,10 +3037,6 @@ def add_sample_montage(figures, plt, panels=None):
             if r == 0:
                 ax.set_title((columns[c] or "untagged").title(), fontsize=8,
                              fontweight="semibold", pad=2.5)
-            if c == 0:
-                ax.set_ylabel(class_short_label(class_ids[r]), fontsize=8,
-                              fontweight="bold", rotation=0, labelpad=7,
-                              va="center")
             entry = grid.get((r, c))
             if entry is None:
                 # An empty cell keeps its spines rather than vanishing: a gap
@@ -3023,7 +3044,7 @@ def add_sample_montage(figures, plt, panels=None):
                 # is a finding. A missing panel would just look like a bug.
                 ax.set_facecolor("#f0efec")
                 continue
-            img_path, split, focus_cid, season, counts = entry
+            img_path, split, season, counts = entry
             disp = _load_display(img_path)
             h, w = disp.shape[:2]
             if disp.ndim == 2:
@@ -3046,13 +3067,11 @@ def add_sample_montage(figures, plt, panels=None):
             location_id = metadata.get("location_id")
             location_id = location_id if location_id and location_id != "unknown" else None
             manifest.append({"image": img_path.name, "split": split,
-                             "row": row_names[r],
+                             "row": r,
                              "column": columns[c] or "untagged",
-                             "example_of": class_name(focus_cid),
                              "season": season,
                              "location_id": location_id,
                              "location_verified": location_id is not None,
-                             "pure_class_frame": set(counts) == {focus_cid},
                              "classes_present": sorted(class_name(k) for k in counts),
                              "instances": boxes})
 
@@ -3074,14 +3093,20 @@ def add_sample_montage(figures, plt, panels=None):
     seasons_shown = [s for s in columns if s]
     verified_locations = [m["location_id"] for m in manifest
                           if m["location_id"] is not None]
+    multi_class_panels = sum(1 for m in manifest if len(m["classes_present"]) > 1)
     figures.append(_save(fig, "sample_annotated_frames",
                          {"chart": "image_montage",
                           "layout": f"{rows} rows x {cols} columns, one column "
-                                    f"per capture season and one row per class",
+                                    f"per capture season; rows are unkeyed examples",
                           "note": "qualitative examples; boxes in YOLO-normalised cx cy w h",
-                          "selection_policy": "pure-class frames from distinct verified GPS sites",
+                          "selection_policy": "manual panels validated by capture season; "
+                                              "automatic panels prefer distinct verified "
+                                              "GPS sites and class coverage",
                           "columns": [s or "untagged" for s in columns],
-                          "rows": row_names,
+                          "row_count": rows,
+                          "classes_shown": sorted(class_name(c) for c in used_classes),
+                          "all_classes_shown": len(used_classes) == len(CLASS_NAMES),
+                          "multi_class_panels": multi_class_panels,
                           "seasons_shown": seasons_shown,
                           "season_source": tag_source(),
                           "verified_unique_locations": sorted(set(verified_locations)),
@@ -3123,7 +3148,7 @@ FIGURE_META = [
      "Small / medium / large instances per class, using COCO thresholds scaled to the frame."),
     ("sample_annotated_frames", "Sample annotated frames",
      "Qualitative examples with ground-truth boxes coloured by class: one "
-     "column per capture season and one row per class."),
+     "column per capture season and two example frames deep."),
     ("bbox_width_height_scatter", "Width versus height by class",
      "Instance width against height in pixels, coloured by class."),
     ("object_center_heatmap", "Box centre spatial distribution",

@@ -1,0 +1,94 @@
+{
+  "note": "tuned vs untuned yolo26n on one evaluation standard; control isolates cos_lr, which is not a searched parameter",
+  "sources": {
+    "untuned": "/media/ubuntu/ssd/github/roadsight/codebase/run/recipe/yolo26n/eval.json",
+    "control": "/media/ubuntu/ssd/github/roadsight/codebase/run/recipe/yolo26n-coslr/eval.json",
+    "tuned": "/media/ubuntu/ssd/github/roadsight/codebase/season/tune_verify.json"
+  },
+  "thresholds": {
+    "noise_floor": 0.032,
+    "kfold_fold_std": 0.0196
+  },
+  "cells": [
+    {
+      "split": "val",
+      "head": "one2one",
+      "mAP50": {
+        "untuned": 0.7560075149261737,
+        "control": 0.742136852422593,
+        "tuned": 0.7731321844886887,
+        "total": 0.017124669562515016,
+        "schedule": -0.01387066250358071,
+        "search": 0.030995332066095727
+      },
+      "mAP50-95": {
+        "untuned": 0.4084044087191722,
+        "control": 0.40949947530421016,
+        "tuned": 0.4278532313276617,
+        "total": 0.019448822608489458,
+        "schedule": 0.0010950665850379404,
+        "search": 0.018353756023451517
+      }
+    },
+    {
+      "split": "val",
+      "head": "one2many",
+      "mAP50": {
+        "untuned": 0.7714393979698512,
+        "control": 0.7710761303653725,
+        "tuned": 0.7855842432499204,
+        "total": 0.014144845280069207,
+        "schedule": -0.0003632676044786898,
+        "search": 0.014508112884547897
+      },
+      "mAP50-95": {
+        "untuned": 0.41783744224566405,
+        "control": 0.42218730011216826,
+        "tuned": 0.43638370559662676,
+        "total": 0.01854626335096271,
+        "schedule": 0.004349857866504214,
+        "search": 0.014196405484458496
+      }
+    },
+    {
+      "split": "test",
+      "head": "one2one",
+      "mAP50": {
+        "untuned": 0.7780164349356186,
+        "control": 0.7501956637103421,
+        "tuned": 0.800666053346688,
+        "total": 0.022649618411069383,
+        "schedule": -0.027820771225276486,
+        "search": 0.05047038963634587
+      },
+      "mAP50-95": {
+        "untuned": 0.42894490317149997,
+        "control": 0.42912832121542543,
+        "tuned": 0.45954499639841195,
+        "total": 0.030600093226911984,
+        "schedule": 0.00018341804392546512,
+        "search": 0.03041667518298652
+      }
+    },
+    {
+      "split": "test",
+      "head": "one2many",
+      "mAP50": {
+        "untuned": 0.7992825732140411,
+        "control": 0.7693217184287838,
+        "tuned": 0.813258439980365,
+        "total": 0.013975866766323897,
+        "schedule": -0.02996085478525723,
+        "search": 0.043936721551581126
+      },
+      "mAP50-95": {
+        "untuned": 0.45227204841911184,
+        "control": 0.445775325085549,
+        "tuned": 0.4686407133469345,
+        "total": 0.016368664927822685,
+        "schedule": -0.006496723333562826,
+        "search": 0.02286538826138551
+      }
+    }
+  ]
+}

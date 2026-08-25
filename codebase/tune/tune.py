@@ -1,65 +1,97 @@
-from datetime import datetime
+"""RoadSight hyperparameter search. Config lives in tune.yaml.
+
+    cd codebase && python tune/tune.py
+
+Stock Ultralytics tuning: `Tuner` with a custom search space, run exactly as the
+hyperparameter-tuning guide describes. Everything the search produces is written
+to disk by Ultralytics itself --
+
+    tune_results.ndjson        one JSON record per trial (iteration, fitness, hyp)
+    best_hyperparameters.yaml  the winning configuration
+    tune_fitness.png           fitness vs trial, the figure the paper uses
+    tune_scatter_plots.png     per-parameter fitness scatter
+    weights/best.pt            the tuned checkpoint
+
+-- so there is no experiment-tracker integration here. Ultralytics' own W&B
+callbacks are training-level (`Tuner` registers none, and each trial runs in its
+own subprocess), so enabling them during a search yields one run per trial and no
+sweep-level view. The files above are the record.
+
+WHAT THIS ADDS OVER `model.tune(...)`
+-------------------------------------
+Two things, both small:
+
+  1. The configuration lives in tune.yaml rather than in a call signature, so the
+     reasoning behind each value sits next to it and kfold.yaml can cite the file
+     as provenance for the recipe it inherits.
+  2. After the search, the winning checkpoint is re-scored on val AND test and
+     compared against the same model's untuned model-zoo entry. The tuner's own
+     fitness is a maximum over ~100 noisy epochs; it is not the number to report.
+
+TWO SETTINGS THE TUNER REQUIRES
+-------------------------------
+`save` and `val` must both stay true. Tuner reads each trial's fitness back out
+of the saved checkpoint -- `torch_load(ckpt_file)["train_metrics"]` on best.pt or
+last.pt -- so with save=false there is no checkpoint to read, and with val=false
+there are no validation metrics in it. The minimal example in the tuning guide
+passes save=False, val=False; that works for a smoke test on coco8 and would
+quietly degrade a real search.
+"""
+
 from pathlib import Path
-from ultralytics import YOLO
-from ultralytics.engine.tuner import Tuner
 import json
 import os
+
 import yaml
-import wandb
+from ultralytics import YOLO
+from ultralytics.engine.tuner import Tuner
 
-os.system("clear")  # clear terminal
+# Two anchors, the split season_val.py and loso_train.py use. HERE owns what
+# belongs to this folder -- the config. CODEBASE owns the shared trees: data/ is
+# the dataset every stage reads, run/ is where training output lives with the
+# other sweeps. Anchoring on the file rather than the cwd means the script runs
+# the same from the repo root, from codebase/, or from codebase/tune/.
+HERE = Path(__file__).resolve().parent      # codebase/tune
+CODEBASE = HERE.parent                      # codebase -- where data/ and run/ live
+CONFIG = HERE / "tune.yaml"
 
-# Everything is anchored to this file's directory, not the cwd, so the script
-# runs the same from the repo root as from codebase/.
-ROOT_DIR = Path(__file__).resolve().parent
-CONFIG = ROOT_DIR / "tune.yaml"
-
-
-# The search algorithm this subclasses (BLX-alpha crossover + log-normal
-# mutation with a decaying sigma) has no paper of its own; see the ACADEMIC
-# REFERENCES block in tune.yaml for the per-mechanism citations and DOIs.
-class ConfigTuner(Tuner):
-    """Tuner that snaps declared hyperparameters to integers.
-
-    Ultralytics' Tuner int-rounds only close_mosaic and epochs, so any other
-    integer-valued search key (batch, nbs, mask_ratio, ...) is emitted as a
-    float. A float batch reaches torch's BatchSampler and raises ValueError,
-    which Tuner catches and records as fitness=0.0 — every trial fails silently.
-    """
-
-    def __init__(self, args, int_params=None, _callbacks=None):
-        self.int_params = int_params or {}
-        super().__init__(args=args, _callbacks=_callbacks)
-
-    def _mutate(self, *args, **kwargs):
-        hyp = super()._mutate(*args, **kwargs)
-        for k, step in self.int_params.items():
-            if k not in hyp:
-                continue
-            step = max(int(step or 1), 1)
-            lo, hi = self.space[k][0], self.space[k][1]
-            v = max(int(round(hyp[k] / step)) * step, step)
-            hyp[k] = int(min(max(v, lo), hi))
-        return hyp
+NOISE_FLOOR = 0.032   # split-to-split std over the 17-run sweep; see kfold.yaml
 
 with open(CONFIG) as f:
     cfg = yaml.safe_load(f)
 
 tuner_cfg = cfg.get("tuner", {})
 train_cfg = cfg.get("train", {})
-space = cfg[tuner_cfg.get("use_space", "space")]
+space = cfg["space"]
 
 TRIALS = tuner_cfg.get("iterations", 100)
-MODEL = train_cfg.get("model", "yolo26n.pt")
+MODEL = train_cfg.get("model", "yolo11s.pt")
 
-# Relative dataset paths in tune.yaml are read as relative to this file, matching
-# how train.py resolves data/data.yaml.
+# Relative dataset paths in tune.yaml resolve against codebase/, matching how
+# train.py resolves data/data.yaml -- NOT against this folder, which holds no data.
 if train_cfg.get("data") and not os.path.isabs(train_cfg["data"]):
-    train_cfg["data"] = str(ROOT_DIR / train_cfg["data"])
+    train_cfg["data"] = str(CODEBASE / train_cfg["data"])
 
-SESSION_NAME = f"fine-tune-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{TRIALS}"
-PROJECT_NAME = f"RoadSight-tune-{os.path.splitext(os.path.basename(MODEL))[0]}-{TRIALS}"
-PROJECT_DIR = str(ROOT_DIR / "run/tune" / PROJECT_NAME)
+# The tune_dir must be STABLE across invocations, because that is what makes a
+# search resumable. Tuner counts the rows already in tune_results.ndjson and
+# continues from there:
+#
+#     start = len(self._load_local_results())   if tune_file.exists()
+#     for i in range(start, iterations): ...
+#
+# So finishing 100 trials and then re-running with iterations: 300 runs trials
+# 101-300 against the accumulated history, rather than starting over. It is
+# automatic -- there is no resume flag to set. Neither a timestamp nor the trial
+# count may appear in the path, or every invocation lands in a fresh directory
+# and silently starts from zero.
+#
+# To start a clean search instead: change `tuner.session`, or move the existing
+# session directory aside.
+SESSION_NAME = tuner_cfg.get("session") or "main"
+PROJECT_NAME = f"RoadSight-tune-{Path(MODEL).stem}"
+# run/ lives beside the other sweeps under codebase/, not inside this folder:
+# checkpoints are large and belong with kfold and loso output.
+PROJECT_DIR = str(CODEBASE / "run/tune" / PROJECT_NAME)
 
 model = YOLO(MODEL)
 tune_args = {
@@ -72,135 +104,75 @@ tune_args = {
 # strip null-valued keys so Ultralytics' own defaults apply
 tune_args = {k: v for k, v in tune_args.items() if v is not None}
 
-wandb.init(project=PROJECT_NAME, name=SESSION_NAME, config=tune_args)
-
-# Trials train in a subprocess, so the parent's trainer callbacks never fire and
-# Ultralytics' built-in W&B integration would open one run per trial. Disabling
-# W&B for children (after the parent run exists) keeps a single tuning run.
-if not tuner_cfg.get("per_trial_wandb", False):
-    os.environ["WANDB_MODE"] = "disabled"
-
-tuner = ConfigTuner(args=tune_args, int_params=tuner_cfg.get("int_params"))
+tuner = Tuner(args=tune_args)
 tuner(iterations=TRIALS, cleanup=tuner_cfg.get("cleanup", False))
 
-# ---------------------------------------------------------------------------
-# Post-run: replay the trial history into W&B, then verify the tuned model.
-# ---------------------------------------------------------------------------
 tune_dir = Path(tuner.tune_dir)
-results_ndjson = tune_dir / "tune_results.ndjson"      # NOT .csv -- see below
 best_yaml = tune_dir / "best_hyperparameters.yaml"
-
-# Ultralytics 8.4.60 writes NDJSON, one JSON object per trial
-# (engine/tuner.py:131 sets `self.tune_file = self.tune_dir / "tune_results.ndjson"`,
-# appended by _save_local_result). An earlier version of this script read
-# `tune_results.csv`, which that release never creates, so the whole W&B replay
-# block below silently did nothing. Each record is:
-#     {"iteration": int, "fitness": float, "hyperparameters": {...},
-#      "datasets": {...}, "save_dirs": {...}}
-trials = []
-if results_ndjson.exists():
-    for line in results_ndjson.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line:
-            try:
-                trials.append(json.loads(line))
-            except json.JSONDecodeError:
-                pass  # a trial killed mid-write leaves a partial line
-    trials.sort(key=lambda r: r.get("iteration", 0))
-else:
-    print(f"WARNING: {results_ndjson} not found -- nothing to replay")
-
-if trials:
-    best_so_far = float("-inf")
-    for r in trials:
-        fit = float(r.get("fitness") or 0.0)
-        best_so_far = max(best_so_far, fit)
-        hyp = r.get("hyperparameters", {})
-        wandb.log({"trial": r.get("iteration", 0), "fitness": fit,
-                   "best_fitness": best_so_far,
-                   **{f"hp/{k}": hyp[k] for k in space if k in hyp}})
-
-    best = max(trials, key=lambda r: float(r.get("fitness") or 0.0))
-    wandb.summary["best_fitness"] = float(best.get("fitness") or 0.0)
-    wandb.summary["best_trial"] = best.get("iteration")
-    print(f"\nbest trial {best.get('iteration')} -- fitness {best.get('fitness')}")
-
-    art = wandb.Artifact("tune_results", type="dataset")
-    art.add_file(str(results_ndjson))
-    if best_yaml.exists():
-        art.add_file(str(best_yaml))
-    wandb.log_artifact(art)
-
+print(f"\nsearch output: {tune_dir}")
 if best_yaml.exists():
-    raw = "\n".join(l for l in best_yaml.read_text(encoding="utf-8").splitlines()
-                    if not l.startswith("#"))
-    for k, v in (yaml.safe_load(raw) or {}).items():
-        wandb.summary[f"best_hp/{k}"] = v
+    print(f"best hyperparameters: {best_yaml}")
 
-# --- verification on the held-out split, through both heads -------------------
-# The tuner optimises fitness = val mAP50-95 computed DURING training, and that
-# validation always runs through the one2one (NMS-free) head: the `end2end`
-# override lives in the standalone branch of BaseValidator.__call__
-# (engine/validator.py:172), which the in-training path never reaches. Nor can a
-# callback fix it -- Tuner runs each trial via `subprocess.run` (tuner.py:513),
-# so no parent-process callback fires inside a trial.
+# ---------------------------------------------------------------------------
+# Verification: re-score the winning checkpoint on both splits.
 #
-# WE DEPLOY THE one2many (NMS) HEAD, which is consistently the more accurate one
-# on this dataset. Fitness is therefore a PROXY for what we ship, and the tuned
-# checkpoint has to be re-scored explicitly or the number that justified the
-# search is not the number that ships.
-#
-# Test is used ONLY here, once, after the search has fully finished. It is never
-# an optimisation target -- the search runs on `split: val` (see tune.yaml).
-DEPLOY_HEAD = "one2many"          # what we export and run on the edge device
+# The tuner optimises fitness = val mAP50-95 computed DURING training, which is a
+# maximum over ~100 noisy epochs. Test is used ONLY here, once, after the search
+# has fully finished -- never as an optimisation target.
+# ---------------------------------------------------------------------------
 
-# Current untuned reference: run/recipe/yolo26n, test split, one2many head.
-BASELINE = {"mAP50": 0.7993, "mAP50-95": 0.4523}
+# Untuned reference: this same model's model-zoo entry, READ rather than
+# hardcoded. Two floats copied in by hand go stale the moment `train.model`
+# changes, and the stale pair still prints a plausible-looking delta.
+BASELINE_EVAL = CODEBASE / "run/recipe" / Path(MODEL).stem / "eval.json"
+
+
+def untuned_reference():
+    """{mAP50, mAP50-95} for the untuned recipe on test, or None if absent."""
+    if not BASELINE_EVAL.exists():
+        return None
+    doc = json.loads(BASELINE_EVAL.read_text(encoding="utf-8"))
+    block = doc["splits"]["test"]
+    block = block.get("metrics", block)          # two eval.json layouts ship
+    row = block.get(doc.get("primary_head")) or next(iter(block.values()))
+    return {"mAP50": row["mAP50"], "mAP50-95": row["mAP50-95"]}
+
 
 best_pt = tune_dir / "weights" / "best.pt"
-if best_pt.exists():
-    print(f"\n=== verifying {best_pt} ===")
-    print(f"{'split':<6}{'head':<10}{'mAP50':>9}{'mAP50-95':>10}{'P':>8}{'R':>8}")
-    verify = {}
-    for split in ("val", "test"):
-        for e2e, tag in ((True, "one2one"), (False, "one2many")):
-            m = YOLO(str(best_pt))
-            head = m.model.model[-1]
-            if not getattr(head, "end2end", False):
-                if not e2e:
-                    continue      # not an end2end model: only one head exists
-            else:
-                head.end2end = e2e
-            r = m.val(data=train_cfg["data"], split=split, device=train_cfg.get("device", 0),
-                      plots=False, verbose=False, project=str(tune_dir),
-                      name=f"verify-{split}-{tag}", exist_ok=True)
-            verify[f"{split}/{tag}"] = {"mAP50": float(r.box.map50), "mAP50-95": float(r.box.map),
-                                        "precision": float(r.box.mp), "recall": float(r.box.mr)}
-            mark = "  <- DEPLOYED" if (split == "test" and tag == DEPLOY_HEAD) else ""
-            print(f"{split:<6}{tag:<10}{r.box.map50:>9.4f}{r.box.map:>10.4f}"
-                  f"{r.box.mp:>8.3f}{r.box.mr:>8.3f}{mark}")
-            del m
+if not best_pt.exists():
+    raise SystemExit(f"{best_pt} not found -- the search produced no checkpoint")
 
-    # The number that decides whether the search was worth 26 hours.
-    shipped = verify.get(f"test/{DEPLOY_HEAD}")
-    if shipped:
-        d50 = shipped["mAP50"] - BASELINE["mAP50"]
-        d = shipped["mAP50-95"] - BASELINE["mAP50-95"]
-        print(f"\nvs untuned yolo26n (test, {DEPLOY_HEAD}): "
-              f"mAP50 {BASELINE['mAP50']:.4f} -> {shipped['mAP50']:.4f} ({d50:+.4f}) | "
-              f"mAP50-95 {BASELINE['mAP50-95']:.4f} -> {shipped['mAP50-95']:.4f} ({d:+.4f})")
-        if max(abs(d50), abs(d)) < 0.032:
-            print("NOTE: |delta| is inside the 0.032 split-to-split standard deviation "
-                  "measured across the 17-run sweep. Treat a gain this size as unproven "
-                  "without repeated seeds or k-fold.")
-        verify["delta_vs_untuned"] = {"mAP50": d50, "mAP50-95": d}
+print(f"\n=== verifying {best_pt} ===")
+print(f"{'split':<6}{'mAP50':>9}{'mAP50-95':>10}{'P':>8}{'R':>8}")
+verify = {}
+for split in ("val", "test"):
+    m = YOLO(str(best_pt))
+    r = m.val(data=train_cfg["data"], split=split, device=train_cfg.get("device", 0),
+              plots=False, verbose=False, project=str(tune_dir),
+              name=f"verify-{split}", exist_ok=True)
+    verify[split] = {"mAP50": float(r.box.map50), "mAP50-95": float(r.box.map),
+                     "precision": float(r.box.mp), "recall": float(r.box.mr)}
+    print(f"{split:<6}{r.box.map50:>9.4f}{r.box.map:>10.4f}"
+          f"{r.box.mp:>8.3f}{r.box.mr:>8.3f}")
+    del m
 
-    # Disk first: a W&B export has silently dropped columns before.
-    (tune_dir / "verify.json").write_text(json.dumps(verify, indent=2), encoding="utf-8")
-    wandb.summary.update({f"verify/{k}/{kk}": vv for k, v in verify.items()
-                          if isinstance(v, dict) for kk, vv in v.items()})
-    print(f"\nwritten to {tune_dir / 'verify.json'}")
+# The number that decides whether the search was worth the GPU time.
+baseline = untuned_reference()
+if baseline is None:
+    print(f"\nWARNING: {BASELINE_EVAL} not found -- no untuned reference to compare "
+          f"against. Run the model-zoo recipe for this model first.")
 else:
-    print(f"WARNING: {best_pt} not found -- skipping verification")
+    shipped = verify["test"]
+    d50 = shipped["mAP50"] - baseline["mAP50"]
+    d = shipped["mAP50-95"] - baseline["mAP50-95"]
+    print(f"\nvs untuned {Path(MODEL).stem} (test): "
+          f"mAP50 {baseline['mAP50']:.4f} -> {shipped['mAP50']:.4f} ({d50:+.4f}) | "
+          f"mAP50-95 {baseline['mAP50-95']:.4f} -> {shipped['mAP50-95']:.4f} ({d:+.4f})")
+    if max(abs(d50), abs(d)) < NOISE_FLOOR:
+        print(f"NOTE: |delta| is inside the {NOISE_FLOOR} split-to-split standard "
+              "deviation measured across the 17-run sweep. Treat a gain this size "
+              "as unproven without repeated seeds or k-fold.")
+    verify["delta_vs_untuned"] = {"mAP50": d50, "mAP50-95": d}
 
-wandb.finish()
+(tune_dir / "verify.json").write_text(json.dumps(verify, indent=2), encoding="utf-8")
+print(f"\nwritten to {tune_dir / 'verify.json'}")

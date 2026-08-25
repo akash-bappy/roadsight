@@ -33,6 +33,7 @@ __pycache__/
 # Generated symlink trees -- rebuild with kfold_split.py / season_split.py
 /codebase/data/folds
 /codebase/data/season
+/codebase/data/loso
 
 
 # IGNORE MODELs 
@@ -53,4 +54,7 @@ calibration_image_sample_data_20x128x128x3_float32.npy
 codebase/yolo26n_ncnn_model
 codebase/yolo26n_saved_model
 
-
+# Ultralytics `cache: disk` writes one .npy beside every image (2.3 GB for this
+# dataset). Derived data, rebuilt on demand, and it lands inside data/*/images/
+# where it would otherwise be picked up by `git add -A`.
+codebase/data/**/*.npy

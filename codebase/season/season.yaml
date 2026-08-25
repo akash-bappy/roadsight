@@ -38,6 +38,14 @@
 # season's images -- not how it would do on a season it had never seen. Those are
 # different questions and this file answers the first.
 #
+# The second question now has its own experiment beside this one: loso.yaml and
+# loso_train.py, which train a model per season on the other two. That is where a
+# generalisation claim comes from; nothing in this file can support one. The two
+# meet on the `matched` slice -- the held-out season's val+test images, which
+# neither model trained on -- where loso_train.py re-measures THIS checkpoint as
+# its control, under the `val:` settings below. Change that block and the two
+# experiments stop being on one scale.
+#
 # Consequently the slices are slices, not resplits: the three val cells partition
 # data/valid exactly and the three test cells partition data/test exactly
 # (verified at build time). A per-season row and the pooled row therefore

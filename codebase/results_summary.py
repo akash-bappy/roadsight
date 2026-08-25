@@ -28,8 +28,9 @@ evaluation, and it has no per-class breakdown. Both of those need `model.val()`
 against saved weights; neither can be recovered from a finished run directory.
 The records say so in `metrics_source`, and anything derived from them inherits
 it. Two rows are kept per run: the best epoch by Ultralytics' own fitness
-(0.1*mAP50 + 0.9*mAP50-95, the quantity `best.pt` is selected on, so this is the
-row that describes the checkpoint) and the final epoch.
+(mAP50-95 alone -- `Metric.fitness()` weights [P, R, mAP50, mAP50-95] as
+[0, 0, 0, 1], so mAP50 contributes nothing; this is the quantity `best.pt` is
+selected on, so it is the row that describes the checkpoint) and the final epoch.
 
 PROVENANCE, AND WHY IT IS CHECKED. Each record compares the `data:` path baked
 into `args.yaml` against the current `data/data.yaml`. As of 2026-08-04 every
@@ -422,7 +423,8 @@ def baseline_table(summary, group="baseline"):
         "metric_units": "fraction of 1; multiply by 100 for the percentages a "
                         "detection table conventionally prints",
         "metrics_source": "results.csv (val split during training), best epoch by "
-                          "fitness = 0.1*mAP50 + 0.9*mAP50-95",
+                          "fitness = mAP50-95 (Ultralytics weights [0,0,0,1] "
+                          "over P/R/mAP50/mAP50-95)",
         "selection": "highest-fitness run per model across batch sizes",
         "complexity_source": f"architecture YAML built at nc={nc}, imgsz=640",
         "runs_considered": len(records),

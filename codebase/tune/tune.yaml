@@ -1,33 +1,341 @@
 # =============================================================================
-# roadsight — YOLO26 detection hyperparameter tuning configuration
+# roadsight — YOLO11 detection hyperparameter tuning configuration
 # =============================================================================
 # Consumed by tune.py. Three sections:
 #
 #   tuner:      meta-settings for the evolutionary search itself
 #   train:      FIXED training args, identical for every trial (not searched)
 #   space:      SEARCHED hyperparameters — [min, max] or [min, max, gain]
-#   space_full: every parameter Ultralytics' Tuner can search (opt-in)
 #
 # Dataset context these values are tuned for:
-#   562 train / 70 val / 70 test images (data/data.yaml), 3 classes
+#   977 train / 210 val / 229 test images (data/data.yaml), 3 classes
 #   (roundabout, t_intersection, x_intersection), OBJECT DETECTION.
 #   Nadir/oblique drone imagery, 960x640 native, DJI FC6310R at 18-91 m AGL,
 #   gimbal pitch -60 to -65 deg, flight yaw spanning the full +/-180 deg.
-#   Seasons: 506 summer / 192 winter — a large appearance shift.
-#   Only 372 train instances over 562 images (49 of them deliberate
-#   backgrounds), so this is a SMALL, SPARSELY-ANNOTATED dataset: the
-#   Ultralytics fine-tuning guide's small-data advice applies — lower LR,
-#   softer augmentation, early stopping.
+#   Seasons across all splits: 420 summer / 386 winter / 610 autumn — a large
+#   appearance shift, and the axis the LOSO experiment holds out.
+#   The train split is 977 images carrying 2,201 instances, 98 of them
+#   deliberate background frames: ~2.25 instances per image. Small by detection
+#   standards, so the Ultralytics fine-tuning guide's small-data advice is
+#   relevant, but not the sparsely-annotated regime an earlier version of this
+#   note claimed (it said 372 instances over 562 images, understating the
+#   instance count roughly sixfold).
 #   Hardware: single RTX 2080 Ti (11 GB), verified via nvidia-smi.
 #
 # Implementation sources:
-#   https://docs.ultralytics.com/guides/yolo26-training-recipe
 #   https://docs.ultralytics.com/guides/finetuning-guide
 #   https://docs.ultralytics.com/guides/model-training-tips
 #   https://docs.ultralytics.com/guides/hyperparameter-tuning
 #   https://docs.ultralytics.com/modes/train
 #   https://docs.ultralytics.com/reference/engine/tuner
 #
+# -----------------------------------------------------------------------------
+# TUNER META
+# -----------------------------------------------------------------------------
+tuner:
+  iterations: 300           # BUDGET. yolo11s trains at ~9.1 s/epoch here
+                            # (measured: 100 epochs in 15.2 min at batch 16), and
+                            # patience: 100 at epochs: 100 means nothing stops
+                            # early, so every trial costs the full ~15 min:
+                            #   100 trials = ~25 h
+                            #   300 trials = ~76 h
+                            # 300 is the right budget for a 25-gene space -- the
+                            # earlier 100-trial sweep produced a winner that was
+                            # indistinguishable from the best of 100 random draws.
+                            # The search is RESUMABLE (see `session` and
+                            # train.resume), so stopping partway and continuing,
+                            # or raising this number later, both work.
+                            # Epochs are held at the production value of 100
+                            # rather than shortened: Ultralytics' guide warns
+                            # that hyperparameters from "short or small-scale
+                            # tuning runs are rarely optimal for real-world
+                            # training" and that quick tuning "may bias
+                            # parameters toward faster convergence or short-term
+                            # validation gains that do not generalize".
+  session: main             # tune_dir name, and it is STABLE on purpose.
+                            # Tuner resumes by counting rows already in
+                            # tune_results.ndjson, so finishing 100 trials and
+                            # then re-running with iterations: 300 continues at
+                            # trial 101 against the accumulated history instead
+                            # of starting over. This requires train.resume:
+                            # true as well -- see the note there; a stable name
+                            # alone is NOT enough. Change this (or move the old
+                            # directory) to start a clean search.
+
+  cleanup: false            # false keeps per-trial weights (costs disk)
+
+  # EDITING `space` MID-RUN: it degrades the search rather than breaking it, but
+  # know what it does. _local_results_to_array reads each historical trial as
+  #   [r["hyperparameters"].get(k, getattr(self.args, k)) for k in self.space]
+  # so a gene ADDED after some trials have run is read from every older parent as
+  # the same fallback -- its train: value -- leaving the crossover no diversity on
+  # that gene until fresh trials accumulate. A gene REMOVED is simply not read,
+  # and a widened or narrowed range is applied at mutation time. Nothing errors.
+  # (An earlier version of this note claimed the results file was a CSV whose
+  # columns would stop matching. It is NDJSON, one dict per trial, and it does
+  # not have that failure mode.)
+
+  # Evolution internals are NOT exposed by Tuner.__call__ — listed for reference:
+  #   parents  = 9      top-N configs used for BLX-alpha crossover
+  #   mutation = 0.5    per-gene mutation probability
+  #   sigma    = 0.2 -> 0.1, linearly decayed over the first 300 iterations
+  # Fitness for DETECTION (ultralytics 8.4.60, Metric.fitness) is
+  #   w = [0.0, 0.0, 0.0, 1.0] over [P, R, mAP50, mAP50-95]
+  # i.e. box mAP50-95 alone. Precision, recall and mAP50 do not enter the
+  # objective at all — a trial that trades recall for mAP50-95 still wins.
+
+  # Optional distributed tuning across machines (Ultralytics MongoDB Atlas mode):
+  # mongodb_uri: "mongodb+srv://user:pass@cluster.mongodb.net/"
+  # mongodb_db: ultralytics
+  # mongodb_collection: roadsight_tune
+
+# -----------------------------------------------------------------------------
+# FIXED TRAIN ARGS — held constant across all trials
+# -----------------------------------------------------------------------------
+# WHAT IS NOT LISTED BELOW
+# -----------------------
+# Everything absent takes the Ultralytics default. The block used to carry 45
+# keys, 27 of which only restated a default; they are gone, and the resolved
+# configuration is byte-identical without them.
+#
+# Three of those restatements were previously project overrides carried over
+# from the YOLO26 recipe, and were reverted to the default deliberately:
+#   close_mosaic  0 -> 10   the 0 was measured on yolo26s (mAP50-95 .4110 over
+#                           epochs 81-90 vs .4027 over 91-100); model-specific,
+#                           never repeated for yolo11s.
+#   cos_lr    true -> false the YOLO26 recipe used cosine decay. A matched
+#                           control run measured its effect at +0.0002 /
+#                           -0.0065 mAP50-95 -- nothing. `lrf` is searched and
+#                           shapes the schedule instead.
+#   patience    20 -> 100   the 20 was justified by YOLO26's E2ELoss head ramp,
+#                           which YOLO11 has no equivalent of. At epochs: 100
+#                           the default means early stopping never fires, which
+#                           also removes it as a factor in which config wins.
+#                           Costs ~25.3 h for 100 trials rather than ~23.5 h.
+
+train:
+
+  # --- model & data ---------------------------------------------------------
+  model: yolo11s.pt         # the configuration carried forward by the
+                            # validation-split deployment gate. yolo11n/m also
+                            # fit 11 GB here; changing size is a
+                            # separate comparison sweep, not a searched gene.
+  data: data/data.yaml      # relative to codebase/ — tune.py is run from there
+  pretrained: true          # transfer learning — essential at 977 train images
+
+  # --- schedule -------------------------------------------------------------
+  epochs: 100               # tuning budget. Production retrain of the winning
+                            # config should use 300+ (model-training-tips).
+  mosaic: 0.5               # SEED VALUE for trial 1. Tuner's first iteration runs
+                            # the UNMUTATED base config and every later trial
+                            # mutates from the best-so-far, so the base should be
+                            # the best config we already know -- otherwise trial
+                            # 1 burns an hour on Ultralytics' default mosaic=1.0,
+                            # which we measured as worse on this 977-image set.
+                            # `mosaic` is also a search gene, so this is only the
+                            # starting point, not a constraint.
+  batch: 16                 # FIXED, not searched, and the reason is nbs.
+                            # accumulate = round(nbs/batch) = round(64/16) = 4
+                            # holds the effective batch at 64 for every value in
+                            # the old [8, 32] range, so batch could move only
+                            # BatchNorm-statistic quality and trial speed, not
+                            # the optimizer. The 100-trial yolo26n search
+                            # confirms it: corr(batch, fitness) = -0.09, and the
+                            # per-batch mean fitness spanned 0.0074 against a
+                            # trial standard deviation of 0.0112 -- no signal.
+                            # It also cost the only int-valued gene, and with it
+                            # gone the stock Ultralytics Tuner suffices.
+                            # The b8/b16/b32 = 1.35/2.62/5.18 GB figures that
+                            # sat here were measured on yolo26n; yolo11s is
+                            # larger and its smoke runs sat at ~4.2 GB at b16.
+                            # Never use AutoBatch (-1 / 0.80) here: it would pick
+                            # a different batch per trial *outside* the search
+                            # record, so the CSV would not describe the run.
+  imgsz: 640                # NOTE: source images are 960x640, so 640 letterboxes
+                            # to 640x427 and throws away a third of the linear
+                            # resolution. The ~5.9 GB projection for imgsz 960
+                            # at batch 16 was measured on yolo26n; yolo11s is
+                            # 3.8x the parameters, so re-measure before assuming
+                            # native resolution fits. Decide before tuning, not
+                            # during — it is not searchable.
+  nbs: 64                   # nominal batch for loss normalization; grad accum
+                            # = nbs/batch = 4 at batch 16. Leave at 64.
+
+  # --- optimizer ------------------------------------------------------------
+  lr0: 0.001429             # SEED for trial 1 only -- the search range in `space`
+                            # is Ultralytics' full [1e-5, 1e-2] and is unchanged.
+                            # Trial 1 runs the train: args unmutated, and the
+                            # Ultralytics default of 0.01 is 7x what the trainer's
+                            # own `auto` path picks for AdamW at nc=3
+                            # (0.002*5/(4+nc) = 0.001429). Seeding at the default
+                            # spends the first trials at an lr AdamW cannot train
+                            # at; the search recovers, but the trials are wasted.
+
+  resume: true              # REQUIRED for a resumable search, and not obvious:
+                            # Tuner does `self.args.exist_ok = self.args.resume`,
+                            # so with resume false get_save_dir increments the
+                            # session directory (main -> main-2) and the run
+                            # starts from iteration 1 having ignored the history.
+                            # Tuner resets resume to False before each trial
+                            # trains, so this never makes a trial resume.
+                            # Safe on a fresh directory too: no results file
+                            # means start = 0 and the search just begins.
+
+  optimizer: AdamW          # CRITICAL: do NOT use 'auto', and NOT MuSGD.
+                            #
+                            # 'auto' is what the yolo11s recipe baseline ran
+                            # under, and with 977 imgs x 100 epochs / batch 16 =
+                            # ~6.1k iters (<10k) it resolves to AdamW at
+                            # lr = 0.002*5/(4+nc) = 0.001429, momentum 0.9, and
+                            # it force-zeroes warmup_bias_lr. It also
+                            # *explicitly ignores* the configured lr0 and
+                            # momentum, which would silently void three tuned
+                            # genes. Naming AdamW keeps them searchable while
+                            # training the same optimizer the baseline used.
+                            #
+                            # MuSGD belongs to YOLO26 and is not used here.
+                            # Alternatives: SGD, AdamW, Adam, NAdam, RAdam, RMSProp
+                            #
+                            # FOR THE EVENTUAL TUNED-VS-UNTUNED COMPARISON: the
+                            # control arm must pin auto's resolved values
+                            # (AdamW, lr0 0.001429, momentum 0.9,
+                            # warmup_bias_lr 0.0) rather than pass 'auto', or
+                            # the two arms differ in more than the searched
+                            # genes.
+
+  # --- runtime / determinism ------------------------------------------------
+  device: 0
+  seed: 0                   # fixed seed => trials differ only by hyperparameters
+  deterministic: true       # true = comparable trials; false is somewhat faster
+  cache: disk               # ~2.3 GB of .npy beside the images (measured), so
+                            # gitignored. Disk rather than RAM because each trial
+                            # runs in its own SUBPROCESS: a RAM cache is rebuilt
+                            # from scratch every trial, a disk cache is written
+                            # once and reused by all of them. Speedup over
+                            # 300 trials. Use 'disk' or false if RAM-constrained.
+
+  # --- validation & artifacts ----------------------------------------------
+  val: true                 # required — fitness comes from validation
+  split: val                # 210 images / 465 instances. Small enough that
+                            # trial-to-trial mAP noise is real — treat fitness
+                            # gaps under ~1 point as ties, and confirm the
+                            # winning config on data/test before reporting.
+  save: true                # keep checkpoints so the best trial is recoverable
+  plots: false              # off during tuning (300x plot generation + upload).
+                            # Turn on for the final production retrain.
+  end2end: false            # YOLO11 has no NMS-free head (reg_max=16,
+                            # end2end=False). Stated rather than left unset so a
+                            # reader is not left wondering which path runs.
+
+  # Every augmentation is searched -- see `space`. Nothing is held fixed here.
+
+  # --- not applicable to this task (listed for completeness) ----------------
+  # overlap_mask: true      # segment task only
+  # mask_ratio: 4           # segment task only
+  # copy_paste: 0.0         # needs polygon labels. YOLODataset drops segments
+  #                         # when task='detect' (verified: 0/977 train label
+  #                         # dicts retain segments), and CopyPaste returns early on
+  #                         # empty segments — so it is a guaranteed no-op here
+  #                         # even though this dataset's .txt files do contain
+  #                         # polygons. Searching it would burn a dead gene.
+  # copy_paste_mode: flip   # only meaningful when copy_paste > 0
+  # pose: 12.0              # pose task only
+  # kobj: 1.0               # pose task only
+  # rle: 1.0                # pose task only
+  # angle: 1.0              # obb task only
+  # dropout: 0.0            # classify task only
+
+# -----------------------------------------------------------------------------
+# SEARCH SPACE — 25 parameters
+# -----------------------------------------------------------------------------
+# This is Ultralytics' default tuning space for detection, at their ranges, with
+# two dead genes removed and one added. There is deliberately only ONE space:
+# a second "full" variant existed alongside this and the two drifted apart, which
+# is how `dfl` ended up in one and `close_mosaic` in the other.
+#
+# Format: [min, max] or [min, max, gain]. `gain` (default 1.0) scales the
+# mutation step for that gene; momentum uses 0.3 because it is sensitive near its
+# upper bound.
+#
+# REMOVED from Ultralytics' default space, both verified dead on ultralytics
+# 8.4.60 -- searching either would burn a gene that cannot move fitness:
+#   copy_paste  CopyPaste.__call__ returns early on
+#               `len(labels["instances"].segments) == 0`, and these are box-only
+#               labels with no segments.
+#   cls_pw      not referenced anywhere in ultralytics/utils/loss.py, and its
+#               default is 0.0.
+#
+# ADDED beyond Ultralytics' default space:
+#   warmup_bias_lr  matters whenever warmup_epochs is searched, and it is.
+#                   Capped at 0.01 rather than their usual 0.2 because
+#                   build_optimizer's own note is "no higher than 0.01 for Adam"
+#                   and this configuration names AdamW.
+#
+# READ BEFORE TRUSTING A RESULT: 25 genes at 100 trials is a sparse search. The
+# previous 22-gene / 100-trial sweep produced a best-of-100 fitness of 0.42785
+# against a pure-noise expectation of 0.43175 (trial mean 0.40368, std 0.01119)
+# -- i.e. its winner was not distinguishable from the maximum of 100 noisy draws.
+# More genes makes that worse, not better. Either raise `iterations` well above
+# 100 or treat the winner as a candidate to be verified, not as an optimum.
+# -----------------------------------------------------------------------------
+space:
+
+  # --- learning rate & optimizer --------------------------------------------
+  lr0: [1.0e-5, 1.0e-2]       # Ultralytics range. With AdamW named, the trainer's
+                              # own `auto` path would pick 0.001429 at nc=3, which
+                              # this brackets. The upper end is high for AdamW;
+                              # the BLX-alpha crossover concentrates on good
+                              # parents, so a few early trials are spent there.
+  lrf: [0.01, 1.0]
+  momentum: [0.7, 0.98, 0.3]  # AdamW beta1
+  weight_decay: [0.0, 0.001]
+  warmup_epochs: [0.0, 5.0]
+  warmup_momentum: [0.0, 0.95]
+  warmup_bias_lr: [0.0, 0.01]  # see ADDED note above
+
+  # --- loss gains -----------------------------------------------------------
+  box: [1.0, 20.0]
+  cls: [0.1, 4.0]
+  dfl: [0.4, 12.0]            # live on yolo11s (reg_max=16). It was excluded
+                              # under yolo26n, where reg_max=1 made the DFL
+                              # module nn.Identity and the term identically zero.
+
+  # --- colour ---------------------------------------------------------------
+  hsv_h: [0.0, 0.1]
+  hsv_s: [0.0, 0.9]
+  hsv_v: [0.0, 0.9]
+  bgr: [0.0, 1.0]             # channel swap
+
+  # --- geometric ------------------------------------------------------------
+  # Nadir drone imagery has no gravity direction, so rotation and vertical flip
+  # are label-preserving here in a way they are not for the ground-level imagery
+  # Ultralytics' anchors come from.
+  degrees: [0.0, 45.0]
+  translate: [0.0, 0.9]
+  scale: [0.0, 0.95]
+  shear: [0.0, 10.0]
+  perspective: [0.0, 0.001]
+  flipud: [0.0, 1.0]
+  fliplr: [0.0, 1.0]
+
+  # --- mixing ---------------------------------------------------------------
+  mosaic: [0.0, 1.0]
+  mixup: [0.0, 1.0]
+  cutmix: [0.0, 1.0]          # operates on bboxes; handles the no-segments case
+  close_mosaic: [0.0, 10.0]   # int-rounded by Tuner. Searched rather than fixed:
+                              # it interacts with `mosaic`, and a joint search is
+                              # where interacting genes belong.
+
+# -----------------------------------------------------------------------------
+# NOT SEARCHABLE by Tuner (mutation is multiplicative on floats).
+# Change these by hand and run separate comparison sweeps:
+#   optimizer, imgsz, epochs, freeze, cos_lr, rect, multi_scale, cache, amp,
+#   nbs, model size (n/s/m)
+# `batch` belongs on that list too: with nbs=64 pinning the effective batch at
+# 64, it moves only BatchNorm statistics and trial speed. See train.batch.
+# -----------------------------------------------------------------------------
+
+
 # -----------------------------------------------------------------------------
 # ACADEMIC REFERENCES
 # -----------------------------------------------------------------------------
@@ -95,7 +403,13 @@
 #     https://doi.org/10.1145/3603704
 #     https://dl.acm.org/doi/10.1145/3603704
 #
-# [9] YOLO26 + MuSGD, first-party (primary citation for `optimizer: MuSGD`)
+# NOTE on [9], [10] and [12]: these cover YOLO26 and its MuSGD optimizer, which
+# this configuration no longer uses -- it tunes yolo11s under AdamW. They are
+# kept because the FIXED TRAIN ARGS block documents what was reverted from the
+# YOLO26 recipe and why, and those notes need their sources. Do not read them as
+# describing the configuration in this file.
+#
+# [9] YOLO26 + MuSGD, first-party (was the citation for `optimizer: MuSGD`)
 #     Jocher, G., Qiu, J., Liu, M., Lyu, S., Akyon, F. C., & Kalfaoglu, M. E.
 #     (2026). Ultralytics YOLO26: Unified Real-Time End-to-End Vision Models.
 #     arXiv:2606.03748. doi:10.48550/arXiv.2606.03748
@@ -116,7 +430,8 @@
 #      doi:10.48550/arXiv.2510.09653
 #      https://arxiv.org/abs/2510.09653
 #
-# [12] Muon, the "Mu" in MuSGD. The original is a blog post with no DOI:
+# [12] Muon, the "Mu" in MuSGD (see the note above [9]). The original is a blog
+#      post with no DOI:
 #      Jordan, K., Jin, Y., Boza, V., You, J., Cesista, F., Newhouse, L., &
 #      Bernstein, J. (2024). Muon: An optimizer for hidden layers in neural
 #      networks. https://kellerjordan.github.io/posts/muon/
@@ -126,349 +441,5 @@
 #      doi:10.48550/arXiv.2502.16982
 #      https://arxiv.org/abs/2502.16982
 #
-# NOTE ON RESUMING: Tuner writes tune_results.csv with one column per `space`
-# key. Changing the active space mid-run makes the CSV unreadable — start a
-# fresh tune dir whenever you edit the space.
-# =============================================================================
 
 # Hyperparameter optimization used the genetic search built into Ultralytics YOLO (Jocher et al., 2026), which combines BLX-α crossover (Eshelman & Schaffer, 1993) with log-normal multiplicative mutation under a decaying step size (Beyer & Schwefel, 2002). Following the reference implementation (Ultralytics, 2026), each iteration recombined up to nine fitness-weighted parents, mutated each gene with probability 0.5, and decayed σ linearly from 0.2 to 0.1 over 300 iterations.
-
-
-
-
-# -----------------------------------------------------------------------------
-# TUNER META
-# -----------------------------------------------------------------------------
-tuner:
-  iterations: 100           # BUDGET. yolo26n trains at ~10.3 s/epoch here.
-                            #   100 trials x 100 epochs, no early stop = 28.6 h
-                            #   100 trials x  93 epochs (patience 20)  = 26.6 h
-                            # Epochs are held at the production value of 100
-                            # rather than shortened: Ultralytics' guide warns
-                            # that hyperparameters from "short or small-scale
-                            # tuning runs are rarely optimal for real-world
-                            # training" and that quick tuning "may bias
-                            # parameters toward faster convergence or short-term
-                            # validation gains that do not generalize".
-  cleanup: false            # false keeps per-trial weights (costs disk; 300 trials)
-  use_space: space          # which block below to search: 'space' or 'space_full'
-  per_trial_wandb: false    # true => Ultralytics opens a separate W&B run + model
-                            # artifact for EVERY trial (300 runs). false keeps a
-                            # single parent run that logs the tuning curve only.
-
-  # Searched params that must be integers, with the multiple they snap to.
-  # Ultralytics' Tuner only int-rounds close_mosaic and epochs; anything else
-  # arrives as a float (e.g. batch=18.42) and raises in the DataLoader, which
-  # the Tuner swallows as fitness=0.0. tune.py coerces these instead.
-  int_params:
-    batch: 8                # snap to 8/16/24/32 — multiples of 8 keep the
-                            # 2080 Ti's FP16 tensor cores fed
-
-  # Evolution internals are NOT exposed by Tuner.__call__ — listed for reference:
-  #   parents  = 9      top-N configs used for BLX-alpha crossover
-  #   mutation = 0.5    per-gene mutation probability
-  #   sigma    = 0.2 -> 0.1, linearly decayed over the first 300 iterations
-  # Fitness for DETECTION (ultralytics 8.4.60, Metric.fitness) is
-  #   w = [0.0, 0.0, 0.0, 1.0] over [P, R, mAP50, mAP50-95]
-  # i.e. box mAP50-95 alone. Precision, recall and mAP50 do not enter the
-  # objective at all — a trial that trades recall for mAP50-95 still wins.
-
-  # Optional distributed tuning across machines (Ultralytics MongoDB Atlas mode):
-  # mongodb_uri: "mongodb+srv://user:pass@cluster.mongodb.net/"
-  # mongodb_db: ultralytics
-  # mongodb_collection: roadsight_tune
-
-
-# -----------------------------------------------------------------------------
-# FIXED TRAIN ARGS — held constant across all trials
-# -----------------------------------------------------------------------------
-train:
-
-  # --- model & data ---------------------------------------------------------
-  model: yolo26n.pt         # matches the baseline in train.py (VARIANTS = ['n']).
-                            # yolo26s/m also fit 11 GB here; changing size is a
-                            # separate comparison sweep, not a searched gene.
-  data: data/data.yaml      # relative to codebase/ — tune.py is run from there
-  task: detect              # bbox detection, 3 intersection classes
-  mode: train
-  pretrained: true          # transfer learning — essential at 562 images
-  fraction: 1.0             # <1.0 only for fast smoke tests (e.g. 0.25)
-
-  # --- schedule -------------------------------------------------------------
-  epochs: 100               # tuning budget. Production retrain of the winning
-                            # config should use 300+ (model-training-tips).
-  patience: 20              # Early stopping ON, deliberately, and it is SAFE for
-                            # this deployment because we infer through the
-                            # one2many (NMS) head.
-                            # E2ELoss ramps the NMS head's loss weight DOWN over
-                            # training -- o2m = 0.8 at epoch 1, 0.1 at epoch 100
-                            # -- shifting supervision onto the NMS-free head.
-                            # Stopping early therefore leaves MORE weight on the
-                            # head we actually use (0.67 at epoch 20, 0.38 at
-                            # 60), not less. The opposite warning applies only if
-                            # you ship the NMS-free head.
-                            # Expect a modest time saving on good trials: in the
-                            # 2026-08-22 sweep YOLO26 best epochs fell at 58-84,
-                            # so patience 20 stops at 78-100 (mean 93, ~7% off).
-                            # The real saving is on BAD mutations, which peak
-                            # early and exit long before epoch 100.
-  time:                     # (float, h) hard wall-clock cap; overrides epochs
-  mosaic: 0.5               # SEED VALUE for trial 1. Tuner's first iteration runs
-                            # the UNMUTATED base config and every later trial
-                            # mutates from the best-so-far, so the base should be
-                            # the best config we already know -- otherwise trial
-                            # 1 burns an hour on Ultralytics' default mosaic=1.0,
-                            # which we measured as worse on this 977-image set.
-                            # `mosaic` is also a search gene, so this is only the
-                            # starting point, not a constraint.
-  close_mosaic: 0           # Was 10 (the YOLO26 recipe value). Measured negative
-                            # on this dataset -- yolo26s mean mAP50-95 .4110 over
-                            # epochs 81-90 against .4027 over 91-100 -- and it is
-                            # also a search confound, since it interacts with the
-                            # `mosaic` gene.
-                            # Kept FIXED here (removed from the search space) so
-                            # every trial gets the same clean final phase.
-
-  # --- batch / resolution ---------------------------------------------------
-  batch: 16                 # SEARCHED — see `space.batch`. This value is only
-                            # the seed for trial 1 (before any CSV history).
-                            # Measured on this 2080 Ti, yolo26n @ 640, AMP,
-                            # fwd+bwd+step: b8 = 1.35 GB, b16 = 2.62 GB,
-                            # b32 = 5.18 GB; b64 OOMs (~10.3 GB projected).
-                            # Never use AutoBatch (-1 / 0.80) here: it would pick
-                            # a different batch per trial *outside* the search
-                            # record, so the CSV would not describe the run.
-  imgsz: 640                # NOTE: source images are 960x640, so 640 letterboxes
-                            # to 640x427 and throws away a third of the linear
-                            # resolution. yolo26n is small enough that imgsz 960
-                            # at batch 16 (~5.9 GB projected) also fits this GPU
-                            # and would be the native-resolution option. Decide
-                            # before tuning, not during — it is not searchable.
-  nbs: 64                   # nominal batch for loss normalization; grad accum
-                            # = nbs/batch = 4 at batch 16. Leave at 64.
-  rect: false               # must stay false — incompatible with mosaic
-  multi_scale: 0.0          # scale jitter as a fraction of imgsz. 0.5 helps
-                            # scale generalization but ~1.5x the memory.
-
-  # --- optimizer ------------------------------------------------------------
-  optimizer: MuSGD          # CRITICAL: do NOT use 'auto'. With 562 imgs x 100
-                            # epochs / batch 16 = ~3.5k iters (<10k), 'auto'
-                            # picks AdamW and *explicitly ignores lr0 and
-                            # momentum*, which silently voids two tuned genes.
-                            # MuSGD is the YOLO26 recipe optimizer for all sizes
-                            # and boosts LR on head params when fine-tuning.
-                            # Alternatives: SGD, AdamW, Adam, NAdam, RAdam, RMSProp
-  cos_lr: true              # cosine LR decay; recommended in model-training-tips
-  freeze:                   # null = train everything. Fine-tuning guide: 10
-                            # (backbone) for small, similar-domain data; 23 for
-                            # very small. Aerial nadir imagery is far from the
-                            # COCO pretraining domain, so freezing is likely to
-                            # hurt here — run it as a separate sweep, not
-                            # searched (it is an int/list and evolves poorly).
-
-  # --- runtime / determinism ------------------------------------------------
-  device: 0
-  workers: 8
-  seed: 0                   # fixed seed => trials differ only by hyperparameters
-  deterministic: true       # true = comparable trials; false is somewhat faster
-  amp: true                 # mixed precision — keep on
-  cache: true               # 562 x 960x640x3 ~ 1.0 GB RAM; large speedup over
-                            # 300 trials. Use 'disk' or false if RAM-constrained.
-  compile: false            # torch.compile; unstable across 300 subprocess runs
-  single_cls: false
-  resume: false             # Tuner resumes from tune_results.csv, not from here
-  profile: false
-  verbose: true
-
-  # --- validation & artifacts ----------------------------------------------
-  val: true                 # required — fitness comes from validation
-  split: val                # 70 images / 45 instances. Small enough that
-                            # trial-to-trial mAP noise is real — treat fitness
-                            # gaps under ~1 point as ties, and confirm the
-                            # winning config on data/test before reporting.
-  save: true                # keep checkpoints so the best trial is recoverable
-  save_period: -1
-  save_json: false
-  plots: false              # off during tuning (300x plot generation + upload).
-                            # Turn on for the final production retrain.
-  conf:                     # null => val uses 0.001
-  iou: 0.7                  # NMS IoU. yolo26n loads with end2end=True (NMS-free),
-                            # so this only affects the legacy one-to-many path.
-  max_det: 300              # far above the ~1 instance/image in this dataset
-  half: false
-  end2end:                  # leave unset — YOLO26 sets its own default (True)
-
-  # --- augmentation held fixed (the rest is searched in `space`) ------------
-  bgr: 0.0                  # channel-swap; only useful for mixed BGR/RGB sources
-  cutmix: 0.0               # rectangular paste. An intersection's class is
-                            # defined by global road topology, so pasting a
-                            # rectangle mid-junction creates unlabelled or
-                            # mislabelled topology. Keep at 0.
-  auto_augment: randaugment # classification-only — no effect on detect
-  erasing: 0.4              # classification-only — no effect on detect
-
-  # --- not applicable to this task (listed for completeness) ----------------
-  # overlap_mask: true      # segment task only
-  # mask_ratio: 4           # segment task only
-  # copy_paste: 0.0         # needs polygon labels. YOLODataset drops segments
-  #                         # when task='detect' (verified: 0/562 label dicts
-  #                         # retain segments), and CopyPaste returns early on
-  #                         # empty segments — so it is a guaranteed no-op here
-  #                         # even though this dataset's .txt files do contain
-  #                         # polygons. Searching it would burn a dead gene.
-  # copy_paste_mode: flip   # only meaningful when copy_paste > 0
-  # pose: 12.0              # pose task only
-  # kobj: 1.0               # pose task only
-  # rle: 1.0                # pose task only
-  # angle: 1.0              # obb task only
-  # dropout: 0.0            # classify task only
-
-
-# -----------------------------------------------------------------------------
-# SEARCH SPACE (active) — 22 parameters
-# -----------------------------------------------------------------------------
-# Format: [min, max] or [min, max, gain]. `gain` (default 1.0) scales the
-# mutation step for that gene: momentum uses 0.3 because it is very sensitive
-# near its upper bound.
-#
-# Bounds are narrowed vs. Ultralytics' defaults using the YOLO26 recipe values
-# for the S/M/L/X models as anchors:
-#   lr0 0.00038 | lrf 0.882 | momentum 0.948 | weight_decay 0.00027
-#   warmup_epochs 0.99 | box 9.83 | cls 0.65
-#   mosaic 0.992 | mixup 0.05–0.427 | scale 0.9–0.95 | degrees ~0 | shear ~0
-#
-# The recipe's degrees ~0 / flipud 0 anchors are COCO-derived (ground-level,
-# gravity-aligned). They do not transfer to nadir drone imagery — see the
-# geometric block below.
-#
-# `dfl` is deliberately absent. yolo26n loads with reg_max=1, so the head's DFL
-# module is nn.Identity and BboxLoss sets self.dfl_loss=None; loss[2] stays 0
-# and `loss[2] *= self.hyp.dfl` scales a zero. Verified on ultralytics 8.4.60.
-# Searching it would consume a gene that cannot change fitness.
-# -----------------------------------------------------------------------------
-space:
-
-  # --- batch ----------------------------------------------------------------
-  batch: [8, 32]              # int-snapped to {8, 16, 24, 32} by tuner.int_params.
-                              # READ THIS BEFORE TRUSTING THE RESULT:
-                              # with nbs=64, accumulate=round(64/batch) holds the
-                              # effective batch at 64, the scaled weight_decay at
-                              # 1.0x and optimizer-steps/epoch at ~8.8 for every
-                              # value in this range. So this dimension searches
-                              # ONLY BatchNorm-statistic quality and trial speed —
-                              # a genuine but small effect that will be largely
-                              # buried in the run-to-run noise of a 70-image val
-                              # set. Search `nbs` too if you want batch to move
-                              # the optimizer as well.
-                              # 32 measured at 5.18 GB, so unlike the previous
-                              # project there is headroom: OOM-retry is unlikely.
-
-  # --- learning rate & optimizer (highest impact) ---------------------------
-  lr0: [2.0e-3, 2.0e-2]       # WIDENED. The previous range [1e-5, 5e-3] EXCLUDED
-                              # the value measured best here. A 3-arm probe on
-                              # yolo26s gave mAP50 .7707 at lr0=0.01, .7466 at
-                              # 0.001429, .6870 at 0.00038 -- monotonically worse
-                              # as lr0 falls -- so the optimum is at or above
-                              # 0.01 and the old space could not reach it. The
-                              # recipe's 0.00038 is COCO PRETRAINING at batch
-                              # 128, not fine-tuning guidance.
-  lrf: [0.01, 1.0]            # final LR = lr0 * lrf; recipe uses 0.882
-  momentum: [0.85, 0.98, 0.3] # SGD/MuSGD momentum (Adam beta1); anchor 0.948
-  weight_decay: [0.0, 0.001]  # anchor 0.00027
-  warmup_epochs: [0.0, 5.0]   # anchor ~1.0
-  warmup_momentum: [0.5, 0.95]
-  warmup_bias_lr: [0.0, 0.2]  # not in Ultralytics' default space; matters
-                              # whenever warmup_epochs is being searched
-
-  # --- loss gains -----------------------------------------------------------
-  box: [2.0, 20.0]            # anchor 9.83
-  cls: [0.2, 4.0]             # anchor 0.65. Worth the wide range here: the three
-                              # classes are topological variants of one another
-                              # (T vs X vs roundabout) and are easily confused.
-
-  # --- photometric augmentation --------------------------------------------
-  hsv_h: [0.0, 0.1]           # hue. Widened from the previous project: this
-                              # dataset spans snow-covered winter and green
-                              # summer over the same junctions, so colour is not
-                              # a reliable cue and jitter is cheap robustness.
-  hsv_s: [0.0, 0.9]           # winter scenes are near-greyscale, summer is not
-  hsv_v: [0.0, 0.9]           # brightness. Widened from 0.6 — captures range
-                              # from bright midday to near-dusk winter flights.
-
-  # --- geometric augmentation ----------------------------------------------
-  degrees: [0.0, 45.0]        # NADIR AERIAL: unlike ground-level imagery there
-                              # is no canonical "up", and flight_yaw in this
-                              # dataset already spans the full +/-180 deg. So
-                              # rotation is semantically free — but labels are
-                              # axis-aligned boxes, and Ultralytics samples the
-                              # angle continuously, so intermediate angles
-                              # inflate the re-fitted box (worst case ~45 deg).
-                              # 45 is the practical ceiling; the free 90/180 deg
-                              # symmetries are covered losslessly by flipud +
-                              # fliplr below.
-  translate: [0.0, 0.5]       # widened: junctions sit near the frame centre in
-                              # most captures, so translation counters that bias
-  scale: [0.3, 0.95]          # capture altitude ranges 18–91 m AGL (~5x), so
-                              # the model must be scale-robust. Keep wide.
-  shear: [0.0, 4.0]           # gimbal pitch is a tight -60 to -65 deg across the
-                              # whole set, so little shear diversity to simulate
-  perspective: [0.0, 0.001]   # hard cap — 0.001 is the usable maximum
-  flipud: [0.0, 1.0]          # NOW SEARCHED (was fixed at 0 for the pole
-                              # project, where gravity alignment made vertical
-                              # flip destructive). Nadir aerial has no gravity
-                              # prior, so this is a free, label-exact symmetry.
-  fliplr: [0.0, 1.0]          # likewise free (0.5 is the usual optimum)
-
-  # --- compositing augmentation --------------------------------------------
-  mosaic: [0.0, 1.0]          # anchor 0.992; small-data guide suggests ~0.5.
-                              # Lower bound is 0 on purpose: a 4-tile mosaic
-                              # butts unrelated roads together at the seams and
-                              # can synthesise a plausible but UNLABELLED
-                              # junction, which is then scored as a false
-                              # positive. Let the search reach 0 if that bites.
-  mixup: [0.0, 0.3]           # anchor 0.05–0.427; small-data guide suggests 0.0
-
-
-# -----------------------------------------------------------------------------
-# SEARCH SPACE (full) — every parameter Tuner can search for this task
-# -----------------------------------------------------------------------------
-# Ultralytics' stock space plus warmup_bias_lr, minus the two genes that are
-# inert for YOLO26 detection (`dfl`, `copy_paste` — see the notes above).
-# Select with `tuner.use_space: space_full`. Expect noticeably slower
-# convergence: 24 genes at a 0.5 mutation rate needs well over 300 trials to
-# explore properly.
-# -----------------------------------------------------------------------------
-space_full:
-  lr0: [1.0e-5, 1.0e-2]
-  lrf: [0.01, 1.0]
-  momentum: [0.7, 0.98, 0.3]
-  weight_decay: [0.0, 0.001]
-  warmup_epochs: [0.0, 5.0]
-  warmup_momentum: [0.0, 0.95]
-  warmup_bias_lr: [0.0, 0.2]
-  box: [1.0, 20.0]
-  cls: [0.1, 4.0]
-  hsv_h: [0.0, 0.1]
-  hsv_s: [0.0, 0.9]
-  hsv_v: [0.0, 0.9]
-  degrees: [0.0, 45.0]
-  translate: [0.0, 0.9]
-  scale: [0.0, 0.95]
-  shear: [0.0, 10.0]
-  perspective: [0.0, 0.001]
-  flipud: [0.0, 1.0]
-  fliplr: [0.0, 1.0]
-  bgr: [0.0, 1.0]
-  mosaic: [0.0, 1.0]
-  mixup: [0.0, 1.0]
-  cutmix: [0.0, 1.0]
-  close_mosaic: [0.0, 10.0]   # int-rounded by Tuner; overrides train.close_mosaic
-
-
-# -----------------------------------------------------------------------------
-# NOT SEARCHABLE by Tuner (mutation is multiplicative on floats).
-# Change these by hand and run separate comparison sweeps:
-#   optimizer, imgsz, epochs, freeze, cos_lr, rect, multi_scale, cache, amp,
-#   nbs, model size (n/s/m)
-# `batch` is the exception: it is an int, but tune.py's ConfigTuner snaps it.
-# -----------------------------------------------------------------------------
