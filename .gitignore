@@ -28,6 +28,11 @@ __pycache__/
 *.DS_Store
 
 /images/
+
+# Local-dev convenience symlink to the sibling WACV paper repo (../RoadSight-WACV2027).
+# Never track this: it dangles on the Pages build runner, which only checks out this
+# repo, and broke the Pages artifact upload when it was briefly committed.
+/wacv
 # /codebase/wandb
 
 # Generated symlink trees -- rebuild with kfold_split.py / season_split.py
