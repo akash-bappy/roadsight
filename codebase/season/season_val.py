@@ -56,8 +56,11 @@ CODEBASE = HERE.parent                      # codebase -- where the shared modul
 # This script lives one level down from the modules it reuses (train.py, kfold_train.py,
 # kfold_split.py, dataset_analysis.py). Prepending rather than appending so a stray
 # same-named module elsewhere on the path cannot shadow the project's own.
-if str(CODEBASE) not in sys.path:
-    sys.path.insert(0, str(CODEBASE))
+# kfold_train/kfold_split sit in their own folder alongside this one, so that goes on
+# the path too.
+for _p in (CODEBASE, CODEBASE / 'kfold'):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import wandb
 from ultralytics import YOLO

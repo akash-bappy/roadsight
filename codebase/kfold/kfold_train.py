@@ -46,8 +46,23 @@ import argparse
 import csv
 import json
 import statistics
+import sys
 from datetime import datetime
 from pathlib import Path
+
+# Two anchors, the split season/ and tune/ use. HERE owns what belongs to this
+# folder -- the config. CODEBASE owns the shared trees: data/ is the dataset every
+# stage reads, run/ is where training output lives with the other sweeps.
+# Anchoring on the file rather than the cwd means the script runs the same from the
+# repo root, from codebase/, or from codebase/kfold/.
+HERE = Path(__file__).resolve().parent      # codebase/kfold
+CODEBASE = HERE.parent                      # codebase -- where data/, run/ and train.py live
+
+# This script lives one level down from the modules it reuses (train.py). Prepending
+# rather than appending so a stray same-named module elsewhere on the path cannot
+# shadow the project's own -- the rule season/season_val.py already follows.
+if str(CODEBASE) not in sys.path:
+    sys.path.insert(0, str(CODEBASE))
 
 import wandb
 import yaml
@@ -57,9 +72,8 @@ from ultralytics.utils import LOGGER
 import train as baseline
 from train import _is_oom, _metrics, _record_progloss, _release, _summary, _verify
 
-ROOT_DIR = Path(__file__).resolve().parent
-CONFIG_PATH = ROOT_DIR / 'kfold.yaml'
-PAPER_RESULTS_DIR = ROOT_DIR.parent / 'wacv' / 'fig' / 'results'
+CONFIG_PATH = HERE / 'kfold.yaml'
+PAPER_RESULTS_DIR = CODEBASE.parent / 'wacv' / 'fig' / 'results'
 
 # Keys kfold_train.py consumes itself. Everything else under `fixed` and `hyp` is
 # forwarded to model.train() verbatim, so a new shared setting is one edit in kfold.yaml.
@@ -95,11 +109,11 @@ def load_config(path=None, path_keys=('folds_dir', 'test_data', 'project')):
     blocks = cfg.pop('inherit', None) or _INHERITABLE
     if parent:
         # Relative to the reading config's own directory first, so a config in a
-        # subfolder writes `../kfold.yaml` and means it; ROOT_DIR is the fallback so
-        # a bare `kfold.yaml` keeps working from anywhere.
+        # sibling folder writes `../kfold/kfold.yaml` and means it; HERE is the
+        # fallback so a bare `kfold.yaml` keeps working from anywhere.
         ppath = Path(parent) if os.path.isabs(parent) else (path.parent / parent)
         if not ppath.exists():
-            ppath = ROOT_DIR / parent
+            ppath = HERE / parent
         if not ppath.exists():
             raise SystemExit(f'{path.name}: inherit_from {parent} not found')
         base = yaml.safe_load(ppath.read_text(encoding='utf-8')) or {}
@@ -107,14 +121,16 @@ def load_config(path=None, path_keys=('folds_dir', 'test_data', 'project')):
             cfg[block] = {**(base.get(block) or {}), **(cfg.get(block) or {})}
         LOGGER.info(f'[config] {path.name} inherits {list(blocks)} from {ppath.name}')
 
+    # Against CODEBASE, not this folder: `data/folds`, `run/kfold` and
+    # `tune/tune.yaml` are all siblings of kfold/, not children of it.
     common = cfg.setdefault('common', {})
     for key in path_keys:
         if common.get(key) and not os.path.isabs(common[key]):
-            common[key] = str(ROOT_DIR / common[key])
+            common[key] = str(CODEBASE / common[key])
     for key in ('best_hyperparameters', 'tune_config'):
         prov = cfg.setdefault('provenance', {})
         if prov.get(key) and not os.path.isabs(prov[key]):
-            prov[key] = str(ROOT_DIR / prov[key])
+            prov[key] = str(CODEBASE / prov[key])
     return cfg
 
 

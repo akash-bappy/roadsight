@@ -43,10 +43,20 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 from collections import Counter
 from pathlib import Path
 
 import yaml
+
+HERE = Path(__file__).resolve().parent      # codebase/season
+CODEBASE = HERE.parent                      # codebase -- where the shared modules live
+# Same bootstrap as season_val.py and loso_split.py: CODEBASE for dataset_prepare and
+# image_metadata, CODEBASE/kfold for kfold_split. Prepending rather than appending so a
+# stray same-named module elsewhere on the path cannot shadow the project's own.
+for _p in (CODEBASE, CODEBASE / 'kfold'):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 from dataset_prepare import DATA_DIR
 from image_metadata import class_counts

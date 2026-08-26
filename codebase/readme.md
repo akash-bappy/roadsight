@@ -5,9 +5,10 @@ This folder contains the model training, tuning, and evaluation scripts used for
 ## What Is In This Folder
 
 - train.py: Baseline training for selected model variants.
-- kfold_split.py: Builds the site-grouped stratified K-fold trees under data/folds.
-- kfold_train.py: K-fold cross-validation training, evaluation, and aggregation.
-- kfold.yaml: K-fold configuration, holding the tuned hyperparameters.
+- kfold/: Self-contained K-fold work — kfold_split.py (builds the site-grouped
+  stratified fold trees under data/folds), kfold_train.py (cross-validation
+  training, evaluation, aggregation), kfold_tuning_paired.py (paired tuned-vs-
+  untuned comparison), and kfold.yaml holding the tuned hyperparameters.
 - season/: Self-contained cross-season work — season_split.py + season_val.py
   (per-season evaluation of one pooled checkpoint), loso_split.py + loso_train.py
   + loso.yaml (leave-one-season-out validation, which trains), the tuned
@@ -55,7 +56,7 @@ For k-fold training, the fold trees must exist at:
 - ...
 - data/folds/fold_4/data.yaml
 
-If they are missing, build them with `python kfold_split.py`.
+If they are missing, build them with `python kfold/kfold_split.py`.
 
 For cross-season validation, the per-season slices must exist at:
 
@@ -86,14 +87,14 @@ Notes:
 Build the folds once, then train:
 
 ```bash
-python kfold_split.py -k 5 --seed 42 --weight 0.5
-python kfold_train.py
+python kfold/kfold_split.py -k 5 --seed 42 --weight 0.5
+python kfold/kfold_train.py
 ```
 
 Notes:
 
-- Configuration is `kfold.yaml`. It carries the tuned hyperparameters from the
-  100-trial `tune/tune.py` search verbatim; `kfold_train.py` re-reads the tuner's
+- Configuration is `kfold/kfold.yaml`. It carries the tuned hyperparameters from the
+  100-trial `tune/tune.py` search verbatim; `kfold/kfold_train.py` re-reads the tuner's
   `best_hyperparameters.yaml` and aborts if the two have drifted apart. Pass
   `--no-provenance-check` to run a deliberate variant.
 - Folds are discovered from `data/folds/`, not from a `k:` setting, so the config
@@ -115,9 +116,9 @@ Notes:
 Useful flags:
 
 ```bash
-python kfold_train.py --folds 0,3      # resume a killed sweep
-python kfold_train.py --seeds 0,1,2    # add optimisation variance (3x wall clock)
-python kfold_train.py --eval           # re-aggregate existing checkpoints
+python kfold/kfold_train.py --folds 0,3      # resume a killed sweep
+python kfold/kfold_train.py --seeds 0,1,2    # add optimisation variance (3x wall clock)
+python kfold/kfold_train.py --eval           # re-aggregate existing checkpoints
 ```
 
 ## Cross-Season Validation
@@ -389,7 +390,7 @@ Several scripts include absolute paths from a specific machine (for example /hom
 Before running on your environment, review and update path variables in:
 
 - train.py
-- kfold_train.py
+- kfold/kfold_train.py
 
 Recommended approach:
 
@@ -409,10 +410,10 @@ Recommended approach:
   worker becomes a failed row. If the parent itself died, re-run the remaining
   formats with `--format <name>`; the previous report is in
   `bench/result/archive/`.
-- Out-of-memory (CUDA): both train.py and kfold_train.py halve the batch and retry
+- Out-of-memory (CUDA): both train.py and kfold/kfold_train.py halve the batch and retry
   down to `min_batch`. A fold that fell back is flagged in the k-fold summary,
   because it is no longer strictly the tuned config.
-- Missing fold files: run `python kfold_split.py` to rebuild data/folds/.
+- Missing fold files: run `python kfold/kfold_split.py` to rebuild data/folds/.
 - W&B errors: run wandb login and verify network access.
 - Slow first epoch: expected due to dataset/cache initialization.
 

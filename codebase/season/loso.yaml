@@ -60,7 +60,7 @@
 # `caveats`, because each one is a way to over-read the result.
 # =============================================================================
 
-inherit_from: ../kfold.yaml
+inherit_from: ../kfold/kfold.yaml
 inherit: [fixed, hyp, provenance]
 # The tuned recipe has one definition, in kfold.yaml, and this inherits it
 # whole. Copying it would let the k-fold and LOSO experiments drift into

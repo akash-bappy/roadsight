@@ -60,7 +60,7 @@
 # something says otherwise.
 # =============================================================================
 
-inherit_from: ../kfold.yaml
+inherit_from: ../kfold/kfold.yaml
 inherit: [provenance]
 # Only `provenance` -- there is no training here, so `fixed` and `hyp` would be
 # dead weight. What is inherited is the record of WHICH tuned run produced the

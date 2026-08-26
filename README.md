@@ -25,7 +25,7 @@ The project includes complete training pipelines, hyperparameter tuning with Wei
 ```
 roadsight/
 ├── train.py                    # Main training script
-├── kfold_train.py             # K-fold cross-validation training
+├── kfold/                     # K-fold split, training, paired comparison
 ├── tune.py                    # Hyperparameter tuning with W&B
 ├── merge_kfold_results.py     # Aggregate k-fold results
 ├── bench.py                   # Benchmarking script
@@ -109,7 +109,7 @@ Configuration options in [train.py](train.py):
 Train with 5-fold cross-validation for robust evaluation:
 
 ```bash
-python kfold_train.py
+python kfold/kfold_train.py
 ```
 
 Merge results from all folds:

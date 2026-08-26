@@ -72,8 +72,11 @@ import yaml
 
 HERE = Path(__file__).resolve().parent      # codebase/season
 CODEBASE = HERE.parent                      # codebase -- where the shared modules live
-if str(CODEBASE) not in sys.path:
-    sys.path.insert(0, str(CODEBASE))
+# kfold_split lives in its own folder alongside this one, so both directories go on
+# the path: CODEBASE for dataset_prepare/image_metadata, CODEBASE/kfold for kfold_split.
+for _p in (CODEBASE, CODEBASE / 'kfold'):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 from dataset_prepare import CLASS_BALANCE_WEIGHT, DATA_DIR, SEED, VAL_RATIO
 from image_metadata import class_counts

@@ -22,8 +22,9 @@ import json
 import statistics as st
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-TUNED_DIR, UNTUNED_DIR = HERE / 'run/kfold', HERE / 'run/kfold-untuned'
+HERE = Path(__file__).resolve().parent      # codebase/kfold
+CODEBASE = HERE.parent                      # codebase -- run/ and result/ are siblings of kfold/
+TUNED_DIR, UNTUNED_DIR = CODEBASE / 'run/kfold', CODEBASE / 'run/kfold-untuned'
 HEAD, SPLIT = 'one2many', 'test'
 FOLD_STD = 0.0196     # kfold.yaml: tuned-arm partition sensitivity
 NOISE_FLOOR = 0.032   # kfold.yaml:127
@@ -94,10 +95,10 @@ def main():
     if d95['wins'] == d95['n']:
         print(f'  tuned wins on ALL {d95["n"]} folds')
 
-    p = HERE / 'result' / 'kfold_tuning_paired.json'
+    p = CODEBASE / 'result' / 'kfold_tuning_paired.json'
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, indent=2))
-    md_path = HERE / 'result' / 'table_kfold_paired.md'
+    md_path = CODEBASE / 'result' / 'table_kfold_paired.md'
     md_path.write_text(render_md(out), encoding='utf-8')
     print(f'\nwritten: {p}')
     print(f'         {md_path}')

@@ -113,6 +113,205 @@ tuner:
 #                           also removes it as a factor in which config wins.
 #                           Costs ~25.3 h for 100 trials rather than ~23.5 h.
 
+
+# =============================================================================
+# optuna: the SECOND search backend, run by tune/tune_optuna.py.
+#
+# This block is inert for tune.py -- it reads only `tuner`, `train` and `space`
+# -- so the two searches live in one file and share the two things that must not
+# drift between them: the fixed training configuration (`train`) and the
+# hyperparameter ranges (`space`). Two configs would let the Optuna search
+# silently train a different model, or search a wider box, than the genetic one
+# it is being compared against, and the comparison in tuning.md is the point.
+#
+# WHY A SECOND BACKEND AT ALL. tuning.md §2.1 permutation-tests the genetic
+# tuner at p = 0.503 and p = 0.988: it performed no better than a random
+# reordering of its own trials. §5 ranks the causes, and the largest is the
+# objective -- Ultralytics fitness is the max over 100 noisy epochs on one fixed
+# 210-image val split, which `Tuner` reads back out of best.pt. That is not a
+# knob; it is structural. A fold-averaged objective requires writing the trial
+# loop, which is what tune_optuna.py is. Optuna buys the objective and the
+# smaller space, NOT a better sampler (§5 is explicit that no sampler recovers
+# structure that is not resolvable at this budget).
+# =============================================================================
+
+optuna:
+
+  # --- study & storage -------------------------------------------------------
+  # STABLE across invocations -- that is the entire resume mechanism. Optuna
+  # replays journal.log to reconstruct the study, so re-running the same sbatch
+  # continues where the last one stopped. A timestamp or trial count in this name
+  # would start a fresh study on every submission: the same trap documented at
+  # line 75 above for Tuner's tune_dir, for the same reason.
+  #
+  # To start a CLEAN search: change this name, or move the study directory aside.
+  study: RoadSight-optuna-yolo11s
+
+  # Output root. On Roihu this must NOT be $HOME -- the home quota is 15 GB and a
+  # fold-averaged search writes tens of GB of checkpoints. /scratch is 250 GB and
+  # is shared across compute nodes, which the study journal also requires.
+  # Relative paths resolve against codebase/. See roihu/optuna_search.md.
+  dir: run/tune-optuna
+
+  # GLOBAL trial budget across every worker, enforced by MaxTrialsCallback
+  # counting COMPLETE trials in the shared study -- not a per-process count.
+  # 100 x 5 folds is ~42 GPU-h, and Roihu bills 200 BU/GPU-h, so ~8300 BU.
+  # Check `csc-projects` before raising this.
+  trials: 100
+
+  # --- what differs from the `train` block below -----------------------------
+  # Three keys in `train:` are correct for Tuner and WRONG for a per-trial loop.
+  # They are overridden here rather than duplicated into a second train block, so
+  # there is still one place to change epochs or batch.
+  train_overrides:
+    # tune.yaml sets `resume: true` for Tuner's own resume mechanism. Passed to a
+    # per-trial model.train() it makes every trial resume from the previous
+    # trial's last.pt -- trial N inherits trial N-1's weights and the search
+    # measures nothing. tune_optuna.py RAISES if this is left true.
+    resume: null
+    # `cache: disk` writes ~2.3 GB of .npy BESIDE the images. Under 16 concurrent
+    # workers on Lustre that is a multi-writer race, and in fold mode the images
+    # are symlinks so every fold's cache resolves to the same place. 977 images
+    # at 960x640x3 is ~1.8 GB in RAM, trivial on an 868 GB GH200 node.
+    cache: ram
+    # Resolved at runtime from what SLURM granted this worker. A hardcoded
+    # `device: 0` is right under SLURM's GPU masking and wrong everywhere else.
+    device: null
+    # Floor for the OOM halve-and-retry borrowed from train.py.
+    min_batch: 4
+
+  # NOTE on `train.mosaic: 0.5` and `train.lr0: 0.001429` below: those are SEED
+  # VALUES for Tuner's first iteration. Optuna has no seed-point concept, and
+  # both names are in `space`, so the suggested value overrides them on every
+  # trial. They are harmless here, not respected.
+
+  # --- objective -------------------------------------------------------------
+  objective:
+    # single -- one train per trial on the 210-image val split. Cheap, and the
+    #           objective tuning.md §4 shows is too noisy to search against: the
+    #           val->test gap (~0.033) exceeds the entire gain being sought.
+    # folds  -- one train per FOLD, objective is the mean. K x the cost, noise
+    #           down ~1/sqrt(K): FOLD_STD 0.0196 -> 0.0139 at K=2, 0.0088 at K=5.
+    #
+    # `folds` is the whole reason this backend exists (see the header above).
+    mode: folds
+    folds_dir: data/folds     # relative to codebase/; built by kfold/kfold_split.py -k 5
+    folds: []                 # [] = every fold materialised on disk
+    # best        -- max over epochs. Reproduces Ultralytics fitness exactly, so
+    #                it stays comparable to run/recipe and to tune.py's numbers.
+    # mean_last_n -- mean of the final `last_n` epochs. Removes the
+    #                max-of-a-noisy-sequence upward bias tuning.md §4 identifies.
+    reduce: mean_last_n
+    last_n: 10
+    metric: mAP50-95
+
+  # --- which of the 25 genes to search ---------------------------------------
+  # tuning.md §5 lever 2: 25 genes, none with a resolvable effect at this budget.
+  # Committing to the handful with a mechanistic reason to matter does more for
+  # the search than any sampler. The RANGES still come from `space` below -- this
+  # only selects. `include: []` searches all 25.
+  #
+  # Each of these eight earns its place on THIS dataset (977 nadir drone frames,
+  # 3 classes, 960x640 letterboxed to 640):
+  #
+  #   lr0            the one hyperparameter that always matters
+  #   weight_decay   977 training images; regularisation strength is load-bearing
+  #   warmup_epochs  a 100-epoch budget makes the warmup fraction non-trivial
+  #   box, cls       3 easy classes, so localisation is the job -- the box/cls
+  #                  balance is the loss knob with actual leverage here
+  #   scale          drone altitude varies; this is the real domain shift
+  #   degrees        nadir imagery has arbitrary yaw, so rotation is a genuine
+  #                  invariance of the data, not generic augmentation
+  #   mosaic         the strongest augmentation available at this dataset size
+  #
+  # `degrees` is included over `lrf` deliberately: at a FIXED 100-epoch budget
+  # lrf's effect is largely absorbed by lr0, while yaw invariance is a property
+  # of aerial capture that no other gene covers.
+  include: [lr0, weight_decay, warmup_epochs, box, cls, scale, degrees, mosaic]
+
+  # Sampled on a log scale: lr0 spans 1e-5..1e-2, three decades, and uniform
+  # sampling would put 90% of the draws in the top decade. log requires low > 0,
+  # so a gene listed here whose range starts at 0.0 is clamped to 1e-6.
+  log: [lr0]
+  # Rounded to int before reaching model.train(), and clamped < train.epochs.
+  int: [close_mosaic]
+
+  # --- sampler ---------------------------------------------------------------
+  sampler:
+    type: tpe
+    # Must be >= the number of parallel workers, or the first wave samples from a
+    # model fitted on almost nothing and TPE degenerates to random anyway.
+    n_startup_trials: 32
+    multivariate: true        # model interactions, not 8 independent 1-D fits
+    group: true               # required for multivariate on conditional spaces
+    # Essential at 16-way parallelism. Without it every worker sees the same
+    # completed-trial history and independently proposes the same argmax, so 16
+    # GPUs evaluate ~1 distinct configuration. constant_liar treats in-flight
+    # trials as provisional failures, which spreads the fleet out.
+    constant_liar: true
+    # The EFFECTIVE seed is `seed + worker_id`. One shared seed across workers
+    # reproduces the very problem constant_liar exists to solve: identical seed
+    # plus identical observed history yields an identical draw.
+    seed: 0
+
+  # --- pruner ----------------------------------------------------------------
+  pruner:
+    # OFF, and this is a measured decision rather than caution. tuning.md §3
+    # scored the 46 full-length yolo11s trials at each epoch against their own
+    # final fitness:
+    #
+    #     epoch 10 -> rho 0.196      epoch 50 -> rho 0.507
+    #     epoch 20 -> rho 0.161      epoch 70 -> rho 0.668
+    #
+    # A median cut at epoch 20 buys 1.67x more trials and kills 43% of the
+    # eventually-good ones. The ranking is not stable until epoch 50-70, which is
+    # exactly where pruning stops saving anything: successive halving [8] and
+    # Hyperband [9] are close to a wash on this workload.
+    #
+    # If enabled anyway, n_warmup_steps stays >= 50. Do not "optimise" it back to
+    # 10 -- the table above is why. In `folds` mode tune_optuna.py prunes at
+    # FOLD granularity instead (step = fold index), which is defensible: cutting
+    # a config after 2 of 5 folds uses two complete measurements.
+    enabled: false
+    type: median
+    n_startup_trials: 20
+    n_warmup_steps: 50
+    interval_steps: 10
+
+  # --- checkpoints -----------------------------------------------------------
+  # `tuner.cleanup: false` above is right for Tuner, which writes one checkpoint
+  # per trial. Here it is 100 trials x 5 folds x ~38 MB ~= 19 GB (57 GB at 300
+  # trials) on a quota'd filesystem, so weights are deleted once a trial has been
+  # scored and only the top-k by objective are kept.
+  cleanup: true
+  keep_top_k: 5
+
+  # --- W&B -------------------------------------------------------------------
+  wandb:
+    project: RoadSight-optuna-yolo11s
+    # offline is the safe default: CSC compute nodes commonly have no outbound
+    # internet, and an online run there hangs rather than failing fast. The
+    # calibration job (--smoke) probes egress and reports what it found; flip to
+    # `online` only if it says reachable. Either way runs are recoverable --
+    # `wandb sync` from the login node uploads the offline dirs afterwards.
+    mode: offline
+    job_type: optuna-trial
+    summary_run: true         # one study-level run at --finalize
+
+  # --- worker ----------------------------------------------------------------
+  worker:
+    # Exit after this many trials so the sbatch loop can respawn a fresh process.
+    # Ultralytics accumulates module-level state across YOLO() instantiations
+    # (plot caches, LOGGER handlers); recycling the interpreter is the only
+    # reliable bound on it. Not a budget -- `trials` above is the budget.
+    trials_per_process: 25
+    # Stop STARTING trials this close to walltime. Optuna checks its timeout only
+    # BETWEEN trials, so this must exceed one full trial (K folds!) or the last
+    # one is SIGKILLed mid-flight and left permanently RUNNING in the study.
+    # 5 folds x 100 epochs at ~5 min/fold is ~25 min. Re-measure with --smoke.
+    safety_margin_min: 30
+
+
 train:
 
   # --- model & data ---------------------------------------------------------
