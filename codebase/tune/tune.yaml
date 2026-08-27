@@ -155,8 +155,21 @@ optuna:
 
   # GLOBAL trial budget across every worker, enforced by MaxTrialsCallback
   # counting COMPLETE trials in the shared study -- not a per-process count.
-  # 100 x 5 folds is ~42 GPU-h, and Roihu bills 200 BU/GPU-h, so ~8300 BU.
-  # Check `csc-projects` before raising this.
+  #
+  # BUDGET, from the measured 31 BU per 100-epoch fold-train (roihu/optuna_search.md
+  # §2). Unpruned, 100 x 5 folds is 500 fold-trains = 78 GPU-h = ~15,500 BU, which
+  # does NOT fit the project's balance. With `pruner.enabled: true` below the same
+  # 100 trials cost ~240 fold-trains = ~7,400 BU.
+  #
+  # This counts trials STARTED (complete + pruned), not trials that survived --
+  # a pruned trial still burned a fold-train and still costs money.
+  #
+  # 100 at batch 32 with fold-pruning is ~26 GPU-h = ~5,200 BU (measured
+  # s/epoch x the measured 2.8 folds/trial), which fits the ~10,800 balance with
+  # room for --verify and the structural screen. At the old batch 16 the same
+  # 100 trials would have been ~14,400 BU unpruned and did NOT fit.
+  # The study resumes from its journal, so extending later is just another
+  # sbatch. Check `csc-projects` first.
   trials: 100
 
   # --- what differs from the `train` block below -----------------------------
@@ -256,27 +269,47 @@ optuna:
 
   # --- pruner ----------------------------------------------------------------
   pruner:
-    # OFF, and this is a measured decision rather than caution. tuning.md §3
-    # scored the 46 full-length yolo11s trials at each epoch against their own
-    # final fitness:
+    # ON, and in `folds` mode this is what makes the search affordable: it halves
+    # the bill for a regret of <=0.0002 mAP50-95. Both halves of that claim are
+    # measured, not assumed -- see roihu/optuna_search.md §2.
     #
-    #     epoch 10 -> rho 0.196      epoch 50 -> rho 0.507
-    #     epoch 20 -> rho 0.161      epoch 70 -> rho 0.668
+    # The step unit differs by objective mode, and so do the settings:
     #
-    # A median cut at epoch 20 buys 1.67x more trials and kills 43% of the
-    # eventually-good ones. The ranking is not stable until epoch 50-70, which is
-    # exactly where pruning stops saving anything: successive halving [8] and
-    # Hyperband [9] are close to a wash on this workload.
+    #   single mode, step = EPOCH. tuning.md §3 scored 46 full-length yolo11s
+    #   trials at each epoch against their own final fitness:
+    #       epoch 10 -> rho 0.196     epoch 50 -> rho 0.507
+    #       epoch 20 -> rho 0.161     epoch 70 -> rho 0.668
+    #   A median cut at epoch 20 buys 1.67x more trials and kills 43% of the
+    #   eventually-good ones; by the time ranking is stable (50-70) pruning has
+    #   stopped saving anything. n_warmup_steps stays >= 50 here. Do NOT
+    #   "optimise" it back to 10 -- that table is why.
     #
-    # If enabled anyway, n_warmup_steps stays >= 50. Do not "optimise" it back to
-    # 10 -- the table above is why. In `folds` mode tune_optuna.py prunes at
-    # FOLD granularity instead (step = fold index), which is defensible: cutting
-    # a config after 2 of 5 folds uses two complete measurements.
-    enabled: false
+    #   folds mode, step = FOLD INDEX 0..K-1, and every step is a COMPLETE
+    #   measurement rather than a partial one. The calibration run measured
+    #   rank agreement with the full 5-fold mean at rho +0.90 after ONE fold and
+    #   +1.00 after two. Cutting here is cheap and nearly free.
+    enabled: true
+
+    # median. Set `percentile: 25` for a gentler cut (~8,400 BU instead of
+    # ~7,400); simulation says the extra 1,000 BU buys no measurable regret.
     type: median
-    n_startup_trials: 20
+
+    # Fold-scale settings, used ONLY in folds mode. They exist as separate keys
+    # because the epoch-scale numbers below are not merely conservative here,
+    # they are INERT: n_warmup_steps=50 against a maximum step of 4 can never
+    # fire, so the search would pay full price while looking like it prunes.
+    # build_pruner() warns if these are set so high they cannot fire.
+    n_warmup_steps_folds: 0     # prune from the first fold on
+    interval_steps_folds: 1
+
+    # Epoch-scale settings, used ONLY in single mode.
     n_warmup_steps: 50
     interval_steps: 10
+
+    # Shared. 15 completed trials before any cut, so the reference distribution
+    # is not one lucky trial. Note the pruner compares against COMPLETE trials
+    # only, so this pool grows slowly once pruning starts biting.
+    n_startup_trials: 15
 
   # --- checkpoints -----------------------------------------------------------
   # `tuner.cleanup: false` above is right for Tuner, which writes one checkpoint
@@ -308,8 +341,12 @@ optuna:
     # Stop STARTING trials this close to walltime. Optuna checks its timeout only
     # BETWEEN trials, so this must exceed one full trial (K folds!) or the last
     # one is SIGKILLed mid-flight and left permanently RUNNING in the study.
-    # 5 folds x 100 epochs at ~5 min/fold is ~25 min. Re-measure with --smoke.
-    safety_margin_min: 30
+    # MEASURED at batch 32: a fold-train is 5.6 min, so a full K=5 trial is
+    # ~28 min. The margin must exceed ONE WHOLE TRIAL or the last one is
+    # SIGKILLed mid-flight and left permanently RUNNING (which then poisons
+    # constant_liar for every later worker). 35 > 28 with headroom.
+    # At batch 16 a trial is ~43 min and this must be >= 45.
+    safety_margin_min: 35
 
 
 train:
@@ -333,7 +370,20 @@ train:
                             # which we measured as worse on this 977-image set.
                             # `mosaic` is also a search gene, so this is only the
                             # starting point, not a constraint.
-  batch: 16                 # FIXED, not searched, and the reason is nbs.
+  batch: 32                 # FIXED, not searched, and the reason is nbs.
+                            # RAISED 16 -> 32 on 2026-08-27 for THROUGHPUT, not
+                            # for fitness. Measured on a GH200 (job 888212,
+                            # tune/bench_throughput.py, deterministic=true):
+                            #   b16 5.01 s/epoch  3.7 GB   1.00x
+                            #   b32 3.27 s/epoch  7.3 GB   1.53x
+                            #   b64 2.78 s/epoch 14.2 GB   1.80x
+                            #   b128 2.46 s/epoch 28.0 GB  2.04x
+                            # The GPU was being starved: 3.7 GB of 120 GB at b16.
+                            # 32 rather than 64/128 deliberately -- 32 is the top
+                            # of the [8,32] range over which the yolo26n search
+                            # measured batch to have no fitness effect, so it is
+                            # covered by evidence. 64+ is extrapolation; validate
+                            # with a paired 5-fold run before adopting it.
                             # accumulate = round(nbs/batch) = round(64/16) = 4
                             # holds the effective batch at 64 for every value in
                             # the old [8, 32] range, so batch could move only
