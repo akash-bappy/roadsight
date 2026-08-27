@@ -4,7 +4,7 @@ This folder contains the model training, tuning, and evaluation scripts used for
 
 ## What Is In This Folder
 
-- train.py: Baseline training for selected model variants.
+- train/train.py: Baseline training for selected model variants.
 - kfold/: Self-contained K-fold work — kfold_split.py (builds the site-grouped
   stratified fold trees under data/folds), kfold_train.py (cross-validation
   training, evaluation, aggregation), kfold_tuning_paired.py (paired tuned-vs-
@@ -72,14 +72,14 @@ commit them.
 Run:
 
 ```bash
-python train.py
+python train/train.py
 ```
 
 Notes:
 
 - The script currently trains variants listed in variants (default is only s).
 - It uses Ultralytics YOLO and logs to W&B project Road-Intersection-rtx2080.
-- Main hyperparameters are set inside train.py (epochs, augmentation, lr, batch size).
+- Main hyperparameters are set inside train/train.py (epochs, augmentation, lr, batch size).
 - Outputs are written under run/baseline.
 
 ## K-Fold Cross Validation
@@ -389,7 +389,7 @@ Several scripts include absolute paths from a specific machine (for example /hom
 
 Before running on your environment, review and update path variables in:
 
-- train.py
+- train/train.py
 - kfold/kfold_train.py
 
 Recommended approach:
@@ -410,7 +410,7 @@ Recommended approach:
   worker becomes a failed row. If the parent itself died, re-run the remaining
   formats with `--format <name>`; the previous report is in
   `bench/result/archive/`.
-- Out-of-memory (CUDA): both train.py and kfold/kfold_train.py halve the batch and retry
+- Out-of-memory (CUDA): both train/train.py and kfold/kfold_train.py halve the batch and retry
   down to `min_batch`. A fold that fell back is flagged in the k-fold summary,
   because it is no longer strictly the tuned config.
 - Missing fold files: run `python kfold/kfold_split.py` to rebuild data/folds/.
@@ -420,7 +420,7 @@ Recommended approach:
 ## Suggested Workflow
 
 1. Verify dataset structure and YAML files in ../data.
-2. Run baseline training with train.py.
+2. Run baseline training with train/train.py.
 3. Run sweep tuning with tune/tune.py if further optimization is needed.
 4. Run k-fold training to put error bars on the tuned result before reporting it.
 5. Run cross-season validation to check no season is being hidden by the average.

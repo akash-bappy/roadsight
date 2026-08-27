@@ -58,11 +58,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent      # codebase/kfold
 CODEBASE = HERE.parent                      # codebase -- where data/, run/ and train.py live
 
-# This script lives one level down from the modules it reuses (train.py). Prepending
-# rather than appending so a stray same-named module elsewhere on the path cannot
-# shadow the project's own -- the rule season/season_val.py already follows.
-if str(CODEBASE) not in sys.path:
-    sys.path.insert(0, str(CODEBASE))
+# This script lives one level down from the modules it reuses (train/train.py).
+# Prepending rather than appending so a stray same-named module elsewhere on the path
+# cannot shadow the project's own -- the rule season/season_val.py already follows.
+# CODEBASE/'train' rather than CODEBASE: `import train` with only CODEBASE on the path
+# now finds the train/ DIRECTORY as an empty namespace package, which imports without
+# error and fails later on attribute access.
+for _p in (CODEBASE, CODEBASE / 'train'):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import wandb
 import yaml

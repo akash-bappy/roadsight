@@ -78,7 +78,7 @@ HERE = Path(__file__).resolve().parent      # codebase/season
 CODEBASE = HERE.parent                      # codebase -- where the shared modules live
 # kfold_train and kfold_split live in their own folder alongside this one, so both
 # directories go on the path: CODEBASE for train.py, CODEBASE/kfold for the k-fold pair.
-for _p in (CODEBASE, CODEBASE / 'kfold'):
+for _p in (CODEBASE, CODEBASE / 'kfold', CODEBASE / 'train'):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 

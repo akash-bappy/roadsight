@@ -28,8 +28,9 @@ from ultralytics import RTDETR, YOLO
 from ultralytics.utils import LOGGER
 from ultralytics.utils.torch_utils import unwrap_model
 
-ROOT_DIR = Path(__file__).resolve().parent
-CONFIG_PATH = ROOT_DIR / 'train.yaml'
+HERE = Path(__file__).resolve().parent      # codebase/train
+ROOT_DIR = HERE.parent                      # codebase -- where data/ and run/ live
+CONFIG_PATH = HERE / 'train.yaml'
 
 # The wrapper class per family — the one thing that cannot live in train.yaml, because it is
 # a Python class. RT-DETR needs RTDETR explicitly: `YOLO('rtdetr-l.pt')` happens to resolve

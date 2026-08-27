@@ -2,7 +2,7 @@
 
 Fold-averaged hyperparameter search, yolo11s, run on CSC Roihu 2026-08-27
 (job array `888654`, 8x GH200). Produced by `tune/tune_optuna.py`; see
-`roihu/optuna_search.md` for the method and `tune/tuning.md` for the prior
+`../../../roihu/optuna_search.md` for the method and `../../tuning.md` for the prior
 genetic-tuner analysis this is a response to.
 
 ## Objective
@@ -79,7 +79,7 @@ For a deployable model run
 which retrains `best_hyperparameters.yaml` once on the full train split and scores
 val and test. That number, not 0.43041, is the one to report — the search's own
 best value is upward-biased by best-of-N selection over a noisy objective
-(expected bias ~0.026 at K=5, N=143; see `roihu/optuna_search.md` §2).
+(expected bias ~0.026 at K=5, N=143; see `../../../roihu/optuna_search.md` §2).
 
 Also note the top five trials span 0.4242-0.4304 against a `fold_std` of
 0.021-0.035 — they are **statistically indistinguishable from one another**.

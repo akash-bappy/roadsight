@@ -58,7 +58,7 @@ CODEBASE = HERE.parent                      # codebase -- where the shared modul
 # same-named module elsewhere on the path cannot shadow the project's own.
 # kfold_train/kfold_split sit in their own folder alongside this one, so that goes on
 # the path too.
-for _p in (CODEBASE, CODEBASE / 'kfold'):
+for _p in (CODEBASE, CODEBASE / 'kfold', CODEBASE / 'train'):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
