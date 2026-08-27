@@ -5,13 +5,25 @@ Fold-averaged hyperparameter search, yolo11s, run on CSC Roihu 2026-08-27
 `roihu/optuna_search.md` for the method and `tune/tuning.md` for the prior
 genetic-tuner analysis this is a response to.
 
+## Objective
+
+    J(theta) = (1/5) sum_{k=1..5} (1/10) sum_{e=92..101} mAP50-95(theta; fold k, epoch e)
+
+i.e. **the mean over 5 site-grouped folds of the mean mAP50-95 across the final
+10 training epochs** (`objective.mode: folds`, `reduce: mean_last_n`,
+`last_n: 10`, 101 epochs per fold-train). Both averages exist to fight noise:
+the fold mean cuts site-to-site variance (FOLD_STD 0.0196 -> 0.0088 at K=5), the
+epoch mean removes the upward bias of Ultralytics' default `best`, which takes a
+MAX over epochs and so systematically rewards a lucky epoch. Site-grouped folds
+mean no site appears in both train and val within a fold.
+
 ## Headline
 
 | | |
 |---|---|
 | trials | 143 (90 complete, 53 pruned) |
 | fold-trains run | 510 (vs 715 unpruned — pruning saved 29%) |
-| best objective | **0.43041** (trial 129), 5-fold mean of mean-last-5-epochs |
+| best objective | **0.43041** (trial 129), 5-fold mean of the mean over the final 10 epochs |
 | cost | 50.7 GPU-h ≈ 10,138 BU |
 
 **The search demonstrably worked.** `n_startup_trials: 32` means trials 0-31 are
