@@ -94,6 +94,16 @@ METRIC_KEY = 'metrics/mAP50-95(B)'
 # limit and the sbatch loop should start a fresh one. Anything else is an error.
 EXIT_DONE = 3
 
+# The trial states that COUNT AGAINST THE BUDGET, defined once because two
+# places need them and they must never disagree: MaxTrialsCallback (which stops
+# optimize()) and the worker's exit-code check (which tells the sbatch loop
+# whether to respawn). When those two used different state sets the result was
+# not an error but an infinite respawn loop -- the callback stopped each fresh
+# process after one trial, the exit check said "not done, recycle", and the loop
+# started another. FAIL is excluded deliberately: an OOM or a broken config is
+# not a measurement and should not consume budget.
+BUDGET_STATES = (TrialState.COMPLETE, TrialState.PRUNED)
+
 # Per-fold-train timings, appended by train_one() and reported by --smoke. A list
 # rather than a return value because it has to survive the objective's exception
 # paths to be useful in a calibration run.
@@ -1197,15 +1207,11 @@ def main():
         # worker down and leave a GPU idle for the rest of the allocation.
         catch=(Exception,),
         gc_after_trial=True,
-        # COMPLETE *and* PRUNED. Counting completions alone is the natural
-        # reading and it silently overruns the budget once pruning is on: a
-        # pruned trial still burned a fold-train, but would not count, so
+        # Counting completions alone silently overruns the budget once pruning
+        # is on: a pruned trial still burned a fold-train but would not count, so
         # `trials: 100` would keep starting trials until 100 SURVIVED -- roughly
-        # 330 starts at the measured ~30% completion rate, i.e. 3x the money.
-        # FAIL is excluded on purpose: an OOM or a broken config is not a
-        # measurement and should not consume budget.
-        callbacks=[optuna.study.MaxTrialsCallback(
-            total, states=(TrialState.COMPLETE, TrialState.PRUNED))],
+        # 330 starts at the measured completion rate, i.e. 3x the money.
+        callbacks=[optuna.study.MaxTrialsCallback(total, states=BUDGET_STATES)],
     )
 
     elapsed = time.time() - started
@@ -1248,10 +1254,13 @@ def main():
                        f'failures, so it will keep proposing that region -- check '
                        f'the logs before spending more of the allocation.')
 
-    complete = sum(1 for t in trials if t.state == TrialState.COMPLETE)
-    if args.smoke or complete >= total:
-        print(f'global budget met ({complete}/{total} complete)' if not args.smoke
-              else 'smoke run complete')
+    # BUDGET_STATES, the same set MaxTrialsCallback used above -- see its
+    # definition for what happens when these two disagree.
+    counted = sum(1 for t in trials if t.state in BUDGET_STATES)
+    if args.smoke or counted >= total:
+        print(f'global budget met ({counted}/{total} started; '
+              f'{sum(1 for t in trials if t.state == TrialState.COMPLETE)} complete)'
+              if not args.smoke else 'smoke run complete')
         sys.exit(EXIT_DONE)
     # Fall off the end with status 0: recycled, the sbatch loop starts a fresh one.
 
