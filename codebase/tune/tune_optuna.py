@@ -94,6 +94,16 @@ METRIC_KEY = 'metrics/mAP50-95(B)'
 # limit and the sbatch loop should start a fresh one. Anything else is an error.
 EXIT_DONE = 3
 
+# The trial states that COUNT AGAINST THE BUDGET, defined once because two
+# places need them and they must never disagree: MaxTrialsCallback (which stops
+# optimize()) and the worker's exit-code check (which tells the sbatch loop
+# whether to respawn). When those two used different state sets the result was
+# not an error but an infinite respawn loop -- the callback stopped each fresh
+# process after one trial, the exit check said "not done, recycle", and the loop
+# started another. FAIL is excluded deliberately: an OOM or a broken config is
+# not a measurement and should not consume budget.
+BUDGET_STATES = (TrialState.COMPLETE, TrialState.PRUNED)
+
 # Per-fold-train timings, appended by train_one() and reported by --smoke. A list
 # rather than a return value because it has to survive the objective's exception
 # paths to be useful in a calibration run.
@@ -277,6 +287,21 @@ def remaining_seconds(opt, margin_min=None):
     return max(float(end) - time.time() - margin, 0.0)
 
 
+def n_folds_for(opt):
+    """K, for sizing the pruner -- 1 in single mode, else the folds on disk.
+
+    Read from disk rather than from config because kfold_split.py -k is what
+    actually determines it, and a pruner sized for the wrong K silently degrades
+    into a no-op (see build_pruner).
+    """
+    if (opt.get('objective', {}) or {}).get('mode') != 'folds':
+        return 1
+    try:
+        return len(discover_folds(CODEBASE / 'data' / 'folds')) or 5
+    except Exception:                               # noqa: BLE001
+        return 5
+
+
 def discover_folds(folds_dir):
     """[(index, data.yaml)] for every fold_i kfold_split.py materialised.
 
@@ -332,29 +357,78 @@ def build_sampler(opt, worker):
         # Without this every worker fits the same model to the same completed
         # history and proposes the same argmax, so N GPUs evaluate ~1 config.
         constant_liar=bool(s.get('constant_liar', True)),
-        # Per-worker, deliberately. A shared seed recreates the collision
+        # NOTE on pruned trials: fold-pruning leaves only ~30 of 100 trials
+        # COMPLETE, which would matter a great deal if TPE fitted on completions
+        # alone. It does not. Optuna >=4 hard-codes
+        # `states = (COMPLETE, PRUNED)` in _tpe/sampler.py, so pruned trials
+        # enter the model at their last reported fold mean; the old
+        # `consider_pruned_trials` flag was removed in 4.0 precisely because that
+        # became unconditional. Passing it raises TypeError on 4.9.
+        #
+        # Per-worker seed, deliberately. A shared seed recreates the collision
         # constant_liar exists to prevent.
         seed=None if seed is None else int(seed) + worker,
     )
 
 
-def build_pruner(opt):
+def build_pruner(opt, n_folds=None):
+    """The pruner, with defaults that follow the STEP UNIT of the objective.
+
+    This is the one place where the two objective modes need different numbers,
+    because `step` means different things:
+
+      single mode -- step is an EPOCH. tuning.md §3 scored 46 full-length trials
+        at each epoch against their own final fitness: rho 0.196 at epoch 10,
+        0.507 at 50, 0.668 at 70. An early cut kills good trials, so warmup
+        stays >= 50 and pruning is close to a wash. Hence `enabled: false`.
+
+      folds mode -- step is a FOLD INDEX, 0..K-1, and each one is a COMPLETE
+        measurement rather than a partial one. Pruning is cheap here and it is
+        what makes the search affordable.
+
+    Carrying single-mode defaults into folds mode is not conservative, it is
+    inert: n_warmup_steps=50 against a maximum step of 4 never fires, so the
+    search pays full price while appearing to prune. That silent no-op is why
+    the folds branch overrides rather than inherits, and why it warns.
+    """
     p = opt.get('pruner', {}) or {}
     if not p.get('enabled'):
         return optuna.pruners.NopPruner()
-    warmup = int(p.get('n_warmup_steps', 50))
-    if warmup < 50 and (opt.get('objective', {}) or {}).get('mode') != 'folds':
-        LOGGER.warning(f'[optuna] pruner.n_warmup_steps={warmup} < 50. tuning.md §3 '
-                       f'measures rank correlation to final fitness at only 0.196 '
-                       f'(epoch 10) and 0.507 (epoch 50) -- an early cut discards '
-                       f'good trials.')
+    folds_mode = (opt.get('objective', {}) or {}).get('mode') == 'folds'
+
+    if folds_mode:
+        K = int(n_folds or 5)
+        # Prune from the first fold on: simulation over the measured FOLD_STD
+        # (see roihu/optuna_search.md §2) puts the regret of doing so at <=0.0002
+        # mAP50-95 while halving the bill.
+        warmup = int(p.get('n_warmup_steps_folds', 0))
+        interval = int(p.get('interval_steps_folds', 1))
+        if warmup >= K - 1:
+            LOGGER.warning(
+                f'[optuna] pruner.n_warmup_steps_folds={warmup} with K={K} folds '
+                f'can never fire (max step is {K - 1}); pruning is a no-op and the '
+                f'search will cost full price. Use 0 or 1.')
+        startup = int(p.get('n_startup_trials', 15))
+    else:
+        warmup = int(p.get('n_warmup_steps', 50))
+        interval = int(p.get('interval_steps', 10))
+        startup = int(p.get('n_startup_trials', 20))
+        if warmup < 50:
+            LOGGER.warning(f'[optuna] pruner.n_warmup_steps={warmup} < 50. tuning.md '
+                           f'§3 measures rank correlation to final fitness at only '
+                           f'0.196 (epoch 10) and 0.507 (epoch 50) -- an early cut '
+                           f'discards good trials.')
+
+    pct = p.get('percentile')
+    if pct is not None and float(pct) != 50.0:
+        return optuna.pruners.PercentilePruner(
+            float(pct), n_startup_trials=startup,
+            n_warmup_steps=warmup, interval_steps=interval)
     return optuna.pruners.MedianPruner(
-        n_startup_trials=int(p.get('n_startup_trials', 20)),
-        n_warmup_steps=warmup,
-        interval_steps=int(p.get('interval_steps', 10)))
+        n_startup_trials=startup, n_warmup_steps=warmup, interval_steps=interval)
 
 
-def get_study(opt, storage, worker=0):
+def get_study(opt, storage, worker=0, n_folds=None):
     """Create or join the one study, tolerating a simultaneous-start collision.
 
     load_if_exists alone is not airtight when a whole array lands in the same
@@ -369,7 +443,7 @@ def get_study(opt, storage, worker=0):
             return optuna.create_study(
                 study_name=opt['study'], storage=storage, direction='maximize',
                 load_if_exists=True, sampler=build_sampler(opt, worker),
-                pruner=build_pruner(opt))
+                pruner=build_pruner(opt, n_folds))
         except Exception as e:                      # noqa: BLE001 -- retried below
             last = e
             time.sleep(1.0 + random.random() * 3.0)
@@ -627,6 +701,7 @@ def make_objective(opt, train_cfg, space, device, worker, sdir):
                                 'reduce': objective.get('reduce'),
                                 'n_folds': len(datasets)})
         scores, curves, weights = [], {}, []
+        started_at = time.time()
         try:
             for k, (fold, data) in enumerate(datasets):
                 tag = 'single' if fold is None else f'fold_{fold}'
@@ -650,7 +725,14 @@ def make_objective(opt, train_cfg, space, device, worker, sdir):
                 # (tuning.md §3). Steps stay monotone: fold index only, never
                 # mixed with epoch numbers.
                 trial.report(statistics.fmean(scores), step=k)
-                if trial.should_prune():
+
+                # Never on the LAST fold. The work is already bought by then, so
+                # a cut there saves nothing and costs a full measurement: the
+                # trial is recorded PRUNED, its value discarded, and it stops
+                # counting toward the pruner's own reference distribution and the
+                # importance analysis. Observed in the calibration run -- one
+                # trial ran all 5 folds and was still thrown away.
+                if k < len(datasets) - 1 and trial.should_prune():
                     raise optuna.TrialPruned()
 
             value = statistics.fmean(scores)
@@ -670,14 +752,92 @@ def make_objective(opt, train_cfg, space, device, worker, sdir):
             # floats in there would make that replay the slowest thing in the job.
             try:
                 trial_dir.mkdir(parents=True, exist_ok=True)
-                (trial_dir / 'curves.json').write_text(
-                    json.dumps({'hyp': hyp, 'scores': scores, 'curves': curves},
-                               indent=2), encoding='utf-8')
+                (trial_dir / 'curves.json').write_text(json.dumps({
+                    'trial': trial.number,
+                    'worker': worker,
+                    # State as seen from INSIDE the objective: Optuna has not
+                    # recorded the outcome yet at `finally` time, so infer it
+                    # from how many folds actually ran.
+                    'n_folds_run': len(scores),
+                    'n_folds_total': len(datasets),
+                    'pruned': len(scores) < len(datasets),
+                    'started': started_at,
+                    'duration_s': round(time.time() - started_at, 1),
+                    'fold_timings': list(TIMING[-len(scores):]) if scores else [],
+                    'hyp': hyp, 'scores': scores, 'curves': curves},
+                    indent=2), encoding='utf-8')
             except Exception as e:                  # noqa: BLE001
                 LOGGER.warning(f'[optuna] could not write curves.json: {e}')
             wb_finish(run)
 
     return _objective
+
+
+def export_trials(study, sdir):
+    """Flatten the study to trials.csv + trials.json for offline analysis.
+
+    The journal is the source of truth but is append-only and awkward to query,
+    and the per-trial curves.json files are one-per-directory. Neither is a thing
+    you can hand to pandas. This writes both a flat table (one row per trial, one
+    column per hyperparameter) and the same content as JSON.
+
+    PRUNED trials are included, with the fold count they reached. Excluding them
+    would bias any analysis of the search: they are ~70% of the trials under fold
+    pruning and they are exactly the low scores.
+    """
+    import csv as _csv
+
+    rows, params = [], set()
+    for t in study.trials:
+        params.update(t.params)
+    params = sorted(params)
+
+    for t in study.trials:
+        fs = t.user_attrs.get('fold_scores') or []
+        if not fs and t.intermediate_values:
+            # PRUNED trials never reach the set_user_attr on the completion path,
+            # but the per-fold scores are recoverable exactly from the running
+            # means the pruner was fed: fold_k = (k+1)*m_k - k*m_(k-1).
+            # Without this every pruned row -- ~70% of a pruned search, and
+            # precisely the low end of the distribution -- would read as empty.
+            ms = [t.intermediate_values[k] for k in sorted(t.intermediate_values)]
+            fs = [round((i + 1) * m - i * ms[i - 1], 6) if i else round(m, 6)
+                  for i, m in enumerate(ms)]
+        dur = None
+        if t.datetime_start and t.datetime_complete:
+            dur = round((t.datetime_complete - t.datetime_start).total_seconds(), 1)
+        row = {
+            'number': t.number,
+            'state': t.state.name,
+            'value': t.value,
+            'n_folds_run': len(t.intermediate_values),
+            'fold_scores': json.dumps(fs),
+            'fold_std': t.user_attrs.get('fold_std'),
+            'nan': bool(t.user_attrs.get('nan', False)),
+            'duration_s': dur,
+            'start': t.datetime_start.isoformat() if t.datetime_start else None,
+            # running fold mean at each step -- the series the pruner acted on
+            'intermediate': json.dumps({int(k): v for k, v
+                                        in t.intermediate_values.items()}),
+        }
+        row.update({p: t.params.get(p) for p in params})
+        rows.append(row)
+
+    cols = ['number', 'state', 'value', 'n_folds_run', 'fold_scores', 'fold_std',
+            'nan', 'duration_s', 'start', 'intermediate'] + params
+    with open(sdir / 'trials.csv', 'w', newline='', encoding='utf-8') as fh:
+        w = _csv.DictWriter(fh, fieldnames=cols)
+        w.writeheader()
+        w.writerows(rows)
+    (sdir / 'trials.json').write_text(json.dumps(rows, indent=2), encoding='utf-8')
+
+    done = sum(r['state'] == 'COMPLETE' for r in rows)
+    pruned = sum(r['state'] == 'PRUNED' for r in rows)
+    folds = sum(r['n_folds_run'] for r in rows)
+    return {'trials': len(rows), 'complete': done, 'pruned': pruned,
+            'fold_trains': folds,
+            'fold_trains_if_unpruned': len(rows) * 5,
+            'gpu_hours_est': None}
 
 
 def cleanup_weights(study, opt, sdir):
@@ -820,6 +980,12 @@ def finalize(opt, train_cfg, args):
         'importances': importances,
         'untuned_reference': untuned_reference(train_cfg.get('model', 'yolo11s.pt')),
     }
+    stats = export_trials(study, sdir)
+    print(f"  trials.csv / trials.json: {stats['trials']} rows "
+          f"({stats['complete']} complete, {stats['pruned']} pruned), "
+          f"{stats['fold_trains']} fold-trains run vs "
+          f"{stats['fold_trains_if_unpruned']} unpruned")
+
     (sdir / 'study_summary.json').write_text(json.dumps(summary, indent=2),
                                              encoding='utf-8')
     print(f'\nwritten: {sdir / "best_hyperparameters.yaml"}')
@@ -934,6 +1100,9 @@ def main():
     ap.add_argument('--epochs', type=int, default=None, help='override train.epochs')
     ap.add_argument('--create-only', action='store_true',
                     help='create or load the study, print its state, exit (pre-flight)')
+    ap.add_argument('--export', action='store_true',
+                    help='write trials.csv/trials.json and exit; read-only, '
+                         'safe to run while the search is still going')
     ap.add_argument('--finalize', action='store_true',
                     help='importances, summary and cleanup; run once after the array')
     ap.add_argument('--verify', action='store_true',
@@ -981,6 +1150,23 @@ def main():
             print(f'  best so far: {study.best_value:.5f} (trial {study.best_trial.number})')
         return
 
+    if args.export:
+        # Deliberately read-only and safe to run WHILE the search is live: it
+        # replays the journal and writes two files, touching no study state.
+        # --finalize is not safe that way (it fails stale RUNNING trials and
+        # deletes checkpoints), so mid-search analysis goes through here.
+        storage = make_storage(opt)
+        study = get_study(opt, storage)
+        sdir = study_dir(opt)
+        stats = export_trials(study, sdir)
+        print(f'{sdir}/trials.csv')
+        print(f'{sdir}/trials.json')
+        print(f"  {stats['trials']} trials: {stats['complete']} complete, "
+              f"{stats['pruned']} pruned")
+        print(f"  {stats['fold_trains']} fold-trains run "
+              f"(unpruned would be {stats['fold_trains_if_unpruned']})")
+        return
+
     if args.finalize:
         return finalize(opt, train_cfg, args)
     if args.verify:
@@ -994,7 +1180,7 @@ def main():
                 f'CUDA_VISIBLE_DEVICES={os.environ.get("CUDA_VISIBLE_DEVICES", "(unset)")}')
 
     storage = make_storage(opt)
-    study = get_study(opt, storage, worker)
+    study = get_study(opt, storage, worker, n_folds=n_folds_for(opt))
     sdir = study_dir(opt)
     objective = make_objective(opt, train_cfg, space, device, worker, sdir)
 
@@ -1021,7 +1207,11 @@ def main():
         # worker down and leave a GPU idle for the rest of the allocation.
         catch=(Exception,),
         gc_after_trial=True,
-        callbacks=[optuna.study.MaxTrialsCallback(total, states=(TrialState.COMPLETE,))],
+        # Counting completions alone silently overruns the budget once pruning
+        # is on: a pruned trial still burned a fold-train but would not count, so
+        # `trials: 100` would keep starting trials until 100 SURVIVED -- roughly
+        # 330 starts at the measured completion rate, i.e. 3x the money.
+        callbacks=[optuna.study.MaxTrialsCallback(total, states=BUDGET_STATES)],
     )
 
     elapsed = time.time() - started
@@ -1064,10 +1254,13 @@ def main():
                        f'failures, so it will keep proposing that region -- check '
                        f'the logs before spending more of the allocation.')
 
-    complete = sum(1 for t in trials if t.state == TrialState.COMPLETE)
-    if args.smoke or complete >= total:
-        print(f'global budget met ({complete}/{total} complete)' if not args.smoke
-              else 'smoke run complete')
+    # BUDGET_STATES, the same set MaxTrialsCallback used above -- see its
+    # definition for what happens when these two disagree.
+    counted = sum(1 for t in trials if t.state in BUDGET_STATES)
+    if args.smoke or counted >= total:
+        print(f'global budget met ({counted}/{total} started; '
+              f'{sum(1 for t in trials if t.state == TrialState.COMPLETE)} complete)'
+              if not args.smoke else 'smoke run complete')
         sys.exit(EXIT_DONE)
     # Fall off the end with status 0: recycled, the sbatch loop starts a fresh one.
 
