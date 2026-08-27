@@ -100,6 +100,154 @@ The calibration run corroborates `FOLD_STD` independently: its best trial scored
 against the 0.0196 measured by the k-fold sweep. The fold spread is real, it is
 the size the repo already says it is, and it is what a K-fold mean divides down.
 
+### Feed the GPU before optimising anything else
+
+The first version of this plan spent a lot of effort on statistics and none on
+throughput, which had the larger error in it. `tune/bench_throughput.py` on a
+GH200 (job `888212`, yolo11s, imgsz 640, `nbs: 64` held, deterministic):
+
+| batch | s/epoch | peak GB | vs b16 | BU per 100-epoch fold-train |
+|---|---|---|---|---|
+| 16 | 5.01 | 3.7 | 1.00x | 29 |
+| **32** | **3.27** | **7.3** | **1.53x** | **19** |
+| 64 | 2.78 | 14.2 | 1.80x | 16 |
+| 128 | 2.46 | 28.0 | 2.04x | 14 |
+
+At batch 16 the job was using **3.7 GB of a 120 GB GPU**. Because `nbs: 64` holds
+the optimizer's effective batch constant, raising `batch` changes the number of
+forward/backward passes per step and the BatchNorm statistics -- not the update
+rule, the learning rate, or the loss normalisation.
+
+`batch: 32` is now the default. Not 64 or 128, deliberately: 32 is the top of the
+[8, 32] range over which the yolo26n search measured batch to have no fitness
+effect (corr = -0.09), so it is covered by evidence. Anything above is
+extrapolation and wants a paired 5-fold check first.
+
+Turning `deterministic: false` buys a further ~11% and is NOT taken: fixed seeds
+are what make trials comparable, and 11% is not worth adding noise to an objective
+this noise-limited.
+
+### Making it affordable: prune at fold granularity
+
+500 fold-trains is ~15,500 BU and does not fit. The saving does **not** come from
+a cheaper partition — Roihu bills a flat 200 BU/GPU-hour and there is no smaller
+GPU tier — so it has to come from not finishing trials that cannot win.
+
+The calibration run's 25 fold-trains say that is safe. Ranking trials by a partial
+fold mean, against their own final 5-fold mean:
+
+| after | rank agreement with the 5-fold mean |
+|---|---|
+| 1 fold | rho **+0.90** |
+| 2 folds | rho **+1.00** |
+| 3 folds | rho +1.00 |
+
+Read that honestly: n = 5 trials, and the +0.90 is carried by one catastrophic
+config (0.060 vs ~0.33) that was last after a single fold. Among the four *good*
+trials, one fold does **not** order them reliably. So fold screening kills losers
+cheaply and does not finely rank contenders — which is exactly, and only, what a
+pruner has to do.
+
+Whether that pays was simulated over the measured noise (each fold score is
+`theta_i + N(0, FOLD_STD)`, `FOLD_STD = 0.0196`), 2,000 replicates of a 100-trial
+search:
+
+| policy | fold-trains | BU | saving | regret | P(picks best) |
+|---|---|---|---|---|---|
+| none, 5 folds always | 500 | 15,500 | — | 0.0040 | 53% |
+| median cut from fold 2 | 309 | 9,600 | 38% | 0.0041 | 52% |
+| quartile at fold 1, median after | 271 | 8,400 | 46% | 0.0042 | 52% |
+| **median from fold 1** | **238** | **7,400** | **52%** | **0.0039** | **53%** |
+
+`regret` is the true quality given up against the best config in the pool.
+**Pruning is close to free**: it halves the bill and moves regret by less than the
+Monte Carlo error. It holds across dud rates from 2% to 30% (worst case +0.0002).
+
+The reason is worth internalising. Selection error is dominated by noise in the
+5-fold mean itself (`sigma_5 = 0.0088`), not by pruning — the configs a fold cut
+discards were never going to be selected anyway.
+
+#### What the pruner actually did, versus what was simulated
+
+The simulation is optimistic. A 24-trial x 5-fold run with the policy enabled
+(job `884999`) pruned 5 of the 10 trials that were *eligible* — the 50% cut rate
+at fold 1 the model predicts — but the realised saving among those was **40%, not
+52%**, because every survivor then ran all five folds. None were cut at folds 2-4.
+
+The reason is the reference pool. `MedianPruner` compares against COMPLETE trials
+at the same step, and with only a handful of completions the median at steps 2-4 is
+too thin and noisy to cut anything. In a 100-trial run that pool is much larger and
+intermediate cuts should fire more, so the true rate sits somewhere between the two:
+
+| | folds/trial | 100 trials | BU |
+|---|---|---|---|
+| simulated | 2.4 | 240 | 7,400 |
+| **measured, extrapolated** | **2.4 - 3.0** | **280 - 330** | **8,700 - 10,200** |
+| unpruned | 5.0 | 500 | 15,500 |
+
+Against an 11,000 BU balance the pessimistic end is uncomfortably tight once the
+`--verify` retrain is added. **Budget 80 trials, not 100** (~7,800 BU at the
+midpoint) and raise it only if the observed rate lands at the optimistic end. The
+study resumes from its journal, so extending a finished search costs nothing but
+another `sbatch` — the reverse is not true.
+
+Two caveats on the measurement itself: the calibration ran 8 epochs, not 100, so
+scores were low and noisier relative to signal; and `n_startup_trials: 15` meant
+pruning was inactive for the first 15 of 24 trials, which is why the *overall*
+saving on that job was only 13%.
+
+One bug this surfaced: `should_prune()` was being consulted after the **last**
+fold too, where the work is already bought. One trial ran all five folds and was
+still recorded PRUNED — value discarded, and no longer counted toward the pruner's
+reference distribution or the importance analysis. Fixed; the check is now skipped
+on the final fold.
+
+Note the last column. **Even at full price, a 5-fold search picks the genuinely
+best config in its own pool only about half the time.** That is not an argument
+against pruning; it is the same point `tuning.md` §5 makes about the objective,
+and it is why the money belongs in folds rather than in more trials.
+
+Two settings this forces, both of which are silent money leaks if missed:
+
+- `pruner.n_warmup_steps` is an **epoch**-scale number. In folds mode `step` is a
+  fold index of 0..4, so the shipped default of 50 can never fire: the search pays
+  full price while appearing to prune. `folds` mode reads its own
+  `n_warmup_steps_folds` keys, and `build_pruner()` warns if they are set too
+  high to fire.
+- `MaxTrialsCallback` must count **COMPLETE + PRUNED**. A pruned trial still ran
+  a fold-train and still cost money; counting only completions means `trials: 100`
+  keeps starting trials until 100 *survive*, which at the ~30% completion rate
+  pruning produces is ~330 starts and ~3x the money.
+
+TPE needs no change: Optuna >= 4 hard-codes `states = (COMPLETE, PRUNED)` in its
+TPE sampler, so pruned trials still inform the model at their last reported fold
+mean. The `consider_pruned_trials` flag that used to control this was removed in
+4.0 and raises `TypeError` on the 4.9 in `python-pytorch/2.10`.
+
+**Result, both levers together: 100 trials x 5 folds for ~26 GPU-h = ~5,200 BU,
+against ~72 GPU-h / ~14,400 BU at the original batch 16 with no pruning.** On 8
+workers that is ~3.3 h of compute plus queue time.
+
+### What was considered and rejected
+
+- **Fewer epochs per trial (search at 50, retrain the winner at 100).** Rejected
+  on a confound rather than on cost: `warmup_epochs` and `lr0` are *in the search
+  space*, and both interact with schedule length, so a 50-epoch search optimises
+  a warmup for a run length the final model never uses. The epoch-level rank
+  agreement measured on the calibration curves is also weak exactly where it
+  would need to be strong (rho +0.75 at 6/13 epochs, only +0.92 by 10/13).
+- **Epoch-level pruning inside a fold.** `tuning.md` §3 already measured this on
+  46 full-length trials and it does not pay: rho is 0.196 at epoch 10 and 0.507 at
+  50, so a cut early enough to save money kills good configs, and by the time
+  ranking is trustworthy (epoch 50-70) there is little left to save. Kept
+  available for `single` mode, still off.
+- **A smaller model (yolo11n) as a proxy.** Hyperparameter optima do not transfer
+  reliably across capacity, and the whole point of the exercise is a number that
+  survives to the real model.
+- **Fewer trials (50 x 5 folds = 7,750 BU).** This also fits, and it is the
+  fallback if pruning misbehaves. It is strictly worse than pruned-100 at the same
+  price: same cost, half the configurations examined.
+
 So the parallelism is worth far more spent on **folds than on trials**, and the
 sensible sequence is:
 
@@ -201,7 +349,19 @@ Read the log for:
 - the **`CALIBRATION` block**, which prints marginal s/epoch, fixed startup, and
   the projected BU for 2- and 5-fold searches at 100 trials.
 
-Put those numbers back into §2 before deciding anything. Then clean up:
+Put those numbers back into §2 before deciding anything.
+
+`--export` writes `trials.csv` and `trials.json` (one row per trial, one column
+per hyperparameter, pruned trials included with the fold count they reached). It
+is read-only and safe to run **while the search is live**, which `--finalize` is
+not -- finalize fails stale RUNNING trials and deletes checkpoints. Use it for
+mid-search analysis:
+
+```bash
+python3 tune/tune_optuna.py --export
+```
+
+Then clean up:
 
 ```bash
 rm -rf /scratch/project_2020497/tune-optuna/RoadSight-optuna-yolo11s-smoke
