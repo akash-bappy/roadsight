@@ -65,4 +65,5 @@ codebase/yolo26n_saved_model
 # where it would otherwise be picked up by `git add -A`.
 codebase/data/**/*.npy
 *.pub
-runs/
+**/runs/
+**/run/

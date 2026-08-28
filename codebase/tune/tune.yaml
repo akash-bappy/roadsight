@@ -327,7 +327,7 @@ optuna:
     # calibration job (--smoke) probes egress and reports what it found; flip to
     # `online` only if it says reachable. Either way runs are recoverable --
     # `wandb sync` from the login node uploads the offline dirs afterwards.
-    mode: offline
+    mode: online
     job_type: optuna-trial
     summary_run: true         # one study-level run at --finalize
 
@@ -366,19 +366,23 @@ optuna:
 # the measured 19.9 BU per fold-train. See tune/todo.md §1.
 pb:
 
-  # Screen directory name, under `optuna.dir`. Defaults to `<optuna.study>-pb`
-  # when unset, which is usually what you want: it keeps the screen beside the
-  # study it feeds and makes --smoke land in its own place automatically.
+  # Screen directory name, under `dir`. Keep this stable so reruns resume the
+  # same design and results rather than starting a second screen.
   # STABLE across invocations -- that is the whole resume mechanism. A row whose
   # runs/run_NN.json already exists is skipped, so a killed array is restarted by
   # resubmitting it.
-  name: null
+  name: pb-screening
 
-  # Output root, same meaning and same warning as `optuna.dir`: not $HOME.
-  # Defaults to `optuna.dir` when unset.
-  dir: null
+  # Relative paths resolve against codebase/. This keeps PB deliverables beside
+  # the result README, separate from the live Optuna study journal.
+  dir: tune/result
 
-  # Replicated centre points, appended after the 28 factorial rows. Four is the
+  # Use a larger Hadamard design than the minimum 28-run screen. With 25
+  # factors this produces 64 factorial rows plus the centre replicates below,
+  # giving more dummy contrasts and a more stable noise estimate.
+  factorial_runs: 64
+
+  # Replicated centre points, appended after the factorial rows. Four is the
   # smallest number that gives a usable estimate of pure error, and they are the
   # design's ONLY estimate of it -- every factorial row sits at a different
   # corner, so nothing else in the design is a replicate. They also provide the

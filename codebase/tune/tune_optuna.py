@@ -543,7 +543,7 @@ def wandb_init(opt, name, hyp, worker, group=None, job_type=None, tags=(), extra
     """
     wb = (opt.get('wandb') or {})
     try:
-        return wandb.init(
+        run = wandb.init(
             project=wb.get('project', 'RoadSight-optuna'),
             name=name,
             group=group or opt['study'],
@@ -556,6 +556,8 @@ def wandb_init(opt, name, hyp, worker, group=None, job_type=None, tags=(), extra
                     **(extra or {})},
             mode=wb.get('mode', 'offline'),
             reinit=True)
+        run.define_metric('epoch')
+        return run
     except Exception as e:                          # noqa: BLE001
         LOGGER.warning(f'[wandb] init failed, continuing untracked: {e}')
         return None
@@ -648,7 +650,7 @@ def _release():
     gc.collect()
 
 
-def _epoch_recorder(curve, stamps=None):
+def _epoch_recorder(curve, stamps=None, wb_run=None, wb_metric=None):
     """on_fit_epoch_end callback appending this epoch's val mAP50-95.
 
     The objective is computed from THIS, not from the checkpoint. Reading fitness
@@ -663,7 +665,11 @@ def _epoch_recorder(curve, stamps=None):
     def _record(trainer):
         v = (trainer.metrics or {}).get(METRIC_KEY)
         if v is not None:
-            curve.append((int(trainer.epoch) + 1, float(v)))
+            epoch = int(trainer.epoch) + 1
+            value = float(v)
+            curve.append((epoch, value))
+            if wb_run is not None and wb_metric:
+                wb_log(wb_run, {'epoch': epoch, wb_metric: value})
             if stamps is not None:
                 stamps.append(time.time())
     return _record
@@ -683,7 +689,8 @@ def score_curve(curve, objective):
     raise SystemExit(f'unknown objective.reduce: {how!r} (best | mean_last_n)')
 
 
-def train_one(hyp, data, run_dir, train_cfg, opt, device):
+def train_one(hyp, data, run_dir, train_cfg, opt, device,
+              wb_run=None, wb_metric=None):
     """One model.train(). Returns (score, curve, best_pt).
 
     Halves the batch and retries on CUDA OOM, the outer of the two layers
@@ -704,7 +711,8 @@ def train_one(hyp, data, run_dir, train_cfg, opt, device):
             model = YOLO(train_cfg.get('model', 'yolo11s.pt'))
             _quiet_integrations(model)
             model.add_callback('on_pretrain_routine_start', _purge_trainer)
-            model.add_callback('on_fit_epoch_end', _epoch_recorder(curve, stamps))
+            model.add_callback('on_fit_epoch_end',
+                               _epoch_recorder(curve, stamps, wb_run, wb_metric))
             # Merged into ONE dict rather than passed as **kwargs, **hyp. tune.yaml's
             # train block carries seed values for Tuner's first iteration (lr0,
             # mosaic) whose names are also in the space, and Python raises
@@ -1163,7 +1171,7 @@ def _hadamard(n):
     raise SystemExit(f'no Hadamard construction implemented for order {n}')
 
 
-def pb_matrix(k):
+def pb_matrix(k, n_runs=None):
     """(X, n_runs) -- the coded +-1 factorial block for k factors.
 
     X is (N, N-1): one row per run, one column per contrast. The first k columns
@@ -1173,7 +1181,11 @@ def pb_matrix(k):
     """
     import numpy as np
 
-    N = 4 * ((k + 1 + 3) // 4)          # smallest multiple of 4 with N >= k+1
+    minimum = 4 * ((k + 1 + 3) // 4)
+    N = minimum if n_runs is None else int(n_runs)
+    if N < minimum or N % 4:
+        raise SystemExit(f'PB factorial runs must be a multiple of 4 and at least '
+                         f'{minimum} for {k} factors, got {N}')
     H = _hadamard(N)
     if not np.array_equal(H @ H.T, N * np.eye(N, dtype=int)):
         raise SystemExit(f'constructed order-{N} matrix is not Hadamard -- refusing '
@@ -1195,7 +1207,7 @@ def build_design(cfg, opt, train_cfg, pb):
     space = screening_space(cfg, opt, pb)
     names = list(space)
     levels = factor_levels(space, epochs)
-    X, N = pb_matrix(len(names))
+    X, N = pb_matrix(len(names), pb.get('factorial_runs'))
     n_centre = int(pb.get('centre_points', 4))
 
     rows = [[int(v) for v in r[:len(names)]] for r in X]
@@ -1325,10 +1337,12 @@ def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
 
     objective = opt.get('objective', {}) or {}
     datasets = fold_datasets(objective, train_cfg)
+    coded = dict(zip(names, row))
     run = wandb_init(opt, f'pb-run-{i:02d}', hyp, worker,
                      group=pb['name'], job_type='pb-screen',
                      tags=['pb', kind, f'worker{worker}'],
-                     extra={'run': i, 'row_type': kind, 'n_folds': len(datasets)})
+                     extra={'run': i, 'row_type': kind, 'n_folds': len(datasets),
+                            'coded': coded})
 
     scores, curves = {}, {}
     started = time.time()
@@ -1336,8 +1350,12 @@ def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
     try:
         for k, (fold, data) in enumerate(datasets):
             tag = 'single' if fold is None else f'fold_{fold}'
+            if run is not None:
+                run.define_metric(f'{tag}/mAP50-95', step_metric='epoch')
             s, curve, best_pt = train_one(hyp, data, sdir / 'runs' / f'run_{i:02d}' / tag,
-                                          train_cfg, opt, device)
+                                          train_cfg, opt, device,
+                                          wb_run=run,
+                                          wb_metric=f'{tag}/mAP50-95')
             scores[tag] = s
             curves[tag] = curve
             if best_pt and not pb.get('keep_weights'):
@@ -1349,6 +1367,14 @@ def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
                          'running_mean': statistics.fmean(scores.values())})
         J = statistics.fmean(scores.values())
         complete = all(math.isfinite(v) for v in scores.values())
+        fold_std = (statistics.stdev(scores.values()) if len(scores) > 1 else 0.0)
+        if run is not None:
+            run.summary.update({
+                'J': J,
+                'fold_std': fold_std,
+                'complete': complete,
+                **{f'{tag}_score': score for tag, score in scores.items()},
+            })
     finally:
         wb_finish(run)
 
@@ -1664,6 +1690,39 @@ def pb_analyse(cfg, opt, train_cfg, args):
         f'decision, not a default.\n'
         + yaml.safe_dump({'include': active}, sort_keys=False, default_flow_style=None),
         encoding='utf-8')
+
+    if not args.no_wandb:
+        analysis_run = wandb_init(
+            opt, f'pb-analysis-{pb["name"]}', {}, resolve_worker(args),
+            group=pb['name'], job_type='pb-analysis', tags=['pb', 'analysis'],
+            extra={'complete': not missing, 'n_runs_used': len(y),
+                   'n_factors': len(names)})
+        try:
+            if analysis_run is not None:
+                analysis_run.summary.update({
+                    'complete': not missing,
+                    'grand_mean': summary['grand_mean'],
+                    'best_J': summary['best_J'],
+                    'resolution_ME': summary['resolution_ME'],
+                    'active_factors': ','.join(active),
+                    'active_factors_simultaneous': ','.join(simultaneous),
+                })
+                columns = ['name', 'effect', 'abs_effect', 'active',
+                           'simultaneous', 'low', 'high']
+                analysis_run.log({'effects': wandb.Table(
+                    columns=columns,
+                    data=[[row.get(column) for column in columns] for row in rows])})
+                if plot:
+                    analysis_run.log({'effects_halfnormal': wandb.Image(str(plot))})
+                artifact = wandb.Artifact(f'{pb["name"]}-analysis', type='pb-analysis')
+                for path in ('design.json', 'design.csv', 'effects.json', 'effects.csv',
+                             'active_factors.yaml'):
+                    artifact.add_file(str(sdir / path))
+                if plot:
+                    artifact.add_file(str(plot))
+                analysis_run.log_artifact(artifact)
+        finally:
+            wb_finish(analysis_run)
 
     print(f'\n=== {pb["name"]} ===')
     print(f'{len(y)}/{design["n_runs"]} rows  |  grand mean '
