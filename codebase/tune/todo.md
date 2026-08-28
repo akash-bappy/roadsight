@@ -7,9 +7,31 @@ RoadSight detector through three stages:
 2. TPE optimisation over only the active factors found by PB.
 3. Seed replication, final training, and one held-out test evaluation.
 
-Status: **planned, unfunded.** The full plan requires approximately 17,200 GPU
-billing units including contingency; see
+Status: **implemented, unfunded, not yet run.** The full plan requires
+approximately 17,200 GPU billing units including contingency; see
 [`../roihu/bu_request_email.md`](../roihu/bu_request_email.md).
+
+Every step below is a separate invocation of `tune/tune_optuna.py`. One driver
+because the three stages share the measurement -- `train_one()` and
+`score_curve()` define J(theta) once -- and separate steps because nothing else
+about them is shared: a fixed design has no sampler, no pruner and no journal.
+
+| Stage | Step | Needs | Command |
+|---|---|---|---|
+| 1 | design | CPU | `tune_optuna.py --pb-design` |
+| 1 | screen | GPU | `tune_optuna.py --pb-screen` / `sbatch roihu/pb_screen.sbatch` |
+| 1 | analyse | CPU | `tune_optuna.py --pb-analyse` |
+| 2 | pre-flight | CPU | `tune_optuna.py --create-only` |
+| 2 | search | GPU | `tune_optuna.py --worker N` / `sbatch roihu/tune_optuna.sbatch` |
+| 2 | export | CPU | `tune_optuna.py --export` |
+| 2 | finalize | CPU | `tune_optuna.py --finalize` |
+| 3 | replicate | GPU | `tune_optuna.py --replicate` |
+| 3 | select | CPU | `tune_optuna.py --replication-table` |
+| 3 | verify | GPU | `tune_optuna.py --verify --params <selected.yaml>` |
+
+No step runs another, and each is resumable: rerunning it picks up whatever is
+already on disk. `--smoke` runs any of them at a few epochs, into a separate
+directory, and reports measured seconds per epoch.
 
 ## Shared protocol
 
@@ -57,14 +79,22 @@ cross-validated objective?
 
 ### Deliverables
 
-- [ ] `tune/pb_screen.py`: fixed PB design driver reusing
-      `tune_optuna.train_one()` and `score_curve()`.
-- [ ] `tune/pb_analyse.py`: contrasts, Lenth PSE, half-normal plot, and emitted
-      `include:` list.
-- [ ] `roihu/pb_screen.sbatch`: fixed-size array job with no pruning or respawn
+- [x] `--pb-design`: constructs the N=28 design (Paley I over GF(27), checked
+      against `H H^T = N I` before use), adds the centre points, and writes
+      `design.json` + `design.csv`. Deterministic, so every array task derives
+      the identical matrix.
+- [x] `--pb-screen`: trains the rows this process owns, reusing `train_one()`
+      and `score_curve()`. Resumable per row, shardable across the array, no
+      pruning. Configured under `pb:` in `tune.yaml`.
+- [x] `--pb-analyse`: contrasts, Lenth PSE with both ME and SME margins,
+      half-normal plot, centre-point curvature test, and an emitted `include:`
+      list in `active_factors.yaml`. Refuses to analyse an incomplete design
+      unless `--pb-allow-missing` is passed, and labels the result provisional
+      when it is.
+- [x] `roihu/pb_screen.sbatch`: fixed-size array job with no pruning or respawn
       loop.
 - [ ] `tune/result/pb-screening/`: design, curves, effects, active set, timing,
-      and README.
+      and README. **Waiting on the allocation.**
 
 **Budget:** 32 configurations x 5 folds = 160 fold-trains, approximately
 **3,200 BU**.
@@ -90,7 +120,8 @@ that choice; do not silently change the search density.
 
 ### Deliverables
 
-- [ ] Set `optuna.include` from PB output and assign a new stable study name.
+- [ ] Set `optuna.include` from `active_factors.yaml` and assign a new stable
+      study name.
 - [ ] Verify `MaxTrialsCallback` and the worker exit check both count
       `BUDGET_STATES` before submission.
 - [ ] Run/export/finalize the study with `tune_optuna.py`.
@@ -129,8 +160,17 @@ the resulting full-data model perform on the untouched test split?
 
 ### Deliverables
 
-- [ ] Replication table for the finalist group and a documented selection rule.
-- [ ] Final `--verify` run on the selected configuration.
+- [x] `--replicate`: reruns the top-k trials over the folds at an independent
+      seed (refuses the search seed), and `--replication-table` rebuilds the
+      table without a GPU. The selection rule is predeclared in the code -- mean
+      over both seeds, ties to the smaller pooled standard deviation -- and
+      written out with the table, along with a note when the leader's margin is
+      inside the spread of the runs themselves.
+- [x] `--verify --params <selected.yaml>`: retrains the SELECTED configuration
+      rather than the study maximum, which is the same thing only when
+      replication happens to agree with the single-seed leader.
+- [ ] Replication table and final verify actually run. **Waiting on the
+      allocation.**
 - [ ] `tune/result/final/`: selected configuration, checkpoint provenance,
       replication summary, `verify.json`, and README.
 - [ ] Manuscript table/figure generated from the final source-of-record JSON.

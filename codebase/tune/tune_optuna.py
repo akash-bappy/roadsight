@@ -1,9 +1,33 @@
-"""RoadSight hyperparameter search, Optuna backend. Config lives in tune.yaml.
+"""RoadSight hyperparameter search. Config lives in tune.yaml.
 
-    python tune/tune_optuna.py --create-only     # pre-flight: seed the study
-    python tune/tune_optuna.py --worker 0        # one search worker (needs a GPU)
-    python tune/tune_optuna.py --finalize        # importances + summary, after
-    python tune/tune_optuna.py --verify          # retrain the winner, score val+test
+One driver, one config, three stages -- and every step below is a separate
+invocation that can be run on its own, resumed, or skipped. Nothing is implicit:
+no step runs another. tune/todo.md is the plan these implement.
+
+  STAGE 1 -- Plackett-Burman screening: which of the 25 factors matter at all?
+    python tune/tune_optuna.py --pb-design      # build the design, write it, exit (CPU)
+    python tune/tune_optuna.py --pb-screen      # train this process rows (GPU)
+    python tune/tune_optuna.py --pb-analyse     # effects, Lenth PSE, include: (CPU)
+
+  STAGE 2 -- TPE over the factors stage 1 kept:
+    python tune/tune_optuna.py --create-only    # pre-flight: seed the study (CPU)
+    python tune/tune_optuna.py --worker 0       # one search worker (GPU)
+    python tune/tune_optuna.py --export         # trials.csv/json, safe mid-search (CPU)
+    python tune/tune_optuna.py --finalize       # importances + summary, after (CPU)
+
+  STAGE 3 -- replication, selection, and the one test-split evaluation:
+    python tune/tune_optuna.py --replicate      # top-k at a second seed (GPU)
+    python tune/tune_optuna.py --replication-table   # rebuild the table (CPU)
+    python tune/tune_optuna.py --verify --params <selected.yaml>   # val+test (GPU)
+
+  Any stage, calibrated cheaply first:
+    python tune/tune_optuna.py --smoke [--pb-screen]   # few epochs, separate study
+
+The stages share this file because they share the measurement: train_one() and
+score_curve() define J(theta), and a screened effect, a TPE trial value and a
+replication run are the same number computed the same way. What they do NOT
+share is the machinery around it -- a fixed design has no sampler, no pruner and
+no journal -- which is why they are separate steps rather than one command.
 
 The second search backend, beside tune/tune.py. Both read tune.yaml: tune.py uses
 `tuner`, this uses `optuna`, and BOTH use `train` and `space`, so the two cannot
@@ -321,6 +345,43 @@ def discover_folds(folds_dir):
     return folds
 
 
+def fold_datasets(objective, train_cfg):
+    """[(fold_or_None, data.yaml)] one configuration is scored over.
+
+    The single place `objective.mode` is turned into an actual list of datasets,
+    so the TPE objective and the PB screen cannot end up measuring J over
+    different data while claiming to compute the same number.
+    """
+    mode = (objective or {}).get('mode', 'single')
+    if mode == 'folds':
+        folds_dir = objective.get('folds_dir', 'data/folds')
+        folds_dir = folds_dir if os.path.isabs(folds_dir) else (CODEBASE / folds_dir)
+        datasets = discover_folds(folds_dir)
+        wanted = set(objective.get('folds') or ())
+        if wanted:
+            datasets = [(i, y) for i, y in datasets if i in wanted]
+        return datasets
+    if mode == 'single':
+        return [(None, train_cfg['data'])]
+    raise SystemExit(f'unknown objective.mode: {mode!r} (single | folds)')
+
+
+def array_size(default=1):
+    """How many array tasks share this job, for round-robin work splitting.
+
+    The PB screen needs it and the search does not: a study hands out work
+    through the shared journal, while a fixed design has to be divided up
+    arithmetically because there is nothing to coordinate through.
+    """
+    n = os.environ.get('SLURM_ARRAY_TASK_COUNT')
+    if n:
+        return int(n)
+    lo, hi = os.environ.get('SLURM_ARRAY_TASK_MIN'), os.environ.get('SLURM_ARRAY_TASK_MAX')
+    if lo is not None and hi is not None:
+        return int(hi) - int(lo) + 1
+    return int(default)
+
+
 # ---------------------------------------------------------------------------
 # Storage and study
 # ---------------------------------------------------------------------------
@@ -472,8 +533,8 @@ def fail_stale_running(study):
 # W&B
 # ---------------------------------------------------------------------------
 
-def wandb_init(opt, trial, hyp, worker, extra=None):
-    """One run per trial, grouped so the study reads as a single view.
+def wandb_init(opt, name, hyp, worker, group=None, job_type=None, tags=(), extra=None):
+    """One run per unit of work, grouped so a study or a screen reads as one view.
 
     Returns a run object or None -- W&B never gets to fail a trial. Note the run
     OBJECT is what callers must log through: a fold trial runs K trains, and any
@@ -484,12 +545,13 @@ def wandb_init(opt, trial, hyp, worker, extra=None):
     try:
         return wandb.init(
             project=wb.get('project', 'RoadSight-optuna'),
-            name=f'trial-{trial.number:04d}',
-            group=opt['study'],
-            job_type=wb.get('job_type', 'optuna-trial'),
-            tags=['optuna', str(opt.get('objective', {}).get('mode', 'single')),
-                  f'worker{worker}'],
-            config={**hyp, 'trial': trial.number, 'worker': worker,
+            name=name,
+            group=group or opt['study'],
+            job_type=job_type or wb.get('job_type', 'optuna-trial'),
+            tags=list(tags) or ['optuna',
+                                str(opt.get('objective', {}).get('mode', 'single')),
+                                f'worker{worker}'],
+            config={**hyp, 'worker': worker,
                     'slurm_job': os.environ.get('SLURM_JOB_ID'),
                     **(extra or {})},
             mode=wb.get('mode', 'offline'),
@@ -672,6 +734,37 @@ def train_one(hyp, data, run_dir, train_cfg, opt, device):
             LOGGER.warning(f'[optuna] CUDA OOM at batch {batch * 2}, retrying at {batch}')
 
 
+def calibration_report(device_name, elapsed, target_epochs, unit_folds=(2, 5)):
+    """The numbers every budget estimate in roihu/optuna_search.md hangs off.
+
+    Reported from the marginal per-epoch rate PLUS fixed startup, because
+    wall/epochs conflates the two and overstates a 100-epoch train badly: at 10
+    smoke epochs the ~30 s of startup is a third of the measurement.
+    """
+    rates = [t['s_per_epoch'] for t in TIMING if t.get('s_per_epoch')]
+    starts = [t['startup_s'] for t in TIMING if t.get('startup_s')]
+    if not rates:
+        print('\nCALIBRATION: no completed epochs to measure')
+        return None
+    sec = statistics.median(rates)
+    start = statistics.median(starts) if starts else 0.0
+    per_train = start + sec * target_epochs
+    print(f'\nCALIBRATION on {device_name} '
+          f'({len(TIMING)} fold-trains, {elapsed:.0f}s wall)')
+    print(f'  marginal      {sec:.2f} s/epoch')
+    print(f'  fixed startup {start:.0f} s per fold-train')
+    print(f'  => a {target_epochs}-epoch fold-train is ~{per_train / 60:.1f} min '
+          f'= {per_train / 3600 * 200:.0f} BU')
+    for k in unit_folds:
+        unit = per_train * k
+        print(f'  => {k}-fold unit ~{unit / 60:.0f} min; 100 of them = '
+              f'{unit * 100 / 3600:.0f} GPU-h = {unit * 100 / 3600 * 200:,.0f} BU')
+    print(f'  => the 160 fold-trains of a 32-row PB screen = '
+          f'{per_train * 160 / 3600:.0f} GPU-h = {per_train * 160 / 3600 * 200:,.0f} BU')
+    print('  (Roihu bills 200 BU/GPU-h; check `csc-projects` for the balance)')
+    return {'s_per_epoch': sec, 'startup_s': start, 'fold_train_s': per_train}
+
+
 # ---------------------------------------------------------------------------
 # Objective
 # ---------------------------------------------------------------------------
@@ -681,23 +774,13 @@ def make_objective(opt, train_cfg, space, device, worker, sdir):
     mode = objective.get('mode', 'single')
     epochs = int(train_cfg.get('epochs', 100))
 
-    if mode == 'folds':
-        folds_dir = objective.get('folds_dir', 'data/folds')
-        folds_dir = folds_dir if os.path.isabs(folds_dir) else (CODEBASE / folds_dir)
-        datasets = discover_folds(folds_dir)
-        wanted = set(objective.get('folds') or ())
-        if wanted:
-            datasets = [(i, y) for i, y in datasets if i in wanted]
-    elif mode == 'single':
-        datasets = [(None, train_cfg['data'])]
-    else:
-        raise SystemExit(f'unknown objective.mode: {mode!r} (single | folds)')
+    datasets = fold_datasets(objective, train_cfg)
 
     def _objective(trial):
         hyp = suggest(trial, space, epochs)
         trial_dir = sdir / 'trials' / f'trial_{trial.number:04d}'
-        run = wandb_init(opt, trial, hyp, worker,
-                         extra={'objective_mode': mode,
+        run = wandb_init(opt, f'trial-{trial.number:04d}', hyp, worker,
+                         extra={'trial': trial.number, 'objective_mode': mode,
                                 'reduce': objective.get('reduce'),
                                 'n_folds': len(datasets)})
         scores, curves, weights = [], {}, []
@@ -866,6 +949,757 @@ def cleanup_weights(study, opt, sdir):
 
 
 # ---------------------------------------------------------------------------
+# Stage 1: Plackett-Burman screening   (--pb-design / --pb-screen / --pb-analyse)
+# ---------------------------------------------------------------------------
+#
+# WHY A SEPARATE STAGE, IN THE SAME FILE
+# --------------------------------------
+# TPE over 25 factors at 100 trials is under-determined -- tuning.md §5 lever 2.
+# The screen answers the prior question ("which of the 25 move the objective at
+# all?") with a fixed, balanced, 32-run design, and emits the `optuna.include`
+# list stage 2 then searches. It reuses train_one() and score_curve() verbatim,
+# so a screened effect and a TPE trial value are the same measurement J(theta);
+# it does not reuse the study, the sampler or the pruner, because a fixed design
+# has none of those.
+#
+# The three steps run independently and in this order:
+#
+#   --pb-design    CPU. Build the design, write design.json/design.csv, exit.
+#   --pb-screen    GPU. Train the rows this process owns. Resumable, shardable.
+#   --pb-analyse   CPU. Contrasts, Lenth PSE, half-normal plot, include: list.
+#
+# PRUNING IS NOT AVAILABLE HERE AND THAT IS DELIBERATE. Every effect estimate is
+# a contrast over ALL N rows; dropping a row destroys the balance that makes the
+# other 24 estimates unbiased. A screen either completes or is not analysed.
+
+
+def pb_settings(cfg, opt, args=None):
+    """The `pb:` block, defaulted off the `optuna:` block it shares a file with."""
+    # None-valued keys dropped so `name: null` in tune.yaml means "take the
+    # default", the same convention load_config() applies to train_overrides.
+    pb = {k: v for k, v in (cfg.get('pb') or {}).items() if v is not None}
+    pb.setdefault('name', f'{opt["study"]}-pb')
+    pb.setdefault('dir', opt.get('dir', 'run/tune-optuna'))
+    pb.setdefault('centre_points', 4)
+    pb.setdefault('keep_weights', False)
+    # A smoke screen is kept in its OWN directory, and that is not cosmetic: a
+    # 10-epoch row is not comparable to a 100-epoch one, so mixing the two into
+    # one design would estimate the effect of the epoch budget rather than of
+    # the factors. The default name follows `optuna.study`, which --smoke has
+    # already renamed; the suffix here is what covers an explicit `pb.name`.
+    if args is not None:
+        if getattr(args, 'pb_name', None):
+            pb['name'] = args.pb_name
+        elif getattr(args, 'smoke', False) and '-smoke' not in pb['name']:
+            pb['name'] = f'{pb["name"]}-smoke'
+    return pb
+
+
+def pb_dir(pb):
+    d = pb['dir']
+    root = Path(d) if os.path.isabs(d) else (CODEBASE / d)
+    return root / pb['name']
+
+
+def screening_space(cfg, opt, pb):
+    """{name: (low, high, kind)} over the factors the screen varies.
+
+    `optuna.include` is deliberately NOT consulted. The screen exists to decide
+    what that list should contain, so reading it would make the answer a
+    function of the guess it is meant to replace. `pb.factors` overrides only
+    for a deliberately reduced screen (a rerun, a smoke test).
+    """
+    names = list(pb.get('factors') or cfg['space'])
+    view = {'include': names, 'log': opt.get('log') or [], 'int': opt.get('int') or []}
+    return build_space(cfg['space'], view)
+
+
+def factor_levels(space, epochs):
+    """{name: (low, centre, high)} -- the three points a design row can sit at.
+
+    Endpoints are the `space` bounds, per todo.md: a screen asks whether a factor
+    matters ANYWHERE in its declared range, so narrowing the range for comfort
+    only narrows the effect it is trying to detect.
+
+    The centre of a LOG-scaled factor is its geometric mean. lr0 spans 1e-5..1e-2
+    and the arithmetic midpoint 5.0e-3 sits in the top half-decade -- it is not a
+    centre of the searched space in any useful sense, while sqrt(1e-5*1e-2) =
+    3.2e-4 is. Centre points test for curvature, and curvature is a property of
+    the scale the factor is actually searched on.
+    """
+    levels = {}
+    for name, (low, high, kind) in space.items():
+        if kind == 'int':
+            hi, lo = min(int(high), epochs - 1), int(low)
+            levels[name] = (lo, int(round((lo + hi) / 2)), hi)
+        elif kind == 'log':
+            levels[name] = (low, float((low * high) ** 0.5), high)
+        else:
+            levels[name] = (low, float((low + high) / 2), high)
+    return levels
+
+
+def hyp_from_row(levels, names, row):
+    """model.train() kwargs from one coded design row of -1 / 0 / +1."""
+    return {n: {-1: levels[n][0], 0: levels[n][1], 1: levels[n][2]}[int(c)]
+            for n, c in zip(names, row)}
+
+
+# --- the design itself -----------------------------------------------------
+#
+# A Plackett-Burman design of N runs is a normalised Hadamard matrix of order N
+# with its constant column removed. Constructing it rather than transcribing a
+# published generator row is the point: N=28 is the one PB size with no cyclic
+# generator (Plackett & Burman 1946 give it as a 3x3 arrangement of 9x9 blocks),
+# and a mistyped generator produces a matrix that still LOOKS like a design while
+# being non-orthogonal -- which biases every effect estimate silently. Every
+# constructed matrix is checked against H H^T = N I before it is used.
+
+def _prime_power(q):
+    """(p, m) with q == p**m, or None."""
+    for p in range(2, q + 1):
+        if q % p:
+            continue
+        m, r = 0, q
+        while r % p == 0:
+            r //= p
+            m += 1
+        return (p, m) if r == 1 else None
+    return None
+
+
+def _poly_rem(a, b, p):
+    """a mod b over GF(p); both coefficient lists, low degree first, b monic."""
+    a = list(a)
+    db = len(b) - 1
+    for i in range(len(a) - 1, db - 1, -1):
+        c = a[i] % p
+        if c:
+            for j in range(db + 1):
+                a[i - db + j] = (a[i - db + j] - c * b[j]) % p
+    return [x % p for x in a[:db]] + [0] * max(0, db - len(a))
+
+
+def _irreducible(p, m):
+    """A monic degree-m polynomial over GF(p) with no factor of degree <= m/2."""
+    from itertools import product
+    for tail in product(range(p), repeat=m):
+        poly = list(tail) + [1]
+        divisible = False
+        for d in range(1, m // 2 + 1):
+            for dt in product(range(p), repeat=d):
+                div = list(dt) + [1]
+                if not any(_poly_rem(poly, div, p)):
+                    divisible = True
+                    break
+            if divisible:
+                break
+        if not divisible:
+            return poly
+    raise SystemExit(f'no irreducible polynomial of degree {m} over GF({p})')
+
+
+def _gf_tables(q):
+    """(subtraction table, set of nonzero squares) for GF(q), q a prime power.
+
+    Elements are indexed 0..q-1; for q = p**m the index is the base-p encoding of
+    the polynomial's coefficients, so index 0 is always the additive identity.
+    """
+    p, m = _prime_power(q)
+    if m == 1:
+        sub = [[(i - j) % p for j in range(q)] for i in range(q)]
+        squares = {(i * i) % p for i in range(1, q)}
+        return sub, squares
+
+    irr = _irreducible(p, m)
+
+    def dec(i):
+        c = []
+        for _ in range(m):
+            c.append(i % p)
+            i //= p
+        return c
+
+    def enc(c):
+        return sum(int(x) * p ** k for k, x in enumerate(c))
+
+    def mul(i, j):
+        a, b = dec(i), dec(j)
+        prod = [0] * (2 * m - 1)
+        for x, av in enumerate(a):
+            for y, bv in enumerate(b):
+                prod[x + y] = (prod[x + y] + av * bv) % p
+        return enc(_poly_rem(prod, irr, p))
+
+    sub = [[enc([(x - y) % p for x, y in zip(dec(i), dec(j))]) for j in range(q)]
+           for i in range(q)]
+    return sub, {mul(i, i) for i in range(1, q)}
+
+
+def _hadamard(n):
+    """Hadamard matrix of order n, by Paley I where possible, else Sylvester."""
+    import numpy as np
+
+    if n == 1:
+        return np.array([[1]], dtype=int)
+    if n == 2:
+        return np.array([[1, 1], [1, -1]], dtype=int)
+
+    q = n - 1
+    pp = _prime_power(q)
+    if pp and q % 4 == 3:
+        # Paley construction I. Q_ij = chi(a_i - a_j) is skew for q = 3 mod 4,
+        # which is exactly the condition that makes I + S orthogonal.
+        sub, squares = _gf_tables(q)
+        chi = [0] + [1 if i in squares else -1 for i in range(1, q)]
+        H = np.eye(n, dtype=int)
+        S = np.zeros((n, n), dtype=int)
+        S[0, 1:] = 1
+        S[1:, 0] = -1
+        S[1:, 1:] = [[chi[sub[i][j]] for j in range(q)] for i in range(q)]
+        return H + S
+    if n % 2 == 0 and n % 4 == 0:
+        return np.kron(np.array([[1, 1], [1, -1]], dtype=int), _hadamard(n // 2))
+    raise SystemExit(f'no Hadamard construction implemented for order {n}')
+
+
+def pb_matrix(k):
+    """(X, n_runs) -- the coded +-1 factorial block for k factors.
+
+    X is (N, N-1): one row per run, one column per contrast. The first k columns
+    carry the factors; the remaining N-1-k are DUMMY contrasts. Those are not
+    spare capacity, they are the estimate of pure noise that Lenth's PSE leans on,
+    which is why the design is not shrunk to exactly k columns.
+    """
+    import numpy as np
+
+    N = 4 * ((k + 1 + 3) // 4)          # smallest multiple of 4 with N >= k+1
+    H = _hadamard(N)
+    if not np.array_equal(H @ H.T, N * np.eye(N, dtype=int)):
+        raise SystemExit(f'constructed order-{N} matrix is not Hadamard -- refusing '
+                         f'to screen against a non-orthogonal design')
+    # Normalise: first column all +1 (by row sign), then first row all +1 (by
+    # column sign). Column 0 is then constant and is dropped -- it estimates the
+    # grand mean, not a factor.
+    H = H * np.where(H[:, [0]] < 0, -1, 1)
+    H = H * np.where(H[[0], :] < 0, -1, 1)
+    X = H[:, 1:]
+    if X.sum(axis=0).any() or not np.array_equal(X.T @ X, N * np.eye(N - 1, dtype=int)):
+        raise SystemExit('design columns are not balanced and orthogonal')
+    return X, N
+
+
+def build_design(cfg, opt, train_cfg, pb):
+    """The full design as a plain dict: coded rows, factor->column map, levels."""
+    epochs = int(train_cfg.get('epochs', 100))
+    space = screening_space(cfg, opt, pb)
+    names = list(space)
+    levels = factor_levels(space, epochs)
+    X, N = pb_matrix(len(names))
+    n_centre = int(pb.get('centre_points', 4))
+
+    rows = [[int(v) for v in r[:len(names)]] for r in X]
+    dummies = [[int(v) for v in r[len(names):]] for r in X]
+    # Centre points last, and REPLICATED: their spread is the only estimate of
+    # pure experimental error this design has, and their mean against the
+    # factorial mean is the only curvature check.
+    rows += [[0] * len(names) for _ in range(n_centre)]
+    dummies += [[0] * (N - 1 - len(names)) for _ in range(n_centre)]
+
+    return {
+        'name': pb['name'],
+        'factors': names,
+        'levels': {n: {'low': levels[n][0], 'centre': levels[n][1],
+                       'high': levels[n][2], 'kind': space[n][2]} for n in names},
+        'n_runs': len(rows),
+        'n_factorial': N,
+        'n_centre': n_centre,
+        'n_dummy_columns': N - 1 - len(names),
+        'coded': rows,
+        'dummy_coded': dummies,
+        'objective': dict(opt.get('objective', {}) or {}),
+        'epochs': epochs,
+        'model': train_cfg.get('model'),
+        'seed': train_cfg.get('seed'),
+    }
+
+
+def design_path(sdir):
+    return sdir / 'design.json'
+
+
+def load_design(cfg, opt, train_cfg, pb, write=True):
+    """Read the design from disk, or construct and write it.
+
+    Read-if-present matters under an array job: the construction is fully
+    deterministic, so 32 tasks would each build the identical matrix anyway, but
+    pinning it to one file makes the design an artifact that can be diffed
+    against the results rather than something re-derived at analysis time.
+    """
+    sdir = pb_dir(pb)
+    p = design_path(sdir)
+    if p.exists():
+        design = json.loads(p.read_text(encoding='utf-8'))
+        fresh = build_design(cfg, opt, train_cfg, pb)
+        if design['factors'] != fresh['factors'] or design['coded'] != fresh['coded']:
+            LOGGER.warning('[pb] design.json differs from what tune.yaml would build '
+                           'now -- using the file on disk. Results already recorded '
+                           'belong to THAT design; start a new pb.name for a new one.')
+        return design
+    design = build_design(cfg, opt, train_cfg, pb)
+    if write:
+        sdir.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(design, indent=2), encoding='utf-8')
+        write_design_csv(design, sdir / 'design.csv')
+    return design
+
+
+def write_design_csv(design, path):
+    """The design as a table of ACTUAL hyperparameter values, not codes."""
+    import csv as _csv
+
+    names = design['factors']
+    levels = {n: (design['levels'][n]['low'], design['levels'][n]['centre'],
+                  design['levels'][n]['high']) for n in names}
+    with open(path, 'w', newline='', encoding='utf-8') as fh:
+        w = _csv.writer(fh)
+        w.writerow(['run', 'type'] + [f'{n}_code' for n in names] + names)
+        for i, row in enumerate(design['coded']):
+            kind = 'centre' if all(c == 0 for c in row) else 'factorial'
+            hyp = hyp_from_row(levels, names, row)
+            w.writerow([i, kind] + list(row) + [hyp[n] for n in names])
+
+
+# --- running the design ----------------------------------------------------
+
+def parse_runs(spec, n_runs, worker, n_tasks):
+    """Which design rows THIS process trains.
+
+    Default is a round-robin over the array: task w takes rows w, w+A, w+2A...
+    A 32-row design on a 0-31 array is then one row per task, and the same code
+    on a 0-7 array is four rows per task with no change to the design.
+    """
+    if not spec or spec == 'shard':
+        return [i for i in range(n_runs) if i % max(n_tasks, 1) == worker % max(n_tasks, 1)]
+    if spec == 'all':
+        return list(range(n_runs))
+    out = []
+    for part in str(spec).split(','):
+        part = part.strip()
+        if '-' in part:
+            a, b = part.split('-')
+            out += list(range(int(a), int(b) + 1))
+        elif part:
+            out.append(int(part))
+    bad = [i for i in out if not 0 <= i < n_runs]
+    if bad:
+        raise SystemExit(f'--run names rows outside the {n_runs}-row design: {bad}')
+    return sorted(set(out))
+
+
+def pb_run_path(sdir, i):
+    return sdir / 'runs' / f'run_{i:02d}.json'
+
+
+def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
+    """Train one design row over every fold and write its result JSON.
+
+    Returns the row's objective J, or None if the row was already complete.
+    Every fold is trained: there is no pruning and no early exit, because a
+    partial row cannot enter a contrast.
+    """
+    sdir = pb_dir(pb)
+    out = pb_run_path(sdir, i)
+    if out.exists() and not args.force:
+        doc = json.loads(out.read_text(encoding='utf-8'))
+        if doc.get('complete'):
+            print(f'run {i:02d}: already complete, J={doc["J"]:.5f}')
+            return None
+
+    names = design['factors']
+    levels = {n: (design['levels'][n]['low'], design['levels'][n]['centre'],
+                  design['levels'][n]['high']) for n in names}
+    row = design['coded'][i]
+    kind = 'centre' if all(c == 0 for c in row) else 'factorial'
+    hyp = hyp_from_row(levels, names, row)
+
+    objective = opt.get('objective', {}) or {}
+    datasets = fold_datasets(objective, train_cfg)
+    run = wandb_init(opt, f'pb-run-{i:02d}', hyp, worker,
+                     group=pb['name'], job_type='pb-screen',
+                     tags=['pb', kind, f'worker{worker}'],
+                     extra={'run': i, 'row_type': kind, 'n_folds': len(datasets)})
+
+    scores, curves = {}, {}
+    started = time.time()
+    n_timing = len(TIMING)
+    try:
+        for k, (fold, data) in enumerate(datasets):
+            tag = 'single' if fold is None else f'fold_{fold}'
+            s, curve, best_pt = train_one(hyp, data, sdir / 'runs' / f'run_{i:02d}' / tag,
+                                          train_cfg, opt, device)
+            scores[tag] = s
+            curves[tag] = curve
+            if best_pt and not pb.get('keep_weights'):
+                # 32 rows x 5 folds x ~38 MB is ~6 GB and nothing downstream reads
+                # a screening checkpoint -- the deliverable is a contrast, and
+                # stage 3 retrains the winner from the pretrained weights anyway.
+                shutil.rmtree(Path(best_pt).parent, ignore_errors=True)
+            wb_log(run, {'fold_index': k, 'fold/score': s,
+                         'running_mean': statistics.fmean(scores.values())})
+        J = statistics.fmean(scores.values())
+        complete = all(math.isfinite(v) for v in scores.values())
+    finally:
+        wb_finish(run)
+
+    doc = {'run': i, 'row_type': kind, 'coded': row, 'hyp': hyp,
+           'fold_scores': scores, 'J': J if scores else float('nan'),
+           'fold_std': float(statistics.stdev(scores.values())) if len(scores) > 1 else 0.0,
+           'complete': bool(scores) and complete,
+           'n_folds': len(datasets), 'worker': worker,
+           'started': started, 'duration_s': round(time.time() - started, 1),
+           'fold_timings': list(TIMING[n_timing:]),
+           'epochs': int(train_cfg.get('epochs', 100)),
+           'seed': train_cfg.get('seed'), 'curves': curves}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # Atomic: an array task killed mid-write must not leave a half-written row
+    # that --pb-analyse would then read as a measurement.
+    tmp = out.with_suffix('.json.tmp')
+    tmp.write_text(json.dumps(doc, indent=2), encoding='utf-8')
+    os.replace(tmp, out)
+    print(f'run {i:02d} ({kind}): J={doc["J"]:.5f}  folds ' +
+          ' '.join(f'{v:.4f}' for v in scores.values()) +
+          f'  {doc["duration_s"] / 60:.1f} min')
+    return doc['J']
+
+
+def pb_screen(cfg, opt, train_cfg, args):
+    """--pb-screen: train this process's share of the design. Needs a GPU."""
+    pb = pb_settings(cfg, opt, args)
+    sdir = pb_dir(pb)
+    design = load_design(cfg, opt, train_cfg, pb)
+    worker = resolve_worker(args)
+    n_tasks = array_size(default=1)
+    device = resolve_device()
+
+    todo = parse_runs(args.run, design['n_runs'], worker, n_tasks)
+    if args.smoke and not args.run:
+        # Cheapest end-to-end proof that still exercises both row types: one
+        # corner and one centre point. --run overrides it.
+        todo = [i for i in (0, design['n_factorial']) if i < design['n_runs']]
+    if not todo:
+        print(f'worker {worker}: no design rows assigned of {design["n_runs"]}')
+        sys.exit(EXIT_DONE)
+
+    print(f'[pb] {pb["name"]}: {design["n_runs"]} rows '
+          f'({design["n_factorial"]} factorial + {design["n_centre"]} centre), '
+          f'{len(design["factors"])} factors, {design["n_dummy_columns"]} dummy columns')
+    print(f'[pb] worker {worker}/{n_tasks} on cuda:{device} takes rows {todo}')
+
+    margin = args.safety_margin_min
+    failed, ran = [], 0
+    started = time.time()
+    for i in todo:
+        left = remaining_seconds(opt, margin)
+        if left is not None and left <= 0:
+            print(f'[pb] inside the walltime safety margin with rows {todo[todo.index(i):]} '
+                  f'unrun -- resubmit, they will be picked up')
+            break
+        try:
+            if pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args) is not None:
+                ran += 1
+        except Exception as e:                      # noqa: BLE001
+            # Loud and non-fatal: the row is missing, the design is incomplete,
+            # and --pb-analyse will refuse to run until it is filled in. Carrying
+            # on lets the rest of this task's share finish rather than wasting
+            # the allocation.
+            failed.append(i)
+            LOGGER.warning(f'[pb] run {i} FAILED: {e}')
+            _release()
+
+    done = sum(1 for i in range(design['n_runs']) if pb_run_path(sdir, i).exists())
+    print(f'\n[pb] worker {worker}: {ran} row(s) trained in '
+          f'{(time.time() - started) / 60:.1f} min; {done}/{design["n_runs"]} rows on disk')
+
+    if args.smoke:
+        calibration_report(torch.cuda.get_device_name(device), time.time() - started,
+                           int((cfg.get('train') or {}).get('epochs', 100)))
+    if failed:
+        raise SystemExit(f'[pb] rows {failed} failed -- the design is incomplete and '
+                         f'CANNOT be analysed until they are rerun '
+                         f'(`--pb-screen --run {",".join(map(str, failed))}`)')
+    if done >= design['n_runs']:
+        print('[pb] design complete -- run `--pb-analyse`')
+        sys.exit(EXIT_DONE)
+
+
+# --- analysing the design --------------------------------------------------
+
+def _t_quantile(p, df):
+    """Student-t inverse CDF, Cornish-Fisher expansion off the normal quantile.
+
+    Accurate to ~1e-4 at the df >= 8 this is used at (Lenth's df = m/3 = 9 for a
+    27-contrast design), which is far below the resolution of the effects being
+    tested. Written out rather than imported so the analysis has no SciPy
+    dependency and can run wherever the JSON files are.
+    """
+    z = statistics.NormalDist().inv_cdf(p)
+    z3, z5, z7 = z ** 3, z ** 5, z ** 7
+    return (z + (z3 + z) / (4 * df)
+            + (5 * z5 + 16 * z3 + 3 * z) / (96 * df ** 2)
+            + (3 * z7 + 19 * z5 + 17 * z3 - 15 * z) / (384 * df ** 3))
+
+
+def lenth(effects, alpha=0.05):
+    """Lenth's pseudo standard error and its two margins.
+
+    An unreplicated design has no error term, so significance comes from the
+    effects themselves under the assumption that most factors are inert:
+
+        s0  = 1.5 * median|e|
+        PSE = 1.5 * median{ |e| : |e| < 2.5 * s0 }      -- the trimmed re-estimate
+
+    ME is the individual margin (each effect judged on its own) and SME the
+    simultaneous one (Bonferroni-style over all m contrasts). Reporting both is
+    the honest form: ME alone over 27 contrasts expects ~1.4 false positives.
+    """
+    m = len(effects)
+    if m == 0:
+        raise SystemExit('no effects to analyse')
+    a = sorted(abs(float(e)) for e in effects)
+    s0 = 1.5 * statistics.median(a)
+    trimmed = [x for x in a if x < 2.5 * s0] or a
+    pse = 1.5 * statistics.median(trimmed)
+    df = max(m // 3, 1)
+    me = _t_quantile(1 - alpha / 2, df) * pse
+    gamma = (1 + (1 - alpha) ** (1 / m)) / 2
+    sme = _t_quantile(gamma, df) * pse
+    return {'pse': pse, 'df': df, 'ME': me, 'SME': sme, 'alpha': alpha, 'm': m}
+
+
+def half_normal_plot(rows, stats, path):
+    """|effect| against its half-normal quantile; inert factors fall on a line."""
+    try:
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+    except Exception as e:                          # noqa: BLE001
+        LOGGER.warning(f'[pb] no half-normal plot ({e})')
+        return None
+
+    m = len(rows)
+    ordered = sorted(rows, key=lambda r: abs(r['effect']))
+    nd = statistics.NormalDist()
+    q = [nd.inv_cdf(0.5 + 0.5 * (i + 0.5) / m) for i in range(m)]
+    y = [abs(r['effect']) for r in ordered]
+
+    fig, ax = plt.subplots(figsize=(7, 5), dpi=150)
+    for n, (xi, yi, r) in enumerate(zip(q, y, ordered)):
+        dummy = r['factor'] is None
+        ax.scatter(xi, yi, s=26, marker='x' if dummy else 'o',
+                   color='0.55' if dummy else ('C3' if yi >= stats['ME'] else 'C0'),
+                   zorder=3)
+        if yi >= stats['ME'] and not dummy:
+            # Alternate the offset: the marginal effects sit in a tight cluster
+            # just above ME, and one-sided labels there overprint each other.
+            ax.annotate(r['name'], (xi, yi), textcoords='offset points',
+                        xytext=(-6, 4) if n % 2 else (6, -8),
+                        ha='right' if n % 2 else 'left', fontsize=8)
+    ax.axhline(stats['ME'], color='C3', lw=1, ls='--',
+               label=f"ME {stats['ME']:.4f}")
+    ax.axhline(stats['SME'], color='C3', lw=1, ls=':',
+               label=f"SME {stats['SME']:.4f}")
+    ax.set_xlabel('half-normal quantile')
+    ax.set_ylabel('|effect| (mAP50-95)')
+    ax.set_title(f"PB main effects, Lenth PSE {stats['pse']:.4f} (df {stats['df']})")
+    ax.legend(loc='upper left', fontsize=8, frameon=False)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
+def pb_analyse(cfg, opt, train_cfg, args):
+    """--pb-analyse: contrasts, Lenth PSE, half-normal plot, `include:` list.
+
+    CPU only and read-only over the run JSONs, so it is safe to run against a
+    partially complete screen with --pb-allow-missing to see where it is going --
+    but the emitted active set is only valid on a COMPLETE design, and the file
+    it writes records which it was.
+    """
+    import csv as _csv
+
+    pb = pb_settings(cfg, opt, args)
+    sdir = pb_dir(pb)
+    design = load_design(cfg, opt, train_cfg, pb, write=False)
+    names = design['factors']
+
+    y, missing = {}, []
+    for i in range(design['n_runs']):
+        p = pb_run_path(sdir, i)
+        if not p.exists():
+            missing.append(i)
+            continue
+        doc = json.loads(p.read_text(encoding='utf-8'))
+        if not doc.get('complete') or not math.isfinite(doc.get('J', float('nan'))):
+            missing.append(i)
+            continue
+        y[i] = float(doc['J'])
+
+    if missing:
+        msg = (f'{len(missing)} of {design["n_runs"]} rows missing or incomplete: '
+               f'{missing}\n  A PB contrast is a difference of means over ALL rows at '
+               f'a level. Dropping rows destroys the balance and biases every effect '
+               f'estimate, including the ones whose rows are present.')
+        if not args.pb_allow_missing:
+            raise SystemExit(msg + '\n  Rerun them, or pass --pb-allow-missing to '
+                             'produce a clearly-labelled provisional analysis.')
+        LOGGER.warning('[pb] ' + msg)
+
+    n_fact = design['n_factorial']
+    fact = [i for i in range(n_fact) if i in y]
+    centre = [i for i in range(n_fact, design['n_runs']) if i in y]
+    if len(fact) < 2:
+        raise SystemExit('not enough factorial rows to estimate any effect')
+
+    # Main effects. The contrast is a difference of means, so it is on the scale
+    # of the response: an effect of 0.012 means "moving this factor from its low
+    # to its high bound moves J by 0.012 mAP50-95", averaged over everything else.
+    rows = []
+    for j, name in enumerate(names):
+        plus = [y[i] for i in fact if design['coded'][i][j] > 0]
+        minus = [y[i] for i in fact if design['coded'][i][j] < 0]
+        eff = (statistics.fmean(plus) - statistics.fmean(minus)) if plus and minus else float('nan')
+        rows.append({'name': name, 'factor': name, 'effect': eff,
+                     'n_plus': len(plus), 'n_minus': len(minus),
+                     'low': design['levels'][name]['low'],
+                     'high': design['levels'][name]['high']})
+    for j in range(design['n_dummy_columns']):
+        plus = [y[i] for i in fact if design['dummy_coded'][i][j] > 0]
+        minus = [y[i] for i in fact if design['dummy_coded'][i][j] < 0]
+        eff = (statistics.fmean(plus) - statistics.fmean(minus)) if plus and minus else float('nan')
+        rows.append({'name': f'dummy_{j}', 'factor': None, 'effect': eff,
+                     'n_plus': len(plus), 'n_minus': len(minus),
+                     'low': None, 'high': None})
+
+    usable = [r for r in rows if math.isfinite(r['effect'])]
+    stats = lenth([r['effect'] for r in usable])
+    for r in rows:
+        r['abs_effect'] = abs(r['effect'])
+        r['active'] = bool(math.isfinite(r['effect']) and abs(r['effect']) >= stats['ME']
+                           and r['factor'])
+        r['simultaneous'] = bool(math.isfinite(r['effect']) and abs(r['effect']) >= stats['SME']
+                                 and r['factor'])
+    rows.sort(key=lambda r: (-r['abs_effect'], r['name']))
+
+    # Curvature. Centre points cannot say WHICH interaction or quadratic term is
+    # responsible -- PB main effects alias two-factor interactions -- only that
+    # the response is not a plane over this region.
+    curvature = None
+    if len(centre) >= 2 and fact:
+        yc = [y[i] for i in centre]
+        yf = [y[i] for i in fact]
+        sc = statistics.stdev(yc)
+        diff = statistics.fmean(yc) - statistics.fmean(yf)
+        se = sc * math.sqrt(1 / len(yc) + 1 / len(yf)) if sc > 0 else float('nan')
+        curvature = {
+            'centre_mean': statistics.fmean(yc), 'factorial_mean': statistics.fmean(yf),
+            'difference': diff, 'centre_sd': sc, 'n_centre': len(yc), 'se': se,
+            't': (diff / se) if se and math.isfinite(se) and se > 0 else None,
+            't_crit_0.05': _t_quantile(0.975, len(yc) - 1),
+            # The replicated centre points are also the design's only direct
+            # measurement of run-to-run noise -- worth reporting on its own, it is
+            # the empirical resolution limit of everything above.
+            'pure_error_sd': sc,
+        }
+
+    active = [r['name'] for r in rows if r['active']]
+    simultaneous = [r['name'] for r in rows if r['simultaneous']]
+    summary = {
+        'screen': pb['name'],
+        'complete': not missing,
+        'missing_runs': missing,
+        'n_factors': len(names),
+        'n_runs_used': len(y),
+        'n_factorial_used': len(fact),
+        'n_centre_used': len(centre),
+        'objective': design['objective'],
+        'epochs': design['epochs'],
+        'model': design['model'],
+        'seed': design['seed'],
+        'lenth': stats,
+        'grand_mean': statistics.fmean(y.values()) if y else None,
+        'best_run': max(y, key=y.get) if y else None,
+        'best_J': max(y.values()) if y else None,
+        'curvature': curvature,
+        'effects': rows,
+        'active_factors': active,
+        'active_factors_simultaneous': simultaneous,
+        # The design's own resolution: an effect smaller than ME is not
+        # distinguishable from noise HERE. It is not evidence of no effect.
+        'resolution_ME': stats['ME'],
+    }
+    (sdir / 'effects.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
+    with open(sdir / 'effects.csv', 'w', newline='', encoding='utf-8') as fh:
+        w = _csv.DictWriter(fh, fieldnames=['name', 'factor', 'effect', 'abs_effect',
+                                            'active', 'simultaneous', 'n_plus',
+                                            'n_minus', 'low', 'high'])
+        w.writeheader()
+        w.writerows([{k: r[k] for k in w.fieldnames} for r in rows])
+    plot = half_normal_plot(usable, stats, sdir / 'effects_halfnormal.png')
+
+    # The stage-2 handoff, in the exact shape tune.yaml's `optuna.include` takes.
+    (sdir / 'active_factors.yaml').write_text(
+        '# Emitted by tune_optuna.py --pb-analyse. Paste under `optuna:` in\n'
+        '# tune.yaml, and give stage 2 a NEW study name -- a study cannot be\n'
+        '# resumed across a change of search space.\n'
+        f'# screen: {pb["name"]}   complete: {not missing}\n'
+        f'# rule: |effect| >= Lenth ME {stats["ME"]:.5f} (PSE {stats["pse"]:.5f}, '
+        f'df {stats["df"]})\n'
+        f'# The stricter simultaneous margin SME {stats["SME"]:.5f} would keep\n'
+        f'#   include: {simultaneous}\n'
+        f'# ME controls the error rate per factor and expects ~{stats["m"] * 0.05:.1f} '
+        f'false positives\n# over {stats["m"]} contrasts; SME controls it across all of '
+        f'them and will miss weak\n# real effects. Choosing between them is a recorded '
+        f'decision, not a default.\n'
+        + yaml.safe_dump({'include': active}, sort_keys=False, default_flow_style=None),
+        encoding='utf-8')
+
+    print(f'\n=== {pb["name"]} ===')
+    print(f'{len(y)}/{design["n_runs"]} rows  |  grand mean '
+          f'{summary["grand_mean"]:.5f}  |  best row {summary["best_run"]} '
+          f'J={summary["best_J"]:.5f}')
+    print(f"Lenth PSE {stats['pse']:.5f} (df {stats['df']})   "
+          f"ME {stats['ME']:.5f}   SME {stats['SME']:.5f}")
+    print(f"\n{'factor':<16}{'effect':>10}{'|effect|':>10}  verdict")
+    for r in rows:
+        verdict = ('ACTIVE (simultaneous)' if r['simultaneous'] else
+                   'active' if r['active'] else
+                   'below resolution' if r['factor'] else 'dummy contrast')
+        print(f"{r['name']:<16}{r['effect']:>10.5f}{r['abs_effect']:>10.5f}  {verdict}")
+    if curvature and curvature['t'] is not None:
+        sig = abs(curvature['t']) > curvature['t_crit_0.05']
+        print(f"\ncurvature: centre {curvature['centre_mean']:.5f} vs factorial "
+              f"{curvature['factorial_mean']:.5f}  (diff {curvature['difference']:+.5f}, "
+              f"t={curvature['t']:.2f}, {'significant' if sig else 'not significant'})")
+        print(f"pure error sd from {curvature['n_centre']} centre replicates: "
+              f"{curvature['pure_error_sd']:.5f}")
+    print(f"\nactive set ({len(active)}): {active}")
+    print(f"\nNOTE: 'below resolution' means |effect| < ME = {stats['ME']:.5f} on THIS "
+          f"design, not zero effect.\n      PB main effects are aliased with two-factor "
+          f"interactions; centre points detect\n      curvature but cannot identify which "
+          f"interaction produced it.")
+    if len(active) > 8:
+        print(f"\nNOTE: {len(active)} active factors is more than the eight todo.md sizes "
+              f"stage 2 for.\n      Decide BEFORE starting TPE whether to cut trials or "
+              f"trim the weakest retained\n      factors, and record the choice.")
+    print(f'\nwritten: {sdir / "effects.json"}')
+    print(f'         {sdir / "effects.csv"}')
+    print(f'         {sdir / "active_factors.yaml"}')
+    if plot:
+        print(f'         {plot}')
+
+# ---------------------------------------------------------------------------
 # Reporting
 # ---------------------------------------------------------------------------
 
@@ -1026,8 +1860,34 @@ def log_summary_run(opt, summary, sdir):
         LOGGER.warning(f'[wandb] summary run failed: {e}')
 
 
+def selected_params(study, args):
+    """(label, params, trial_or_None) for the configuration --verify should retrain.
+
+    Defaults to the study's best trial, which is right while stage 2 is the last
+    word. After stage 3 it is NOT: --replicate selects on the two-seed mean, and
+    that can disagree with the single-seed maximum. Passing the file it wrote
+    (`--params .../selected.yaml`) is how the verified configuration is made to
+    match the selected one rather than merely usually matching it.
+    """
+    if getattr(args, 'params', None):
+        path = Path(args.params)
+        if not path.exists():
+            raise SystemExit(f'--params file not found: {path}')
+        doc = (json.loads(path.read_text(encoding='utf-8')) if path.suffix == '.json'
+               else yaml.safe_load(path.read_text(encoding='utf-8')))
+        doc = doc.get('params', doc) if isinstance(doc, dict) else doc
+        return f'params file {path}', dict(doc), None
+    if getattr(args, 'trial', None) is not None:
+        for t in study.get_trials(deepcopy=False):
+            if t.number == int(args.trial):
+                return f'trial {t.number} ({t.value})', dict(t.params), t.number
+        raise SystemExit(f'no trial {args.trial} in study {study.study_name!r}')
+    best = study.best_trial
+    return f'best trial {best.number} ({best.value:.5f})', dict(best.params), best.number
+
+
 def verify(opt, train_cfg, args):
-    """Retrain the winning config on the full train split, then score val and test.
+    """Retrain the selected config on the full train split, then score val and test.
 
     tune.py:141-178 re-scores the tuner's OWN best.pt, which does not transfer
     here: a fold-averaged winner has K checkpoints and none of them trained on the
@@ -1042,11 +1902,28 @@ def verify(opt, train_cfg, args):
     sdir = study_dir(opt)
     device = resolve_device()
 
-    best = study.best_trial
-    print(f'retraining trial {best.number} ({best.value:.5f}) on the full train split')
+    label, params, trial_no = selected_params(study, args)
+    if args.seed is not None:
+        train_cfg = {**train_cfg, 'seed': int(args.seed)}
+    print(f'retraining {label} on the full train split (seed {train_cfg.get("seed")})')
     out = sdir / 'verify'
-    score, curve, best_pt = train_one(best.params, train_cfg['data'], out / 'train',
-                                      train_cfg, opt, device)
+    # A run of our own around the retrain, and it is load-bearing beyond logging.
+    # _purge_trainer() REBINDS the callback list that on_pretrain_routine_start is
+    # already iterating, so Ultralytics' own wb callback still fires that one
+    # time. In the search path that is harmless -- it finds our trial run open and
+    # reuses it -- but verify had no run to reuse, so it inited its own and left a
+    # project named `-media-ubuntu-...-verify` behind, --no-wandb included. An
+    # open run (mode `disabled` under --no-wandb) is what makes it a no-op.
+    run = wandb_init(opt, f'{opt["study"]}-verify', params, resolve_worker(args),
+                     group=opt['study'], job_type='verify',
+                     tags=['optuna', 'verify'],
+                     extra={'selected': label, 'seed': train_cfg.get('seed')})
+    try:
+        score, curve, best_pt = train_one(params, train_cfg['data'], out / 'train',
+                                          train_cfg, opt, device)
+    except Exception:
+        wb_finish(run)
+        raise
     if not best_pt or not Path(best_pt).exists():
         raise SystemExit('retrain produced no checkpoint')
 
@@ -1080,11 +1957,186 @@ def verify(opt, train_cfg, args):
                   'seeds or k-fold.')
         result['delta_vs_untuned'] = {'mAP50': d50, 'mAP50-95': d}
 
-    result['trial'] = best.number
-    result['params'] = best.params
+    result['selected'] = label
+    result['trial'] = trial_no
+    result['params'] = params
+    result['seed'] = train_cfg.get('seed')
+    result['train_score'] = score
+    if run is not None:
+        try:
+            run.summary.update({f'{split}/{k}': v for split in ('val', 'test')
+                                for k, v in result[split].items()})
+        except Exception:                           # noqa: BLE001
+            pass
+    wb_finish(run)
     (sdir / 'verify.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
     print(f'\nwritten to {sdir / "verify.json"}')
 
+
+# ---------------------------------------------------------------------------
+# Stage 3: seed replication and selection   (--replicate)
+# ---------------------------------------------------------------------------
+
+def _finalists(study, top_k):
+    """The top-k COMPLETE trials by objective value, best first."""
+    done = [t for t in study.get_trials(deepcopy=False, states=(TrialState.COMPLETE,))
+            if t.value is not None]
+    if not done:
+        raise SystemExit('no completed trial to replicate')
+    return sorted(done, key=lambda t: t.value, reverse=True)[:int(top_k)]
+
+
+def replicate(cfg, opt, train_cfg, args):
+    """Re-run the leading configurations over every fold at an INDEPENDENT seed.
+
+    The point is not to find a better configuration -- it is to find out whether
+    the leader is a configuration or a seed. TPE selects the maximum of ~100
+    noisy values, so its top few are separated by less than the fold-to-fold
+    spread most of the time; a second seed is the cheapest measurement that can
+    tell those apart.
+
+    SELECTION RULE, declared here rather than chosen after seeing the table: rank
+    by the mean over BOTH seeds (2 x K fold-trains per configuration), and break
+    ties toward the smaller pooled standard deviation. Selecting the best single
+    run of the ten would reintroduce exactly the max-of-noisy-values bias this
+    stage exists to remove.
+    """
+    storage = make_storage(opt)
+    study = get_study(opt, storage)
+    sdir = study_dir(opt)
+    device = resolve_device()
+    worker = resolve_worker(args)
+    n_tasks = array_size(default=1)
+
+    rep_cfg = {k: v for k, v in (cfg.get('replicate') or {}).items() if v is not None}
+    top_k = int(args.top_k or rep_cfg.get('top_k', 5))
+    base_seed = int(train_cfg.get('seed', 0))
+    seed = int(args.seed if args.seed is not None else rep_cfg.get('seed', base_seed + 1))
+    if seed == base_seed:
+        raise SystemExit(f'replication seed {seed} equals the search seed -- that '
+                         f'repeats the measurement rather than replicating it')
+
+    out = sdir / 'replication'
+    out.mkdir(parents=True, exist_ok=True)
+    objective = opt.get('objective', {}) or {}
+    datasets = fold_datasets(objective, train_cfg)
+    finalists = _finalists(study, top_k)
+    mine = [t for i, t in enumerate(finalists) if i % max(n_tasks, 1) == worker % max(n_tasks, 1)]
+
+    print(f'[replicate] {len(finalists)} finalist(s) x {len(datasets)} folds at seed '
+          f'{seed} (search ran at {base_seed}); worker {worker}/{n_tasks} takes '
+          f'{[t.number for t in mine]}')
+
+    cfg_train = {**train_cfg, 'seed': seed}
+    for t in mine:
+        path = out / f'trial_{t.number:04d}.json'
+        if path.exists() and not args.force:
+            print(f'trial {t.number}: already replicated')
+            continue
+        run = wandb_init(opt, f'replicate-{t.number:04d}', t.params, worker,
+                         group=f'{opt["study"]}-replication', job_type='replication',
+                         tags=['optuna', 'replication', f'seed{seed}'],
+                         extra={'trial': t.number, 'seed': seed,
+                                'search_value': t.value})
+        scores = {}
+        started = time.time()
+        try:
+            for fold, data in datasets:
+                tag = 'single' if fold is None else f'fold_{fold}'
+                s, _curve, best_pt = train_one(t.params, data,
+                                               out / f'trial_{t.number:04d}' / tag,
+                                               cfg_train, opt, device)
+                scores[tag] = s
+                if best_pt and not opt.get('keep_replication_weights'):
+                    shutil.rmtree(Path(best_pt).parent, ignore_errors=True)
+                wb_log(run, {'fold/score': s, 'running_mean': statistics.fmean(scores.values())})
+        finally:
+            wb_finish(run)
+        doc = {'trial': t.number, 'params': t.params, 'seed': seed,
+               'search_seed': base_seed, 'search_value': t.value,
+               'search_fold_scores': t.user_attrs.get('fold_scores'),
+               'replicate_fold_scores': scores,
+               'replicate_J': statistics.fmean(scores.values()),
+               'duration_s': round(time.time() - started, 1)}
+        path.write_text(json.dumps(doc, indent=2), encoding='utf-8')
+        print(f"trial {t.number}: search {t.value:.5f} -> replicate "
+              f"{doc['replicate_J']:.5f}")
+
+    replication_table(opt, study, sdir, top_k)
+
+
+def replication_table(opt, study, sdir, top_k):
+    """Assemble whatever replication runs exist into the selection table.
+
+    Split out from replicate() so the table can be rebuilt on the login node
+    after an array finishes, without a GPU and without retraining anything.
+    """
+    import csv as _csv
+
+    out = sdir / 'replication'
+    rows = []
+    for t in _finalists(study, top_k):
+        p = out / f'trial_{t.number:04d}.json'
+        if not p.exists():
+            rows.append({'trial': t.number, 'search_J': t.value, 'replicate_J': None,
+                         'mean_J': None, 'pooled_sd': None, 'params': t.params})
+            continue
+        doc = json.loads(p.read_text(encoding='utf-8'))
+        a = list((t.user_attrs.get('fold_scores') or []))
+        b = list(doc['replicate_fold_scores'].values())
+        both = a + b
+        rows.append({'trial': t.number, 'search_J': t.value,
+                     'replicate_J': doc['replicate_J'],
+                     'mean_J': statistics.fmean([t.value, doc['replicate_J']]),
+                     'pooled_sd': float(statistics.stdev(both)) if len(both) > 1 else 0.0,
+                     'params': doc['params']})
+
+    scored = [r for r in rows if r['mean_J'] is not None]
+    # The predeclared rule: mean over both seeds, ties to the smaller spread.
+    scored.sort(key=lambda r: (-r['mean_J'], r['pooled_sd']))
+
+    print(f"\n{'trial':>6}{'search':>10}{'replicate':>11}{'mean':>9}{'sd':>9}  delta")
+    for r in rows:
+        if r['mean_J'] is None:
+            print(f"{r['trial']:>6}{r['search_J']:>10.5f}{'--':>11}{'--':>9}{'--':>9}  "
+                  f"not replicated yet")
+            continue
+        print(f"{r['trial']:>6}{r['search_J']:>10.5f}{r['replicate_J']:>11.5f}"
+              f"{r['mean_J']:>9.5f}{r['pooled_sd']:>9.5f}  "
+              f"{r['replicate_J'] - r['search_J']:+.5f}")
+
+    doc = {'study': opt['study'], 'rule': 'mean over both seeds; ties to smaller '
+                                          'pooled sd over all fold-trains',
+           'rows': rows, 'ranked': [r['trial'] for r in scored],
+           'selected': scored[0]['trial'] if scored else None,
+           'complete': len(scored) == len(rows)}
+    (sdir / 'replication.json').write_text(json.dumps(doc, indent=2), encoding='utf-8')
+    with open(sdir / 'replication.csv', 'w', newline='', encoding='utf-8') as fh:
+        w = _csv.DictWriter(fh, fieldnames=['trial', 'search_J', 'replicate_J',
+                                            'mean_J', 'pooled_sd'])
+        w.writeheader()
+        w.writerows([{k: r[k] for k in w.fieldnames} for r in rows])
+
+    if scored:
+        sel = scored[0]
+        (sdir / 'selected.yaml').write_text(
+            f'# Selected by --replicate from {len(scored)} replicated finalist(s).\n'
+            f'# Rule: {doc["rule"]}.\n'
+            f'# trial {sel["trial"]}: search {sel["search_J"]:.5f}, replicate '
+            f'{sel["replicate_J"]:.5f}, mean {sel["mean_J"]:.5f}\n'
+            + yaml.safe_dump(sel['params'], sort_keys=True), encoding='utf-8')
+        print(f"\nselected trial {sel['trial']} -> {sdir / 'selected.yaml'}")
+        print(f"next: python tune/tune_optuna.py --verify --params "
+              f"{sdir / 'selected.yaml'}")
+        if len(scored) > 1:
+            gap = sel['mean_J'] - scored[1]['mean_J']
+            if gap < sel['pooled_sd']:
+                print(f"NOTE: the gap to trial {scored[1]['trial']} is {gap:.5f}, inside "
+                      f"the {sel['pooled_sd']:.5f} spread of the runs themselves. The "
+                      f"top group is a group; report it as one.")
+    if not doc['complete']:
+        print(f"\n{len(rows) - len(scored)} finalist(s) not replicated yet -- the table "
+              f"above is provisional.")
 
 # ---------------------------------------------------------------------------
 
@@ -1106,7 +2158,50 @@ def main():
     ap.add_argument('--finalize', action='store_true',
                     help='importances, summary and cleanup; run once after the array')
     ap.add_argument('--verify', action='store_true',
-                    help='retrain the best config and score it on val and test')
+                    help='stage 3: retrain the selected config, score val and test')
+
+    # --- stage 1: Plackett-Burman screening --------------------------------
+    pbg = ap.add_argument_group(
+        'stage 1: Plackett-Burman screening',
+        'Three independent steps, in order. --pb-design and --pb-analyse are CPU '
+        'only; --pb-screen needs a GPU. See tune/todo.md §1.')
+    pbg.add_argument('--pb-design', action='store_true',
+                     help='build/print the design, write design.json + design.csv, exit')
+    pbg.add_argument('--pb-screen', action='store_true',
+                     help='train this process share of the design (resumable)')
+    pbg.add_argument('--pb-analyse', action='store_true',
+                     help='contrasts, Lenth PSE, half-normal plot, emitted include: list')
+    pbg.add_argument('--run', default=None,
+                     help='which design rows to train: "all", "0-7", "3,5", or the '
+                          'default round-robin over the SLURM array')
+    pbg.add_argument('--pb-name', default=None,
+                     help='override pb.name (a different name = a separate screen)')
+    pbg.add_argument('--force', action='store_true',
+                     help='retrain work that already has a result on disk (PB rows, '
+                          'replication runs); the default is to skip it, which is what '
+                          'makes both resumable')
+    pbg.add_argument('--pb-allow-missing', action='store_true',
+                     help='analyse an INCOMPLETE design; the result is provisional and '
+                          'its contrasts are unbalanced')
+
+    # --- stage 3: replication and selection ---------------------------------
+    fg = ap.add_argument_group('stage 3: replication and final evaluation',
+                               'See tune/todo.md §3.')
+    fg.add_argument('--replicate', action='store_true',
+                    help='rerun the top-k configs over the folds at a second seed')
+    fg.add_argument('--replication-table', action='store_true',
+                    help='rebuild the selection table from existing replication runs; '
+                         'read-only, no GPU')
+    fg.add_argument('--top-k', type=int, default=None,
+                    help='how many finalists to replicate (default 5)')
+    fg.add_argument('--seed', type=int, default=None,
+                    help='seed for --replicate / --verify (default train.seed + 1 for '
+                         'replication)')
+    fg.add_argument('--params', default=None,
+                    help='--verify this configuration instead of the study best: a '
+                         'YAML/JSON file such as replication/../selected.yaml')
+    fg.add_argument('--trial', type=int, default=None,
+                    help='--verify this trial number instead of the study best')
     ap.add_argument('--safety-margin-min', type=float, default=None,
                     help='override optuna.worker.safety_margin_min (minutes of '
                          'walltime to leave unused); capped at half the allocation')
@@ -1141,6 +2236,26 @@ def main():
         if not args.study:
             opt['study'] = f'{opt["study"]}-smoke'
 
+    # Stage 1 first: none of it touches the study, the sampler or the journal.
+    if args.pb_design:
+        pb = pb_settings(cfg, opt, args)
+        design = load_design(cfg, opt, train_cfg, pb)
+        print(f'{pb["name"]}: {design["n_runs"]} runs '
+              f'({design["n_factorial"]} factorial + {design["n_centre"]} centre), '
+              f'{len(design["factors"])} factors, '
+              f'{design["n_dummy_columns"]} dummy contrasts')
+        print(f'  factors: {design["factors"]}')
+        K = n_folds_for(opt)
+        print(f'  {design["n_runs"]} rows x {K} fold(s) = {design["n_runs"] * K} '
+              f'fold-trains at {design["epochs"]} epochs')
+        print(f'  {design_path(pb_dir(pb))}')
+        print(f'  {pb_dir(pb) / "design.csv"}')
+        return
+    if args.pb_screen:
+        return pb_screen(cfg, opt, train_cfg, args)
+    if args.pb_analyse:
+        return pb_analyse(cfg, opt, train_cfg, args)
+
     if args.create_only:
         storage = make_storage(opt)
         study = get_study(opt, storage)
@@ -1169,6 +2284,13 @@ def main():
 
     if args.finalize:
         return finalize(opt, train_cfg, args)
+    if args.replicate:
+        return replicate(cfg, opt, train_cfg, args)
+    if args.replication_table:
+        storage = make_storage(opt)
+        study = get_study(opt, storage)
+        return replication_table(opt, study, study_dir(opt),
+                                 args.top_k or (cfg.get('replicate') or {}).get('top_k', 5))
     if args.verify:
         return verify(opt, train_cfg, args)
 
@@ -1218,32 +2340,8 @@ def main():
     print(f'worker {worker} done in {elapsed / 60:.1f} min -- {describe(study, opt)}')
 
     if args.smoke:
-        # The numbers every budget estimate in roihu/optuna_search.md hangs off.
-        # Reported from the marginal per-epoch rate plus fixed startup, because
-        # wall/epochs conflates the two and overstates a 100-epoch train badly:
-        # at 10 smoke epochs the ~30 s of startup is a third of the measurement.
-        rates = [t['s_per_epoch'] for t in TIMING if t.get('s_per_epoch')]
-        starts = [t['startup_s'] for t in TIMING if t.get('startup_s')]
-        if not rates:
-            print('\nCALIBRATION: no completed epochs to measure')
-        else:
-            sec = statistics.median(rates)
-            start = statistics.median(starts) if starts else 0.0
-            folds = len(TIMING)
-            target = int((cfg.get('train') or {}).get('epochs', 100))
-            per_train = start + sec * target
-            print(f'\nCALIBRATION on {torch.cuda.get_device_name(device)} '
-                  f'({folds} fold-trains, {elapsed:.0f}s wall)')
-            print(f'  marginal      {sec:.2f} s/epoch')
-            print(f'  fixed startup {start:.0f} s per fold-train')
-            print(f'  => a {target}-epoch fold-train is ~{per_train / 60:.1f} min '
-                  f'= {per_train / 3600 * 200:.0f} BU')
-            for k in (2, 5):
-                trial = per_train * k
-                print(f'  => {k}-fold trial ~{trial / 60:.0f} min; 100 trials = '
-                      f'{trial * 100 / 3600:.0f} GPU-h = '
-                      f'{trial * 100 / 3600 * 200:,.0f} BU')
-            print('  (Roihu bills 200 BU/GPU-h; check `csc-projects` for the balance)')
+        calibration_report(torch.cuda.get_device_name(device), elapsed,
+                           int((cfg.get('train') or {}).get('epochs', 100)))
 
     trials = study.get_trials(deepcopy=False)
     failed = sum(1 for t in trials if t.state == TrialState.FAIL)

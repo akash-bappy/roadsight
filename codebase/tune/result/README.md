@@ -9,7 +9,7 @@ configuration, result, artifacts, and caveats that apply to that stage.
 
 | Stage | Status | Purpose |
 |---|---|---|
-| [`pb-screening`](pb-screening/) | planned | Screen all 25 candidate hyperparameters with a 32-run Plackett-Burman design. |
+| [`pb-screening`](pb-screening/) | implemented, not run | Screen all 25 candidate hyperparameters with a 32-run Plackett-Burman design. |
 | [`tpe-screened`](tpe-screened/) | blocked by PB | Optimise only the active PB factors with TPE and five-fold scoring. |
 | [`final`](final/) | blocked by TPE | Replicate the top group, select one configuration, retrain, and evaluate the held-out test split. |
 

@@ -349,6 +349,66 @@ optuna:
     safety_margin_min: 35
 
 
+# ============================================================================
+# pb: STAGE 1, the Plackett-Burman screen. Run by tune/tune_optuna.py --pb-*.
+# ============================================================================
+# The screen answers the question TPE cannot: which of the 25 genes in `space`
+# below move the objective at all? It reads `space` for its ranges and `optuna`
+# for everything else -- the objective, the folds, the train overrides -- so a
+# screened effect and a TPE trial value are the same measurement J(theta).
+#
+# It deliberately does NOT read `optuna.include`. That list is what the screen
+# EMITS (as active_factors.yaml); reading it would make the answer a function of
+# the guess it exists to replace.
+#
+# Cost is fixed and knowable in advance, which is the other half of the point:
+# (28 factorial rows + 4 centre points) x 5 folds = 160 fold-trains, ~3,200 BU at
+# the measured 19.9 BU per fold-train. See tune/todo.md §1.
+pb:
+
+  # Screen directory name, under `optuna.dir`. Defaults to `<optuna.study>-pb`
+  # when unset, which is usually what you want: it keeps the screen beside the
+  # study it feeds and makes --smoke land in its own place automatically.
+  # STABLE across invocations -- that is the whole resume mechanism. A row whose
+  # runs/run_NN.json already exists is skipped, so a killed array is restarted by
+  # resubmitting it.
+  name: null
+
+  # Output root, same meaning and same warning as `optuna.dir`: not $HOME.
+  # Defaults to `optuna.dir` when unset.
+  dir: null
+
+  # Replicated centre points, appended after the 28 factorial rows. Four is the
+  # smallest number that gives a usable estimate of pure error, and they are the
+  # design's ONLY estimate of it -- every factorial row sits at a different
+  # corner, so nothing else in the design is a replicate. They also provide the
+  # curvature check: centre mean vs factorial mean.
+  centre_points: 4
+
+  # 32 rows x 5 folds x ~38 MB is ~6 GB and nothing downstream reads a screening
+  # checkpoint -- the deliverable is a contrast, and stage 3 retrains the winner
+  # from the pretrained weights anyway. Set true only to debug a specific row.
+  keep_weights: false
+
+  # [] or null = every gene in `space` is a factor, which is what todo.md §1
+  # specifies. Naming a subset here runs a SMALLER screen; it does not narrow an
+  # existing one, so change the name too or the two sets of rows end up in one
+  # directory under one design.json.
+  factors: []
+
+
+# ============================================================================
+# replicate: STAGE 3, seed replication of the TPE finalists (--replicate).
+# ============================================================================
+replicate:
+  # How many of the leading COMPLETE trials to rerun. 5 x 5 folds = 25
+  # fold-trains, ~500 BU.
+  top_k: 5
+  # An INDEPENDENT seed, defaulting to train.seed + 1. Replication at the search
+  # seed measures nothing -- tune_optuna.py refuses it.
+  seed: null
+
+
 train:
 
   # --- model & data ---------------------------------------------------------

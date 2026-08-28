@@ -478,9 +478,22 @@ an optimisation target.
 
 ---
 
-## 7. Note on `roihu_setup.md`
+## 7. What this document does not cover
+
+This document is stage 2 — the TPE search. `tune/tune_optuna.py` now also drives
+stage 1 (Plackett-Burman screening, `--pb-design` / `--pb-screen` / `--pb-analyse`,
+launched by `roihu/pb_screen.sbatch`) and stage 3 (`--replicate`,
+`--replication-table`, `--verify --params`). The plan, the run order and the budget
+for those are in [`../tune/todo.md`](../tune/todo.md); the flags are documented in
+`tune_optuna.py --help` and under `pb:` and `replicate:` in `tune/tune.yaml`.
+
+Stage 1 comes BEFORE the search described here: it is what `optuna.include` is
+supposed to be set from.
+
+## 8. Note on `roihu_setup.md`
 
 Its §8 references `tune/roihu_tune.sbatch` and `tune/smoke_test.sbatch`. **Neither
 exists on disk** — they were described but never written. `roihu/tune_optuna.sbatch`
-is the only launcher in the repo. Either write those two or drop the references;
-this document does not fix it because that file is outside this change.
+and `roihu/pb_screen.sbatch` are the launchers in the repo. Either write those two
+or drop the references; this document does not fix it because that file is outside
+this change.
