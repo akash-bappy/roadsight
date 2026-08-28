@@ -23,19 +23,17 @@ significant improvement over random sampling (permutation test, p = 0.0022),
 where the framework's default tuner did not (p = 0.50 and p = 0.99).
 
 **What the requested units would fund.** The objective of the next phase is to
-determine the optimal training configuration for the detector using a two-stage
-experimental design — Plackett–Burman screening to identify which of 25 training
-hyperparameters actually affect accuracy, followed by Bayesian (TPE)
-optimisation over only those that do — with every candidate configuration scored
-by 5-fold site-grouped cross-validation.
+determine and verify the optimal training configuration through three stages:
+Plackett–Burman screening over 25 hyperparameters, Bayesian (TPE) optimisation
+over only the active factors, and final replication plus held-out evaluation.
+Every candidate configuration is scored by 5-fold site-grouped cross-validation.
 
 | Stage | Compute | GPU BU |
 |---|---|---|
 | Calibration and smoke tests | — | 500 |
 | 1. Plackett–Burman screening, 25 factors, 32 runs × 5 folds | 160 training runs | 3,200 |
 | 2. TPE optimisation, 100 trials × 5 folds | 500 training runs | 9,950 |
-| 3. Seed replication of top configurations | 25 training runs | 500 |
-| 4. Final training and held-out test evaluation | ~10 training runs | 200 |
+| 3. Final: seed replication plus held-out evaluation | 25 training runs + final run | 700 |
 | **Subtotal** | | **14,350** |
 | Contingency (20%) | | 2,870 |
 | **Total requested** | | **~17,200** |
