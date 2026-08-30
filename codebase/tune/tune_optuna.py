@@ -86,6 +86,7 @@ import shutil
 import statistics
 import sys
 import time
+import traceback
 from pathlib import Path
 
 import optuna
@@ -579,6 +580,15 @@ def wb_finish(run):
         run.finish()
     except Exception as e:                          # noqa: BLE001
         LOGGER.warning(f'[wandb] finish failed: {e}')
+
+
+def wb_summary(run, payload):
+    if run is None:
+        return
+    try:
+        run.summary.update(payload)
+    except Exception as e:                          # noqa: BLE001
+        LOGGER.warning(f'[wandb] summary update failed: {e}')
 
 
 # ---------------------------------------------------------------------------
@@ -1171,7 +1181,7 @@ def _hadamard(n):
     raise SystemExit(f'no Hadamard construction implemented for order {n}')
 
 
-def pb_matrix(k, n_runs=None):
+def pb_matrix(k, n_runs=None, seed=0):
     """(X, n_runs) -- the coded +-1 factorial block for k factors.
 
     X is (N, N-1): one row per run, one column per contrast. The first k columns
@@ -1198,6 +1208,28 @@ def pb_matrix(k, n_runs=None):
     X = H[:, 1:]
     if X.sum(axis=0).any() or not np.array_equal(X.T @ X, N * np.eye(N - 1, dtype=int)):
         raise SystemExit('design columns are not balanced and orthogonal')
+    # The recursive Sylvester/Kronecker construction is a Walsh-Hadamard matrix
+    # in NATURAL order: H[i, j] = (-1)**popcount(i & j), so column j depends
+    # only on the bits j has set. For N=64 that means columns 1-31 (all below
+    # bit 5, value 32) cannot tell row i from row i+32 apart -- ANY k <= 31
+    # factor columns taken as the first k columns in this order are blind to
+    # that bit, so rows i and i+32 train byte-identical hyperparameters for
+    # every i in [0, N/2). Caught after a full screen: 31 of 32 such pairs
+    # came back with bit-for-bit identical J (deterministic training), and the
+    # duplication starved Lenth's PSE of real dummy-contrast noise (half of
+    # them also landed on the blind side and came out exactly 0), which
+    # flagged every factor as ACTIVE regardless of its actual size.
+    # A fixed permutation of the 63 non-constant columns breaks the
+    # correlation between column index and row-index bit: permuting columns of
+    # an orthogonal matrix leaves it orthogonal (dot products between any two
+    # columns are unaffected by reordering), and a fixed seed keeps the design
+    # reproducible across `--pb-design` invocations.
+    perm = np.random.RandomState(seed).permutation(N - 1)
+    X = X[:, perm]
+    if len({tuple(r) for r in X[:, :k].tolist()}) != N:
+        raise SystemExit(f'{N}-run design still has duplicate rows across the {k} '
+                         f'factor columns after permutation (seed={seed}) -- try a '
+                         f'different seed rather than screening a degenerate design')
     return X, N
 
 
@@ -1352,10 +1384,22 @@ def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
             tag = 'single' if fold is None else f'fold_{fold}'
             if run is not None:
                 run.define_metric(f'{tag}/mAP50-95', step_metric='epoch')
-            s, curve, best_pt = train_one(hyp, data, sdir / 'runs' / f'run_{i:02d}' / tag,
-                                          train_cfg, opt, device,
-                                          wb_run=run,
-                                          wb_metric=f'{tag}/mAP50-95')
+            try:
+                s, curve, best_pt = train_one(hyp, data, sdir / 'runs' / f'run_{i:02d}' / tag,
+                                              train_cfg, opt, device,
+                                              wb_run=run,
+                                              wb_metric=f'{tag}/mAP50-95')
+            except Exception as e:                      # noqa: BLE001
+                # A screening row has no replacement fold to fall back to, and
+                # Ultralytics' own NaN-recovery (engine/trainer.py, up to 3
+                # checkpoint reloads) already gave this one every chance before
+                # raising. Recording it as diverged and moving on keeps the
+                # row's OTHER folds -- and every later row this worker owns --
+                # instead of losing the whole row to one unstable corner of the
+                # design (a partial row is exactly as unusable as a missing one
+                # to pb_analyse, but at least this one doesn't cost a rerun).
+                LOGGER.warning(f'[pb] run {i:02d} {tag} did not train: {e}')
+                s, curve, best_pt = float('nan'), [], None
             scores[tag] = s
             curves[tag] = curve
             if best_pt and not pb.get('keep_weights'):
@@ -1367,20 +1411,32 @@ def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
                          'running_mean': statistics.fmean(scores.values())})
         J = statistics.fmean(scores.values())
         complete = all(math.isfinite(v) for v in scores.values())
-        fold_std = (statistics.stdev(scores.values()) if len(scores) > 1 else 0.0)
-        if run is not None:
-            run.summary.update({
-                'J': J,
-                'fold_std': fold_std,
-                'complete': complete,
-                **{f'{tag}_score': score for tag, score in scores.items()},
-            })
+        # statistics.stdev() over an inf raises AttributeError instead of
+        # returning inf (CPython #140938, _float_sqrt_of_frac gets a bare
+        # float where it expects a Fraction) -- and a diverged row's spread
+        # across folds is meaningless anyway, so skip it rather than fix
+        # what the stdlib itself gets wrong.
+        if not complete:
+            fold_std = float('nan')
+        else:
+            fold_std = statistics.stdev(scores.values()) if len(scores) > 1 else 0.0
+        # Through wb_summary, not run.summary.update() directly: every other
+        # W&B call in this file is allowed to fail without losing a trained
+        # row (wandb_init's docstring -- "W&B never gets to fail a trial"),
+        # and this call was the one exception until it took down two fully-
+        # trained 5-fold rows with an AttributeError from inside the SDK.
+        wb_summary(run, {
+            'J': J,
+            'fold_std': fold_std,
+            'complete': complete,
+            **{f'{tag}_score': score for tag, score in scores.items()},
+        })
     finally:
         wb_finish(run)
 
     doc = {'run': i, 'row_type': kind, 'coded': row, 'hyp': hyp,
            'fold_scores': scores, 'J': J if scores else float('nan'),
-           'fold_std': float(statistics.stdev(scores.values())) if len(scores) > 1 else 0.0,
+           'fold_std': fold_std,
            'complete': bool(scores) and complete,
            'n_folds': len(datasets), 'worker': worker,
            'started': started, 'duration_s': round(time.time() - started, 1),
@@ -1440,7 +1496,7 @@ def pb_screen(cfg, opt, train_cfg, args):
             # on lets the rest of this task's share finish rather than wasting
             # the allocation.
             failed.append(i)
-            LOGGER.warning(f'[pb] run {i} FAILED: {e}')
+            LOGGER.warning(f'[pb] run {i} FAILED: {e}\n{traceback.format_exc()}')
             _release()
 
     done = sum(1 for i in range(design['n_runs']) if pb_run_path(sdir, i).exists())

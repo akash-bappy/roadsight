@@ -371,7 +371,14 @@ pb:
   # STABLE across invocations -- that is the whole resume mechanism. A row whose
   # runs/run_NN.json already exists is skipped, so a killed array is restarted by
   # resubmitting it.
-  name: pb-screening
+  #
+  # RENAMED pb-screening -> pb-screening-v2 on 2026-08-29: pb_matrix()'s column
+  # assignment was fixed (see its docstring) after the v1 design was found to
+  # duplicate every row i with row i+32 -- resuming under the OLD name would
+  # have let pb_run_one's "runs/run_NN.json already exists" skip silently reuse
+  # v1's degenerate rows under the new row numbering. tune/result/pb-screening/
+  # is kept on disk as the v1 record, not deleted.
+  name: pb-screening-v2
 
   # Relative paths resolve against codebase/. This keeps PB deliverables beside
   # the result README, separate from the live Optuna study journal.

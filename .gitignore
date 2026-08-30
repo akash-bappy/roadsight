@@ -67,3 +67,7 @@ codebase/data/**/*.npy
 *.pub
 **/runs/
 **/run/
+codebase/tune/result/pb-screening-v2/logs/screen_worker0.log
+codebase/tune/result/pb-screening-v2/logs/screen_worker1.log
+codebase/tune/result/pb-screening-v2/logs/refill_worker0.log
+codebase/tune/result/pb-screening-v2/logs/refill_worker1.log
