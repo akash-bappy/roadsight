@@ -220,27 +220,35 @@ optuna:
 
   # --- which of the 25 genes to search ---------------------------------------
   # tuning.md §5 lever 2: 25 genes, none with a resolvable effect at this budget.
-  # Committing to the handful with a mechanistic reason to matter does more for
-  # the search than any sampler. The RANGES still come from `space` below -- this
+  # Committing to the handful that actually move the objective does more for the
+  # search than any sampler. The RANGES still come from `space` below -- this
   # only selects. `include: []` searches all 25.
   #
-  # Each of these eight earns its place on THIS dataset (977 nadir drone frames,
-  # 3 classes, 960x640 letterboxed to 640):
+  # EMITTED by `--pb-analyse` on the pb-screening-v2 design (2026-08-30), pasted
+  # verbatim from tune/result/pb-screening-v2/active_factors.yaml:
   #
-  #   lr0            the one hyperparameter that always matters
-  #   weight_decay   977 training images; regularisation strength is load-bearing
-  #   warmup_epochs  a 100-epoch budget makes the warmup fraction non-trivial
-  #   box, cls       3 easy classes, so localisation is the job -- the box/cls
-  #                  balance is the loss knob with actual leverage here
-  #   scale          drone altitude varies; this is the real domain shift
-  #   degrees        nadir imagery has arbitrary yaw, so rotation is a genuine
-  #                  invariance of the data, not generic augmentation
-  #   mosaic         the strongest augmentation available at this dataset size
+  #   screen: pb-screening-v2, 64/68 rows (2, 8, 10, 15 excluded -- reproducibly
+  #           diverging corners under deterministic training, not noise)
+  #   rule:   |effect| >= Lenth ME 0.03059 (PSE 0.01471, df 21)
   #
-  # `degrees` is included over `lrf` deliberately: at a FIXED 100-epoch budget
-  # lrf's effect is largely absorbed by lr0, while yaw invariance is a property
-  # of aerial capture that no other gene covers.
-  include: [lr0, weight_decay, warmup_epochs, box, cls, scale, degrees, mosaic]
+  #   The stricter simultaneous margin SME 0.05745 would keep only [lr0, bgr].
+  #   ME was chosen deliberately over SME: a screen's job is not to miss a real
+  #   effect, and SME controls the false-positive rate across all 63 contrasts
+  #   at once rather than per factor -- appropriate for a confirmatory test, too
+  #   conservative for what is still a filtering step ahead of TPE.
+  #
+  # SUPERSEDES the mechanistic 8-gene guess that lived here before any screen had
+  # run (lr0, weight_decay, warmup_epochs, box, cls, scale, degrees, mosaic).
+  # weight_decay, warmup_epochs, box, scale and mosaic did not clear ME on the
+  # actual data; bgr, translate, momentum and hsv_v did and were not in the
+  # guess -- bgr and translate in particular would not have been predicted from
+  # domain reasoning alone.
+  #
+  # A study cannot be resumed across a change of search space -- `optuna.study`
+  # below must change if `include` is edited again after trials have run against
+  # it (`optuna.dir` below, run/tune-optuna/, was empty when this list was first
+  # set, so no rename was needed this time).
+  include: [lr0, bgr, degrees, translate, momentum, cls, hsv_v]
 
   # Sampled on a log scale: lr0 spans 1e-5..1e-2, three decades, and uniform
   # sampling would put 90% of the draws in the top decade. log requires low > 0,
@@ -323,11 +331,15 @@ optuna:
   wandb:
     project: RoadSight-optuna-yolo11s
     # offline is the safe default: CSC compute nodes commonly have no outbound
-    # internet, and an online run there hangs rather than failing fast. The
+    # internet, and an online run there hangs rather than failing fast -- on a
+    # BU-billed allocation that hang burns the whole walltime for nothing. The
     # calibration job (--smoke) probes egress and reports what it found; flip to
     # `online` only if it says reachable. Either way runs are recoverable --
-    # `wandb sync` from the login node uploads the offline dirs afterwards.
-    mode: online
+    # `wandb sync` from the login node uploads the offline dirs afterwards (see
+    # roihu/optuna_search.md §5). This was left at `online` from local dev,
+    # where this machine's own internet access made the hang invisible -- fixed
+    # back to the documented default before the first Roihu submission.
+    mode: offline
     job_type: optuna-trial
     summary_run: true         # one study-level run at --finalize
 

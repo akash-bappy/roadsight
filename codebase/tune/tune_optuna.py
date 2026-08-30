@@ -806,8 +806,23 @@ def make_objective(opt, train_cfg, space, device, worker, sdir):
         try:
             for k, (fold, data) in enumerate(datasets):
                 tag = 'single' if fold is None else f'fold_{fold}'
-                s, curve, best_pt = train_one(hyp, data, trial_dir / tag,
-                                              train_cfg, opt, device)
+                try:
+                    s, curve, best_pt = train_one(hyp, data, trial_dir / tag,
+                                                  train_cfg, opt, device)
+                except Exception as e:               # noqa: BLE001
+                    # Ultralytics' own NaN-recovery (engine/trainer.py) already
+                    # gave this fold three checkpoint-reload attempts before
+                    # raising. Left uncaught, study.optimize()'s catch=(Exception,)
+                    # still protects the worker, but marks the WHOLE trial FAILED
+                    # rather than PRUNED -- FAILed trials are invisible to TPE
+                    # (see the >10%-FAILED warning after study.optimize below), so
+                    # a genuinely unstable region of the space gets resampled
+                    # forever instead of learned. Pruning it explicitly, the same
+                    # way an in-band NaN score already is below, keeps the
+                    # information without teaching the sampler a fake value.
+                    LOGGER.warning(f'[optuna] trial {trial.number} {tag} did not train: {e}')
+                    trial.set_user_attr('nan', True)
+                    raise optuna.TrialPruned()
                 if not math.isfinite(s):
                     # A diverged run is not information about the configuration's
                     # merit; recording it as a very low value would teach the
@@ -2158,20 +2173,32 @@ def replicate(cfg, opt, train_cfg, args):
         try:
             for fold, data in datasets:
                 tag = 'single' if fold is None else f'fold_{fold}'
-                s, _curve, best_pt = train_one(t.params, data,
-                                               out / f'trial_{t.number:04d}' / tag,
-                                               cfg_train, opt, device)
+                try:
+                    s, _curve, best_pt = train_one(t.params, data,
+                                                   out / f'trial_{t.number:04d}' / tag,
+                                                   cfg_train, opt, device)
+                except Exception as e:                # noqa: BLE001
+                    # A top-k finalist has no substitute fold to fall back to,
+                    # and this is a fixed, small (top_k x K-fold) budget -- letting
+                    # one unstable fold take the whole replication run down loses
+                    # every OTHER finalist this worker still owns. Recording it
+                    # as diverged mirrors pb_run_one's fix (tune_optuna.py, PB
+                    # screen) for the same underlying failure.
+                    LOGGER.warning(f'[replicate] trial {t.number} {tag} did not train: {e}')
+                    s, best_pt = float('nan'), None
                 scores[tag] = s
                 if best_pt and not opt.get('keep_replication_weights'):
                     shutil.rmtree(Path(best_pt).parent, ignore_errors=True)
                 wb_log(run, {'fold/score': s, 'running_mean': statistics.fmean(scores.values())})
         finally:
             wb_finish(run)
+        complete = all(math.isfinite(v) for v in scores.values())
         doc = {'trial': t.number, 'params': t.params, 'seed': seed,
                'search_seed': base_seed, 'search_value': t.value,
                'search_fold_scores': t.user_attrs.get('fold_scores'),
                'replicate_fold_scores': scores,
                'replicate_J': statistics.fmean(scores.values()),
+               'complete': complete,
                'duration_s': round(time.time() - started, 1)}
         path.write_text(json.dumps(doc, indent=2), encoding='utf-8')
         print(f"trial {t.number}: search {t.value:.5f} -> replicate "
@@ -2200,10 +2227,16 @@ def replication_table(opt, study, sdir, top_k):
         a = list((t.user_attrs.get('fold_scores') or []))
         b = list(doc['replicate_fold_scores'].values())
         both = a + b
+        # statistics.stdev() raises AttributeError instead of returning inf on
+        # an inf input (CPython #140938) -- a's search-phase scores are always
+        # finite (make_objective prunes on the first non-finite fold), but a
+        # diverged replicate() fold can leave a non-finite value in b.
+        pooled_sd = (float(statistics.stdev(both))
+                     if len(both) > 1 and all(math.isfinite(v) for v in both) else float('nan'))
         rows.append({'trial': t.number, 'search_J': t.value,
                      'replicate_J': doc['replicate_J'],
                      'mean_J': statistics.fmean([t.value, doc['replicate_J']]),
-                     'pooled_sd': float(statistics.stdev(both)) if len(both) > 1 else 0.0,
+                     'pooled_sd': pooled_sd,
                      'params': doc['params']})
 
     scored = [r for r in rows if r['mean_J'] is not None]
