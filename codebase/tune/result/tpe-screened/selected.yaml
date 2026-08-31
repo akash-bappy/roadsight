@@ -1,0 +1,10 @@
+# Selected by --replicate from 5 replicated finalist(s).
+# Rule: mean over both seeds; ties to smaller pooled sd over all fold-trains.
+# trial 88: search 0.42586, replicate 0.41556, mean 0.42071
+bgr: 0.043901680692643344
+cls: 0.33234565979055164
+degrees: 38.362414415981966
+hsv_v: 0.8485273333573335
+lr0: 0.0012832850672755923
+momentum: 0.750509841302017
+translate: 0.0017748728378837314

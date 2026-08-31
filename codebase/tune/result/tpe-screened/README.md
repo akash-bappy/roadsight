@@ -45,9 +45,13 @@ the running maximum stops moving once the space is exhausted. The useful reading
 is that the search had already converged at ~115 trials, and 0.42586 should now
 be treated as the ceiling of this factor set rather than a point still improving.
 
-**The study value is NOT comparable to the 0.440 baseline.** The YOLO11s row of
-[`../../../result/table_baseline_results.md`](../../../result/table_baseline_results.md)
-is a *best-epoch* score on the *fixed 210-image val split*. This objective is a
+**The study value is NOT comparable to the baseline.** The untuned yolo11s
+recipe scores **0.44531 mAP50-95 on TEST** (0.43962 on val) --
+`run/reciepe_eval_table.csv`, mirrored into `run/recipe/yolo11s/eval.json` so
+`--verify` can read it. Test scoring *above* val is worth noting: the usual
+"val is optimistic" assumption does not hold for this model on this dataset.
+That test figure, not the val one, is what stage 3 has to beat. The baseline is a
+*best-epoch* score on a *fixed split*. This objective is a
 *last-10-epoch mean* over *five site-grouped CV folds*. Both differences push the
 same way. Measured on trial 88's own curves, the estimator half is **+0.0090**
 (best-epoch mean over folds = 0.4341 vs the 0.4251 recorded here); the data half

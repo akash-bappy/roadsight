@@ -1,0 +1,44 @@
+# The CONTROL arm for stage 3, consumed as:
+#
+#   python tune/tune_optuna.py --verify --params tune/control.yaml
+#
+# It is deliberately EMPTY. `--params` supplies per-run overrides on top of
+# tune.yaml's `train` block, so an empty mapping means "the tuned RECIPE with
+# none of the searched hyperparameters applied". That is exactly the arm needed
+# to decompose the stage 3 result.
+#
+# WHY THIS EXISTS
+# ---------------
+# --verify measured the tuned configuration at 0.4269 mAP50-95 on test against an
+# untuned baseline of 0.4453, i.e. -0.0184. But those two runs differ in more
+# than the search: tune.yaml's `train` block and train/train.yaml's recipe
+# disagree on three fixed arguments.
+#
+#     batch          32     (tuned)  vs  16    (baseline)
+#     close_mosaic   10     (tuned, the Ultralytics default)  vs  0  (baseline)
+#     optimizer      AdamW  (tuned, explicit)  vs  auto       (baseline)
+#
+# So -0.0184 bundles the searched hyperparameters WITH those three changes, and
+# on its own cannot say which carried the loss. Running this file supplies the
+# middle term and separates them:
+#
+#   baseline  train.yaml recipe, no search   = 0.4453  measured, result/recipe_eval_table.csv
+#   control   tune.yaml  recipe, no search   = ?       THIS FILE
+#   tuned     tune.yaml  recipe, with search = 0.4269  measured, result/tpe-screened/verify.json
+#
+#   delta_recipe = control - baseline    the recipe change alone
+#   delta_search = tuned   - control     the searched hyperparameters alone
+#   delta_total  = tuned   - baseline    = -0.0184, what --verify reported
+#
+# This is the decomposition result/tuning_gain.md performed for yolo26n, where
+# the tuning claim rested on the `Delta search` column rather than on the total.
+#
+# NOTE ON lr0: tune.yaml's `train` block carries lr0: 0.001429 as a seed value.
+# With no override that is what the control trains at, which is correct here --
+# the control is the tuned recipe minus the search, and that lr0 is part of the
+# recipe. It is NOT the baseline's lr0 (train/train.yaml sets none and lets
+# optimizer: auto choose), so delta_recipe absorbs that difference too. If you
+# want lr0 held at the baseline's effective value instead, put an explicit lr0
+# here -- but then delta_search no longer covers the one factor the search
+# actually resolved (fANOVA 0.785).
+{}

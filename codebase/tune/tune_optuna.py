@@ -2107,12 +2107,29 @@ def verify(opt, train_cfg, args):
 # Stage 3: seed replication and selection   (--replicate)
 # ---------------------------------------------------------------------------
 
-def _finalists(study, top_k):
-    """The top-k COMPLETE trials by objective value, best first."""
+def _finalists(study, top_k, max_trial=None):
+    """The top-k COMPLETE trials by objective value, best first.
+
+    `max_trial` restricts the pool to trials NUMBERED BELOW it, which exists for
+    one reason: the finalists must come from the same trials the write-up
+    reports. This study was searched to 265 trials but is reported at the first
+    100 (the extension found nothing better -- see result/tpe-screened/README.md),
+    and the two cuts disagree on four of five finalists: the full study gives
+    [88, 225, 106, 164, 65], the first 100 gives [88, 65, 93, 85, 99].
+    Replicating the former while reporting the latter would put configurations in
+    stage 3 that the paper never mentions.
+
+    Pruned trials are excluded here but NOT from the exported tables: a pruned
+    trial is a real measurement of the search distribution, it is simply not a
+    candidate for selection because it never ran every fold.
+    """
     done = [t for t in study.get_trials(deepcopy=False, states=(TrialState.COMPLETE,))
             if t.value is not None]
+    if max_trial is not None:
+        done = [t for t in done if t.number < int(max_trial)]
     if not done:
-        raise SystemExit('no completed trial to replicate')
+        raise SystemExit('no completed trial to replicate'
+                         + (f' below trial {max_trial}' if max_trial else ''))
     return sorted(done, key=lambda t: t.value, reverse=True)[:int(top_k)]
 
 
@@ -2150,7 +2167,8 @@ def replicate(cfg, opt, train_cfg, args):
     out.mkdir(parents=True, exist_ok=True)
     objective = opt.get('objective', {}) or {}
     datasets = fold_datasets(objective, train_cfg)
-    finalists = _finalists(study, top_k)
+    max_trial = args.max_trial if args.max_trial is not None else rep_cfg.get('max_trial')
+    finalists = _finalists(study, top_k, max_trial)
     mine = [t for i, t in enumerate(finalists) if i % max(n_tasks, 1) == worker % max(n_tasks, 1)]
 
     print(f'[replicate] {len(finalists)} finalist(s) x {len(datasets)} folds at seed '
@@ -2204,10 +2222,10 @@ def replicate(cfg, opt, train_cfg, args):
         print(f"trial {t.number}: search {t.value:.5f} -> replicate "
               f"{doc['replicate_J']:.5f}")
 
-    replication_table(opt, study, sdir, top_k)
+    replication_table(opt, study, sdir, top_k, max_trial)
 
 
-def replication_table(opt, study, sdir, top_k):
+def replication_table(opt, study, sdir, top_k, max_trial=None):
     """Assemble whatever replication runs exist into the selection table.
 
     Split out from replicate() so the table can be rebuilt on the login node
@@ -2217,7 +2235,7 @@ def replication_table(opt, study, sdir, top_k):
 
     out = sdir / 'replication'
     rows = []
-    for t in _finalists(study, top_k):
+    for t in _finalists(study, top_k, max_trial):
         p = out / f'trial_{t.number:04d}.json'
         if not p.exists():
             rows.append({'trial': t.number, 'search_J': t.value, 'replicate_J': None,
@@ -2342,6 +2360,10 @@ def main():
                          'read-only, no GPU')
     fg.add_argument('--top-k', type=int, default=None,
                     help='how many finalists to replicate (default 5)')
+    fg.add_argument('--max-trial', type=int, default=None,
+                    help='pick finalists only from trials NUMBERED BELOW this, so '
+                         'the replicated set matches the trial range being reported '
+                         '(default replicate.max_trial in tune.yaml)')
     fg.add_argument('--seed', type=int, default=None,
                     help='seed for --replicate / --verify (default train.seed + 1 for '
                          'replication)')
@@ -2437,8 +2459,11 @@ def main():
     if args.replication_table:
         storage = make_storage(opt)
         study = get_study(opt, storage)
+        rep = cfg.get('replicate') or {}
         return replication_table(opt, study, study_dir(opt),
-                                 args.top_k or (cfg.get('replicate') or {}).get('top_k', 5))
+                                 args.top_k or rep.get('top_k', 5),
+                                 args.max_trial if args.max_trial is not None
+                                 else rep.get('max_trial'))
     if args.verify:
         return verify(opt, train_cfg, args)
 

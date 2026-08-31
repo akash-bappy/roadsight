@@ -457,6 +457,14 @@ replicate:
   # An INDEPENDENT seed, defaulting to train.seed + 1. Replication at the search
   # seed measures nothing -- tune_optuna.py refuses it.
   seed: null
+  # Pick finalists only from trials numbered below this. The study was searched to
+  # 265 trials but is REPORTED at the first 100 -- the 150-trial extension found
+  # nothing better than trial 88 (result/tpe-screened/README.md) -- and the two
+  # cuts disagree on four of five finalists: the full study gives
+  # [88, 225, 106, 164, 65], the first 100 gives [88, 65, 93, 85, 99]. Without
+  # this, stage 3 would replicate configurations the write-up never mentions.
+  # Set to null to select from every trial.
+  max_trial: 100
 
 
 train:
