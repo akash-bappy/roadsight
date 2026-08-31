@@ -145,7 +145,14 @@ optuna:
   # line 75 above for Tuner's tune_dir, for the same reason.
   #
   # To start a CLEAN search: change this name, or move the study directory aside.
-  study: RoadSight-optuna-yolo11s
+  #
+  # STAGE 2 RENAME (2026-08-30): was RoadSight-optuna-yolo11s, the round-1 study
+  # over the pre-screen 8-gene guess. `include` below now holds the
+  # pb-screening-v2 active set, which is a DIFFERENT search space, so reusing the
+  # old name would have replayed 143 foreign trials into TPE -- and, because
+  # MaxTrialsCallback counts COMPLETE+PRUNED, would have met the 100-trial budget
+  # before starting a single new trial. See the note on `include`.
+  study: RoadSight-optuna-yolo11s-screened
 
   # Output root. On Roihu this must NOT be $HOME -- the home quota is 15 GB and a
   # fold-averaged search writes tens of GB of checkpoints. /scratch is 250 GB and
@@ -170,7 +177,24 @@ optuna:
   # 100 trials would have been ~14,400 BU unpruned and did NOT fit.
   # The study resumes from its journal, so extending later is just another
   # sbatch. Check `csc-projects` first.
-  trials: 100
+  #
+  # EXTENDED 100 -> 250 on 2026-08-31, a recorded budget decision. The first
+  # submission (job 955966) ran 115 trials for 8,375 BU = 72.8 BU/trial, and its
+  # best (0.42586) did not beat the pre-screen round-1 study (0.43041). The
+  # evidence for extending is weak -- fANOVA puts lr0 at 0.773 and all six other
+  # factors at <=0.056 -- so this is a deliberate spend against a flat objective,
+  # not an expectation of gain. Cost/trial should FALL on resume: pruning was
+  # inert for the first ~31 trials because pruner.n_startup_trials counts
+  # COMPLETE trials and 16 workers cleared two waves before it engaged; with 75
+  # complete already on the journal it is active from the first new trial.
+  # Reserve ~550 BU for stage 3 (--replicate 25 fold-trains + --verify).
+  #
+  # OUTCOME (job 964527, 2026-08-31): the extension ran 150 trials for ~8,524 BU
+  # and did NOT improve on the first run -- best of the new batch was 0.41983
+  # against trial 88's 0.42586. Cost/trial did fall as predicted (2.87 folds/trial
+  # vs 3.65). Treat 0.42586 as this factor set's ceiling; do not raise this number
+  # again without first changing the SPACE, which needs a new study name.
+  trials: 250
 
   # --- what differs from the `train` block below -----------------------------
   # Three keys in `train:` are correct for Tuner and WRONG for a per-trial loop.
@@ -245,9 +269,12 @@ optuna:
   # domain reasoning alone.
   #
   # A study cannot be resumed across a change of search space -- `optuna.study`
-  # below must change if `include` is edited again after trials have run against
-  # it (`optuna.dir` below, run/tune-optuna/, was empty when this list was first
-  # set, so no rename was needed this time).
+  # above must change if `include` is edited again after trials have run against
+  # it. It WAS edited here: run/tune-optuna/ was NOT empty when this list was
+  # set -- RoadSight-optuna-yolo11s already held 143 trials (90 complete, 53
+  # pruned) over the pre-screen 8-gene guess, exported to
+  # result/round1-optuna-8param/. Hence the rename to -screened above; that
+  # round-1 study is left intact on scratch as the pre-screen comparison arm.
   include: [lr0, bgr, degrees, translate, momentum, cls, hsv_v]
 
   # Sampled on a log scale: lr0 spans 1e-5..1e-2, three decades, and uniform

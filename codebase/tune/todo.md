@@ -7,9 +7,11 @@ RoadSight detector through three stages:
 2. TPE optimisation over only the active factors found by PB.
 3. Seed replication, final training, and one held-out test evaluation.
 
-Status: **implemented, unfunded, not yet run.** The full plan requires
-approximately 17,200 GPU billing units including contingency; see
-[`../roihu/bu_request_email.md`](../roihu/bu_request_email.md).
+Status (2026-08-31): **stage 1 and stage 2 complete; stage 3 not yet run.**
+Spent ~27,567 of the 31,000 GPU BU allocation, **3,433 BU remaining** -- enough
+for stage 3 (~550 BU: 25 replicate fold-trains + one verify) but not for another
+search. The original estimate of ~17,200 BU for the whole plan was low, mostly
+because stage 2 was extended from 100 to 250 trials mid-flight.
 
 Every step below is a separate invocation of `tune/tune_optuna.py`. One driver
 because the three stages share the measurement -- `train_one()` and
@@ -120,19 +122,41 @@ that choice; do not silently change the search density.
 
 ### Deliverables
 
-- [ ] Set `optuna.include` from `active_factors.yaml` and assign a new stable
-      study name.
-- [ ] Verify `MaxTrialsCallback` and the worker exit check both count
-      `BUDGET_STATES` before submission.
-- [ ] Run/export/finalize the study with `tune_optuna.py`.
-- [ ] Preserve pruned trials in exported tables; excluding them biases the
-      observed search distribution.
-- [ ] `tune/result/tpe-screened/`: journal, trials, curves, importances, top
-      configurations, timing, and README.
+- [x] Set `optuna.include` from `active_factors.yaml` and assign a new stable
+      study name. include: commit 3c98eac. Study name: renamed to
+      `RoadSight-optuna-yolo11s-screened` on 2026-08-30 -- 3c98eac had left it at
+      `RoadSight-optuna-yolo11s`, which already held 143 round-1 trials (90
+      complete, 53 pruned) over the pre-screen space. Left as-is, MaxTrialsCallback
+      would have counted those 143 against `trials: 100` and every worker would
+      have exited EXIT_DONE without running a single trial.
+- [x] Verify `MaxTrialsCallback` and the worker exit check both count
+      `BUDGET_STATES` before submission. Both reference the shared constant
+      (tune_optuna.py:2484 and :2505); FAIL excluded by design.
+- [x] Run/export/finalize the study with `tune_optuna.py`. Two submissions
+      against one study: job 955966 (2026-08-30, 115 trials) and job 964527
+      (2026-08-31, resumed to 265). 145 complete, 120 pruned, **0 failures**,
+      850 fold-trains, 84.5 GPU-h, **~16,899 BU**. Best is trial 88 at 0.42586,
+      found in the FIRST run -- the 150-trial extension did not improve on it.
+      Smoke calibration 955955 measured 3.43 s/epoch at batch 32 = 20 BU per
+      100-epoch fold-train.
+- [x] Preserve pruned trials in exported tables; excluding them biases the
+      observed search distribution. All 120 pruned trials are in trials.csv/json
+      with their `n_folds_run`.
+- [x] `tune/result/tpe-screened/`: trials.csv/json, study_summary.json,
+      best_hyperparameters.yaml and a README covering both runs. The journal and
+      per-trial curves stay on scratch (journal.log and 31 GB of checkpoints are
+      too large for git; `**/run/` and `*.pt` are gitignored).
 
-**Budget:** at most 100 trials x 5 folds = 500 fold-trains, approximately
-**9,950 BU**. Budget the unpruned worst case even though pruning should reduce
-the realized cost.
+**Budget:** planned at most 100 trials x 5 folds = 500 fold-trains, ~9,950 BU.
+**Actual: 265 trials, 850 fold-trains, ~16,899 BU** -- the budget was raised to
+250 mid-stage as a recorded decision (see `tune.yaml optuna.trials`), and the
+16-worker overshoot added 15 more. Pruning saved 36% overall, but the rate
+depends on study history: 27% on the cold first run, 38% on the resume, because
+`pruner.n_startup_trials` counts COMPLETE trials and 16 workers clear two waves
+before it engages.
+
+**Outcome:** the extension bought confirmation of convergence, not a better
+configuration. Treat 0.42586 as this factor set's ceiling.
 
 ## 3. Final selection and evaluation
 
