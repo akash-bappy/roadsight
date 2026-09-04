@@ -24,10 +24,18 @@ common:
   batch: 16                 # starting batch; halved and retried on OOM
   min_batch: 4
 
-  eval_splits: [test]       # FINAL VALIDATION IS ON TEST. Per-epoch validation
+  eval_splits: [val, test]  # FINAL VALIDATION IS ON TEST. Per-epoch validation
                             # is still val — that is what selects best.pt, and
                             # it cannot be redirected (trainer.py:275 builds the
                             # loader from `val` whenever a `val:` key exists).
+                            #
+                            # val is scored too, but it is a SELECTION STATISTIC,
+                            # not a held-out estimate: best.pt is the argmax of
+                            # val fitness, so both arms of any comparison are
+                            # optimistic on it. Recorded because the model table
+                            # ranks on both splits and a val/test disagreement is
+                            # itself diagnostic — never quoted as performance.
+                            # Rank on test. One extra forward pass per model.
                             # Reporting val would be reporting a selection
                             # statistic. Add `val` back here if you want the
                             # val/test contrast; run/baseline already has both.

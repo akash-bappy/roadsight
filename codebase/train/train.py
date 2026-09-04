@@ -47,6 +47,75 @@ _TRAIN_ONLY = {'progloss_final_o2m', 'primary_head'}
 
 _PROGLOSS = []  # [(epoch, o2m, o2o)] for the run in progress; reset in _run()
 
+# Integrations whose callbacks are stripped per-process. Ultralytics ships these
+# as training-level callbacks and they are actively harmful here -- see
+# _quiet_integrations(). Same list as tune_optuna.py's; kept in both because the
+# two scripts are independently runnable and neither imports the other.
+_NOISY_CALLBACKS = ('ultralytics.utils.callbacks.wb',
+                    'ultralytics.utils.callbacks.mlflow',
+                    'ultralytics.utils.callbacks.clearml',
+                    'ultralytics.utils.callbacks.comet',
+                    'ultralytics.utils.callbacks.dvc')
+
+
+def _purge(holder):
+    """Drop every tracker callback from a model or trainer's callback dict."""
+    n = 0
+    for event, fns in holder.callbacks.items():
+        keep = [f for f in fns
+                if not getattr(f, '__module__', '').startswith(_NOISY_CALLBACKS)]
+        n += len(fns) - len(keep)
+        # Rebind rather than mutate: run_callbacks() may be iterating one of
+        # these lists right now and holds a reference to the old object.
+        holder.callbacks[event] = keep
+    return n
+
+
+def _quiet_integrations(model):
+    """Strip Ultralytics' own tracker callbacks from THIS model instance.
+
+    Not `settings.update({'wandb': False})`: SettingsManager persists to a single
+    shared ~/.config/Ultralytics/settings.json, so it would silently change
+    behaviour for tune_optuna.py and kfold_train.py too. Per-instance is narrower.
+
+    Two concrete failures this prevents, both observed on the recipe path:
+
+      MLflow. `project=` is a Path, and mlflow's callback feeds it to
+      set_experiment() verbatim -> `MlflowException: Invalid experiment name`,
+      21 s into the run, before epoch 1.
+
+      W&B. Ultralytics' wb.on_train_end() calls run.finish(), which closes the
+      run THIS script opened in _run() -- so _eval_checkpoint's summary.update()
+      lands on a dead run and writes nothing. The `if wandb.run is not None`
+      guard below is the symptom of exactly that.
+
+    First of two passes; see _purge_trainer() for why one is not enough. Kept
+    anyway because model.val() builds a validator, not a trainer, and so never
+    reaches the second.
+    """
+    n = _purge(model)
+    if n:
+        LOGGER.debug(f'[train] stripped {n} tracker callback(s) from the model')
+
+
+def _purge_trainer(trainer):
+    """on_pretrain_routine_start hook -- the SECOND, load-bearing purge.
+
+    Stripping the model's callbacks is not enough on its own. BaseTrainer.__init__
+    does
+
+        self.callbacks = _callbacks or callbacks.get_default_callbacks()
+        callbacks.add_integration_callbacks(self)      # <-- re-adds them
+        self.run_callbacks("on_pretrain_routine_start")
+
+    so every integration is put back on the TRAINER after the model was cleaned.
+    The re-add happens immediately before this event fires, which is what makes
+    on_pretrain_routine_start the right place to undo it.
+    """
+    n = _purge(trainer)
+    if n:
+        LOGGER.info(f'[train] stripped {n} tracker callback(s) from the trainer')
+
 
 def load_config(path=None):
     """Read train.yaml, resolving relative paths against this file rather than the cwd."""
@@ -205,10 +274,11 @@ def _eval_checkpoint(weights, name, out_root, data, device, model_cls=None,
         scored = {}
         for tag, flag in heads:
             m = model_cls(str(weights))
+            _quiet_integrations(m)
             if flag is not None:
                 m.model.model[-1].end2end = flag
             scored[tag] = _metrics(m.val(data=data, split=split, device=device, plots=False,
-                                         verbose=False, project=Path(out_root) / name,
+                                         verbose=False, project=str(Path(out_root) / name),
                                          name=f'{name}-{split}-{tag}', exist_ok=True))
             del m
             _release()
@@ -273,6 +343,10 @@ def _run(family, variant, batch, cfg, arm='', arm_overrides=None):
                     config={'arm': arm or 'default', **extras}):
         _PROGLOSS.clear()  # _run() may be re-entered after an OOM retry
         model = model_cls(f'{stem}.pt')
+        # Before any of our own callbacks: strip Ultralytics' trackers from the
+        # model, then re-strip them off the trainer once it re-adds them.
+        _quiet_integrations(model)
+        model.add_callback('on_pretrain_routine_start', _purge_trainer)
         model.add_callback('on_train_start', _verify)
         # Registration order matters: the setter must run before the recorder, so the
         # recorded weights are the corrected ones.
@@ -281,7 +355,9 @@ def _run(family, variant, batch, cfg, arm='', arm_overrides=None):
                                _progloss_setter(extras['progloss_final_o2m']))
         model.add_callback('on_train_epoch_start', _record_progloss)
         model.add_callback('on_train_end', _summary)
-        model.train(data=common['data'], project=out_root / name, name=name,
+        # str(), not Path: trackers that survive a purge feed `project` straight
+        # into their own APIs, and a Path is what MLflow rejected.
+        model.train(data=common['data'], project=str(out_root / name), name=name,
                     device=common['device'], batch=batch, **kwargs)
         _eval_checkpoint(getattr(model.trainer, 'best', None), name, out_root,
                          common['data'], common['device'], model_cls=model_cls,
