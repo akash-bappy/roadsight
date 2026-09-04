@@ -47,7 +47,7 @@ be treated as the ceiling of this factor set rather than a point still improving
 
 **The study value is NOT comparable to the baseline.** The untuned yolo11s
 recipe scores **0.44531 mAP50-95 on TEST** (0.43962 on val) --
-`run/reciepe_eval_table.csv`, mirrored into `run/recipe/yolo11s/eval.json` so
+`result/recipe_eval_table.csv`, mirrored into `run/recipe/yolo11s/eval.json` so
 `--verify` can read it. Test scoring *above* val is worth noting: the usual
 "val is optimistic" assumption does not hold for this model on this dataset.
 That test figure, not the val one, is what stage 3 has to beat. The baseline is a

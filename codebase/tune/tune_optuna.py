@@ -1574,46 +1574,7 @@ def lenth(effects, alpha=0.05):
     return {'pse': pse, 'df': df, 'ME': me, 'SME': sme, 'alpha': alpha, 'm': m}
 
 
-def half_normal_plot(rows, stats, path):
-    """|effect| against its half-normal quantile; inert factors fall on a line."""
-    try:
-        import matplotlib
-        matplotlib.use('Agg')
-        import matplotlib.pyplot as plt
-    except Exception as e:                          # noqa: BLE001
-        LOGGER.warning(f'[pb] no half-normal plot ({e})')
-        return None
-
-    m = len(rows)
-    ordered = sorted(rows, key=lambda r: abs(r['effect']))
-    nd = statistics.NormalDist()
-    q = [nd.inv_cdf(0.5 + 0.5 * (i + 0.5) / m) for i in range(m)]
-    y = [abs(r['effect']) for r in ordered]
-
-    fig, ax = plt.subplots(figsize=(7, 5), dpi=150)
-    for n, (xi, yi, r) in enumerate(zip(q, y, ordered)):
-        dummy = r['factor'] is None
-        ax.scatter(xi, yi, s=26, marker='x' if dummy else 'o',
-                   color='0.55' if dummy else ('C3' if yi >= stats['ME'] else 'C0'),
-                   zorder=3)
-        if yi >= stats['ME'] and not dummy:
-            # Alternate the offset: the marginal effects sit in a tight cluster
-            # just above ME, and one-sided labels there overprint each other.
-            ax.annotate(r['name'], (xi, yi), textcoords='offset points',
-                        xytext=(-6, 4) if n % 2 else (6, -8),
-                        ha='right' if n % 2 else 'left', fontsize=8)
-    ax.axhline(stats['ME'], color='C3', lw=1, ls='--',
-               label=f"ME {stats['ME']:.4f}")
-    ax.axhline(stats['SME'], color='C3', lw=1, ls=':',
-               label=f"SME {stats['SME']:.4f}")
-    ax.set_xlabel('half-normal quantile')
-    ax.set_ylabel('|effect| (mAP50-95)')
-    ax.set_title(f"PB main effects, Lenth PSE {stats['pse']:.4f} (df {stats['df']})")
-    ax.legend(loc='upper left', fontsize=8, frameon=False)
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
-    return path
+from plot_pb_effects import half_normal_plot  # noqa: E402  -- see that file's docstring
 
 
 def pb_analyse(cfg, opt, train_cfg, args):
