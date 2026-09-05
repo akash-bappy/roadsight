@@ -1,5 +1,18 @@
 # Finishing stage 3 on a local workstation
 
+> **SUPERSEDED 2026-09-05 -- historical record, do not follow.** This document
+> describes the **yolo11s** round that `todo.md` restarted from zero on
+> 2026-09-04. Every result directory it references
+> (`result/pb-screening-v2/`, `result/tpe-screened/`, `codebase/run/`) has been
+> deleted and is not regenerable -- recover tracked files from the
+> `pre-redo-snapshot-2026-09-04` tag if needed. Its timings are quoted against an
+> RTX 2080 Ti, which is **not** this machine (2 x RTX 6000 Ada; see the hardware
+> note in `tune.yaml`). The live plan is `todo.md`; stage 1 screening is
+> `pb_screening.md`.
+>
+> Kept because §"Four things that will bite" and the paired-k-fold notes record
+> real defects and real reasoning that the current round still has to handle.
+
 Stages 1 and 2 are complete and stage 3's expensive half is done. What remains is
 one training run, and it is small enough to do on a single local GPU.
 

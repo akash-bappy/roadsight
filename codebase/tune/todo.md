@@ -4,9 +4,32 @@
 deployment (Jetson Orin class), with every decision traceable to a recorded rule
 and a measurement taken on the hardware the claim is about.
 
+Status (2026-09-05, later): **`lr0` floor raised and the screen is RE-RUNNING.**
+A centre-point sweep (`lr0_cliff.py`, result/lr0-cliff) measured J against lr0 on
+a half-decade grid: 1e-5 -> 0.001, 1e-4 -> 0.112, 1e-3 -> 0.303, 1e-2 -> 0.394,
+monotonic throughout. `space.lr0` is now **[1e-3, 1e-2]**, chosen for what it
+excludes rather than by bracketing an optimum, and matching the YOLO26 recipe's
+yolo26n fine-tune value (0.0054) and Ultralytics' auto-MuSGD choice (0.01).
+Re-screen running under `pb.name: pb-screening-yolo26n-musgd-lr0fix`; the rename
+is mandatory because a range edit changes `levels` while leaving `coded`
+identical (see `pb_screening.md` §8.4 -- `load_design` now refuses this outright
+instead of silently training the old bounds). Details in §8.
+
+Status (2026-09-05): **stage 2a screening is COMPLETE.** All 68 rows x 5 folds x
+100 epochs, 923 min per worker on two RTX 6000 Ada cards, no failed rows; see
+`pb_screening.md` §7. Active set at Lenth ME: `[lr0, momentum, bgr, mosaic,
+flipud]`; at the stricter SME: `[lr0, momentum, bgr]`. **The ME-vs-SME choice is
+an open recorded decision** -- §2b's "new study name" item is the next step.
+
+Two caveats that must travel with that active set: curvature is significant
+(centre 0.2326 vs factorial 0.0910, t = 121), so it is not a linear response
+surface; and 45% of the factorial rows did not train, driven almost entirely by
+`lr0`'s low level (84% collapse at 1e-5 vs 6% at 1e-2). Everything else below is
+still unrun.
+
 Status (2026-09-04): **restarted from zero.** All results under
 `codebase/result/` and `codebase/tune/result/`, and all 15 GB of `codebase/run/`,
-were deleted deliberately. Nothing below has been run yet.
+were deleted deliberately. Nothing below had been run at that point.
 
 > **Recovering the previous round.** Tracked files: `git show
 > pre-redo-snapshot-2026-09-04:<path>`. Full working state including uncommitted
@@ -137,17 +160,39 @@ survive a change of seed. Budget accordingly.
 - [ ] Decide and record whether to screen. With 25 candidate factors a
       Plackett-Burman screen is defensible; with a pre-trimmed set it is not
       worth 340 fold-trains.
-- [ ] If screening: **the design must complete.** A missing row destroys the
+- [x] If screening: **the design must complete.** A missing row destroys the
       balance every contrast depends on. Do not analyse a partial design except
       to monitor progress, and never emit an active set from one.
-- [ ] If screening: **vary the seed across centre-point replicates**, or drop the
+      `--pb-analyse` now enforces the second half: it labels unestimable and
+      aliased contrasts as such instead of as "below resolution", and stamps
+      `active_factors.yaml` PROVISIONAL when the completed rows cannot attribute
+      an effect, so an empty `include:` cannot read as "screened, found inert".
+- [x] If screening: **the row DISPATCH ORDER is part of the design, not
+      scheduling.** Ascending index order aliases with this design's Kronecker
+      structure and saturates at 31 of 63 separable contrasts however many rows
+      are run; `i % n_tasks` collapses the same way for n_tasks a multiple of 8.
+      Rows are now dealt along a stored `run_order` whose prefixes are near
+      full-rank (63/63 by row 12). See `pb_screening.md` §2, and note §3 there:
+      the four-row pattern that prompted this is NOT evidence about any factor,
+      and no range in `tune.yaml` was narrowed on it.
+- [x] If screening: **vary the seed across centre-point replicates**, or drop the
       centre points and state that there is no pure-error estimate. Identical
       seeds on deterministic training give a spread of exactly zero, an undefined
       curvature test, and a false sense of replication.
-- [ ] Check the centre mean against the factorial mean before trusting any
+- [x] Check the centre mean against the factorial mean before trusting any
       contrast. Last round: centre 0.4245 vs factorial 0.1653. A gap that size
       means the two-level corners are outside the region where the model trains
       at all, and a linear main-effects model fitted there describes nothing.
+      **This round: centre 0.2326 vs factorial 0.0910, t = 121 -- the same
+      failure, at about half the magnitude.** Diagnosed rather than left
+      standing: `pb_collapse_check.py` attributes it to `lr0`, whose low level
+      (1e-5) fails to train in 100 epochs for 84% of rows. Orthogonality means
+      this does not bias the other contrasts, but it inflates Lenth's PSE and
+      makes every main effect an average over a region that is 45% dead.
+      **Before stage 2b: raise `lr0`'s lower bound.** That is the one range
+      change this screen licenses -- see `pb_screening.md` §7.4, which also
+      records that the pre-screen guess to cap `mosaic`/`mixup`/`cutmix` is
+      refuted (`mosaic` is active and positive).
 
 ### 2b. Search
 

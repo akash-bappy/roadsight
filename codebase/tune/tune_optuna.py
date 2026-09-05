@@ -1223,10 +1223,17 @@ def pb_matrix(k, n_runs=None, seed=0):
     X = H[:, 1:]
     if X.sum(axis=0).any() or not np.array_equal(X.T @ X, N * np.eye(N - 1, dtype=int)):
         raise SystemExit('design columns are not balanced and orthogonal')
-    # The recursive Sylvester/Kronecker construction is a Walsh-Hadamard matrix
-    # in NATURAL order: H[i, j] = (-1)**popcount(i & j), so column j depends
-    # only on the bits j has set. For N=64 that means columns 1-31 (all below
-    # bit 5, value 32) cannot tell row i from row i+32 apart -- ANY k <= 31
+    # For N = 64 the construction is kron(H2, _hadamard(32)) -- 63 is not a prime
+    # power, so Paley I does not apply at this order and the Kronecker branch
+    # runs, though _hadamard(32) below it IS Paley I (31 is prime, 31 = 3 mod 4).
+    # That mix is why this is NOT a natural-order Walsh-Hadamard matrix and why
+    # H[i, j] = (-1)**popcount(i & j) does NOT hold here (an earlier version of
+    # this comment asserted it; `test_matrix_itself_is_untouched` and the Paley
+    # check in test_pb_design.py are what keep the claim honest now).
+    # The consequence that matters survives the correction, because it comes from
+    # the Kronecker step alone: kron(H2, B)[i, j] = H2[i // 32, j // 32] * B[...],
+    # and H2[b, 0] = 1 for both b, so every column j < 32 depends only on i mod 32
+    # and cannot tell row i from row i+32 apart -- ANY k <= 31
     # factor columns taken as the first k columns in this order are blind to
     # that bit, so rows i and i+32 train byte-identical hyperparameters for
     # every i in [0, N/2). Caught after a full screen: 31 of 32 such pairs
@@ -1248,6 +1255,120 @@ def pb_matrix(k, n_runs=None, seed=0):
     return X, N
 
 
+def prefix_resolution(X, order, n_factorial, ks=(8, 12, 16, 24, 32)):
+    """How much of the design the prefixes of `order` can actually separate.
+
+    Restricted to the k rows run so far, two contrast columns that reduce to the
+    same +-1 pattern (up to sign) are ALIASED -- their contrasts are the same
+    number and no arithmetic separates them -- and a column that reduces to a
+    constant is UNESTIMABLE, since it has no low level to difference against.
+    So the count of distinct non-constant directions is the resolution of the
+    partial design, out of len(X[0]).
+
+    Returns (mean deficit, mean imbalance) over the sampled prefix lengths, both
+    to be minimised: deficit is the fraction of contrasts not separated, and
+    imbalance is max_j |sum_i X[i][j]| / k, which breaks ties toward prefixes
+    that are also close to balanced rather than merely full-rank.
+    """
+    seq = [i for i in order if i < n_factorial]
+    n_cols = len(X[0])
+    deficits, imbalances = [], []
+    for k in ks:
+        if k > len(seq):
+            continue
+        pre = seq[:k]
+        seen = set()
+        for j in range(n_cols):
+            v = tuple(X[i][j] for i in pre)
+            lead = next((x for x in v if x), 1)
+            seen.add(v if lead > 0 else tuple(-x for x in v))
+        distinct = len([d for d in seen if len(set(d)) > 1])
+        deficits.append((n_cols - distinct) / n_cols)
+        imbalances.append(max(abs(sum(X[i][j] for i in pre))
+                              for j in range(n_cols)) / k)
+    if not deficits:
+        return 1.0, 1.0
+    return sum(deficits) / len(deficits), sum(imbalances) / len(imbalances)
+
+
+def run_order(contrasts, n_factorial, n_runs, seed=0, n_seeds=200):
+    """A fixed execution order whose PREFIXES separate as much of the design as possible.
+
+    Rows are trained incrementally, workers get truncated by walltime, and
+    --pb-allow-missing exists to look at a screen in progress, so a partial
+    screen is the normal state of this experiment rather than an accident. That
+    makes the order rows are VISITED in part of the design, not a scheduling
+    detail: it decides what an interrupted screen can estimate.
+
+    Ascending index order is a bad choice for it, and measurably so on this
+    design (N=64, 24 factors, 63 contrast columns; numbers from
+    test_pb_design.py):
+
+        rows run    distinct contrasts, index order    ... random order
+             8                 32                              54
+            16                 32                              63
+            32                 32                              63
+
+    Index order saturates at 32 of 63 and never improves: `_hadamard(64)` is
+    kron(H2, _hadamard(32)), so for every column in the first half H2[b, 0] = 1
+    and the column depends only on i mod 32 -- rows i and i+32 are identical
+    there. A prefix that has not yet crossed row 32 therefore sees each of those
+    columns once, and a contiguous block or an `i % n_tasks` shard with n_tasks a
+    multiple of 8 holds the same structure fixed. A randomised order reaches full
+    separation by 16 rows.
+
+    NOT what this fixes, stated because the first diagnosis got it backwards: the
+    four rows completed on 2026-09-05 (0, 1, 34, 35) are NOT an unusually bad
+    subset. Four rows span at most 2**3 = 8 sign-normalised directions no matter
+    which four they are, so ~7 of the 63 columns are pinned and the rest fall
+    into 8 alias groups for ANY choice -- random fours average 8.0 distinct
+    directions, exactly what those rows give. `box`, `degrees`, `scale` and
+    `hsv_v` looking constant there is arithmetic, not bad luck and not signal.
+    The dispatch order is worth fixing because of what it costs at 8-32 rows,
+    not because of what happened at 4.
+
+    `contrasts` is the FULL (n_factorial x n_contrast) coded matrix -- factor
+    columns and dummy columns together -- because balancing only the factor
+    columns would leave the dummy contrasts that Lenth's PSE reads as noise
+    aliased. The permutation is chosen by a deterministic search over `n_seeds`
+    candidate shuffles, keeping the one whose prefixes separate the most
+    contrasts (see `prefix_resolution`). Centre points are spread through the order rather than
+    left to the end, so an interrupted screen still has the replicates its
+    pure-error and curvature estimates need. This is a pure reordering: the
+    design matrix is untouched, so a COMPLETE screen is bit-identical to what the
+    old code produced.
+    """
+    import random as _random
+
+    if len(contrasts) < n_factorial:
+        raise SystemExit(f'run_order needs all {n_factorial} factorial rows of the '
+                         f'contrast matrix, got {len(contrasts)}')
+    fact = list(range(n_factorial))
+    centre = list(range(n_factorial, n_runs))
+    best, best_score = None, None
+    for s in range(int(seed), int(seed) + int(n_seeds)):
+        cand = fact[:]
+        _random.Random(s).shuffle(cand)
+        score = prefix_resolution(contrasts, cand, n_factorial)
+        if best_score is None or score < best_score:
+            best, best_score = cand, score
+    # Interleave the centre replicates evenly through the factorial rows.
+    out, step = [], max(len(best) // (len(centre) + 1), 1)
+    ci = 0
+    for pos, i in enumerate(best):
+        out.append(i)
+        if ci < len(centre) and (pos + 1) % step == 0:
+            out.append(centre[ci])
+            ci += 1
+    out += centre[ci:]
+    # Not an assert: this guards the identity between design rows and trained
+    # rows, and must hold under `python -O` too.
+    if sorted(out) != list(range(n_runs)):
+        raise SystemExit('run_order lost or duplicated a row -- refusing to '
+                         'dispatch against a corrupt order')
+    return out
+
+
 def build_design(cfg, opt, train_cfg, pb):
     """The full design as a plain dict: coded rows, factor->column map, levels."""
     epochs = int(train_cfg.get('epochs', 100))
@@ -1265,6 +1386,13 @@ def build_design(cfg, opt, train_cfg, pb):
     rows += [[0] * len(names) for _ in range(n_centre)]
     dummies += [[0] * (N - 1 - len(names)) for _ in range(n_centre)]
 
+    # The order rows are VISITED in, chosen so that prefixes separate as much of
+    # the design as possible. See run_order: ascending index order saturates at
+    # 31 of 63 contrasts however many rows it runs, because of the Kronecker
+    # split, so a truncated screen loses half its resolution for nothing.
+    full = [[int(v) for v in r] for r in X]
+    order = run_order(full, N, len(rows), seed=0)
+
     return {
         'name': pb['name'],
         'factors': names,
@@ -1276,6 +1404,7 @@ def build_design(cfg, opt, train_cfg, pb):
         'n_dummy_columns': N - 1 - len(names),
         'coded': rows,
         'dummy_coded': dummies,
+        'run_order': order,
         'objective': dict(opt.get('objective', {}) or {}),
         'epochs': epochs,
         'model': train_cfg.get('model'),
@@ -1304,6 +1433,29 @@ def load_design(cfg, opt, train_cfg, pb, write=True):
             LOGGER.warning('[pb] design.json differs from what tune.yaml would build '
                            'now -- using the file on disk. Results already recorded '
                            'belong to THAT design; start a new pb.name for a new one.')
+        # LEVELS are checked separately and fatally. `coded` is only the +-1
+        # pattern, so editing a range in `space:` leaves it byte-identical and
+        # changes nothing this function used to compare -- the screen would go on
+        # training the OLD bounds out of design.json, silently, and the rows would
+        # look valid. That is the one way to corrupt a screen without any signal
+        # at all, and narrowing a range after a first screen is exactly when it
+        # would happen (2026-09-05: raising lr0's floor is precisely this edit).
+        drift = {n: (design['levels'].get(n), fresh['levels'][n])
+                 for n in fresh['levels']
+                 if design['levels'].get(n) != fresh['levels'][n]}
+        if drift:
+            lines = '\n'.join(
+                f"    {n}: on disk [{o['low']:g}, {o['high']:g}] "
+                f"vs tune.yaml [{f['low']:g}, {f['high']:g}]"
+                for n, (o, f) in sorted(drift.items()) if o)
+            raise SystemExit(
+                f"[pb] {pb['name']}: tune.yaml's ranges no longer match this "
+                f"screen's design.json.\n{lines}\n"
+                f"  The +-1 matrix is unchanged, so the rows on disk LOOK valid but "
+                f"were trained at the old bounds.\n"
+                f"  A screen is specific to the ranges it measured. Set a new "
+                f"pb.name for the new ranges rather than\n  mixing two sets of "
+                f"levels under one design.json.")
         return design
     design = build_design(cfg, opt, train_cfg, pb)
     if write:
@@ -1331,17 +1483,43 @@ def write_design_csv(design, path):
 
 # --- running the design ----------------------------------------------------
 
-def parse_runs(spec, n_runs, worker, n_tasks):
-    """Which design rows THIS process trains.
+def design_run_order(design):
+    """The design's execution order, recomputed if the file predates it.
 
-    Default is a round-robin over the array: task w takes rows w, w+A, w+2A...
-    A 32-row design on a 0-31 array is then one row per task, and the same code
-    on a 0-7 array is four rows per task with no change to the design.
+    Screens written before run_order existed have no such key; their rows are
+    still the same rows, so the order is derived from the stored matrix rather
+    than forcing the screen to be rebuilt under a new pb.name.
     """
+    order = design.get('run_order')
+    if order and sorted(order) == list(range(design['n_runs'])):
+        return list(order)
+    n_fact = design['n_factorial']
+    full = [design['coded'][i] + design['dummy_coded'][i] for i in range(n_fact)]
+    return run_order(full, n_fact, design['n_runs'], seed=0)
+
+
+def parse_runs(spec, n_runs, worker, n_tasks, order=None):
+    """Which design rows THIS process trains, and in what sequence.
+
+    Rows are always dealt and executed along the design's `run_order`, never in
+    ascending index order -- see run_order for why index order is not a neutral
+    choice here. Two consequences:
+
+      * the default shard deals ORDER positions round-robin, so task w takes
+        order[w], order[w+A], order[w+2A]... Each task's share is then a scattered
+        subset of the design instead of every A-th row, which for a power-of-two
+        array is a subset with a bit held fixed.
+      * an explicit --run keeps exactly the rows named (they are the user's
+        choice and must stay reproducible) but sequences them along the order, so
+        a worker killed by walltime leaves the most balanced prefix available.
+    """
+    order = list(order) if order else list(range(n_runs))
+    rank = {row: k for k, row in enumerate(order)}
     if not spec or spec == 'shard':
-        return [i for i in range(n_runs) if i % max(n_tasks, 1) == worker % max(n_tasks, 1)]
+        a = max(n_tasks, 1)
+        return [row for k, row in enumerate(order) if k % a == worker % a]
     if spec == 'all':
-        return list(range(n_runs))
+        return list(order)
     out = []
     for part in str(spec).split(','):
         part = part.strip()
@@ -1353,7 +1531,7 @@ def parse_runs(spec, n_runs, worker, n_tasks):
     bad = [i for i in out if not 0 <= i < n_runs]
     if bad:
         raise SystemExit(f'--run names rows outside the {n_runs}-row design: {bad}')
-    return sorted(set(out))
+    return sorted(set(out), key=lambda i: rank[i])
 
 
 def pb_run_path(sdir, i):
@@ -1382,8 +1560,24 @@ def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
     kind = 'centre' if all(c == 0 for c in row) else 'factorial'
     hyp = hyp_from_row(levels, names, row)
 
+    # Centre points are the design's ONLY replicated point, and its only source
+    # of a pure-error / curvature estimate -- todo.md Stage 2a: "vary the seed
+    # across centre-point replicates... identical seeds on deterministic
+    # training give a spread of exactly zero, an undefined curvature test, and
+    # a false sense of replication." That is precisely what happened last round
+    # (centre 0.4245 vs factorial 0.1653, curvature undefined). Each centre
+    # replicate gets its own seed, offset past the base so it never collides
+    # with a factorial row's seed either. Factorial rows keep the base seed:
+    # each already varies by hyperparameters and is not a replicate, so nothing
+    # here needs it to move.
+    row_train_cfg = train_cfg
+    if kind == 'centre':
+        centre_index = i - design['n_factorial']
+        base_seed = int(train_cfg.get('seed', 0))
+        row_train_cfg = {**train_cfg, 'seed': base_seed + 1 + centre_index}
+
     objective = opt.get('objective', {}) or {}
-    datasets = fold_datasets(objective, train_cfg)
+    datasets = fold_datasets(objective, row_train_cfg)
     coded = dict(zip(names, row))
     run = wandb_init(opt, f'pb-run-{i:02d}', hyp, worker,
                      group=pb['name'], job_type='pb-screen',
@@ -1401,7 +1595,7 @@ def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
                 run.define_metric(f'{tag}/mAP50-95', step_metric='epoch')
             try:
                 s, curve, best_pt = train_one(hyp, data, sdir / 'runs' / f'run_{i:02d}' / tag,
-                                              train_cfg, opt, device,
+                                              row_train_cfg, opt, device,
                                               wb_run=run,
                                               wb_metric=f'{tag}/mAP50-95')
             except Exception as e:                      # noqa: BLE001
@@ -1457,7 +1651,11 @@ def pb_run_one(i, design, cfg, opt, train_cfg, pb, device, worker, args):
            'started': started, 'duration_s': round(time.time() - started, 1),
            'fold_timings': list(TIMING[n_timing:]),
            'epochs': int(train_cfg.get('epochs', 100)),
-           'seed': train_cfg.get('seed'), 'curves': curves}
+           # The seed ACTUALLY used, not train_cfg's base value: centre points
+           # each get their own (see row_train_cfg above), and a reader checking
+           # whether the pure-error estimate is real has to be able to see that
+           # from the row record without cross-referencing code.
+           'seed': row_train_cfg.get('seed'), 'curves': curves}
     out.parent.mkdir(parents=True, exist_ok=True)
     # Atomic: an array task killed mid-write must not leave a half-written row
     # that --pb-analyse would then read as a measurement.
@@ -1479,7 +1677,8 @@ def pb_screen(cfg, opt, train_cfg, args):
     n_tasks = array_size(default=1)
     device = resolve_device()
 
-    todo = parse_runs(args.run, design['n_runs'], worker, n_tasks)
+    todo = parse_runs(args.run, design['n_runs'], worker, n_tasks,
+                      order=design_run_order(design))
     if args.smoke and not args.run:
         # Cheapest end-to-end proof that still exercises both row types: one
         # corner and one centre point. --run overrides it.
@@ -1547,6 +1746,37 @@ def _t_quantile(p, df):
             + (3 * z7 + 19 * z5 + 17 * z3 - 15 * z) / (384 * df ** 3))
 
 
+def alias_groups(design, fact):
+    """Group the design's contrast columns by how they act on the rows ACTUALLY run.
+
+    On the complete design every column is orthogonal to every other, so each
+    lands in a group of its own and this is a no-op. On a PARTIAL screen it is
+    not: restricted to k completed rows the 63 columns collapse onto at most
+    2**(k-1) distinct directions, and columns sharing a direction are aliased --
+    their contrasts are numerically identical and no arithmetic can separate them.
+
+    Returns (groups, direction_of) where groups maps a sign-normalised direction
+    to the column names sharing it. A direction that is all +1 is constant on the
+    completed rows: those columns have no low level and are UNESTIMABLE, not
+    small. Reporting them as small was the concrete defect this function exists
+    to prevent -- the 4-row screen printed `box`, `degrees`, `scale` and `hsv_v`
+    as 'below resolution' when nothing about them had been measured at all.
+    """
+    names = design['factors']
+    cols = {}
+    for j, name in enumerate(names):
+        cols[name] = tuple(design['coded'][i][j] for i in fact)
+    for j in range(design['n_dummy_columns']):
+        cols[f'dummy_{j}'] = tuple(design['dummy_coded'][i][j] for i in fact)
+    groups, direction_of = {}, {}
+    for name, v in cols.items():
+        lead = next((x for x in v if x), 1)
+        key = v if lead > 0 else tuple(-x for x in v)
+        groups.setdefault(key, []).append(name)
+        direction_of[name] = key
+    return groups, direction_of
+
+
 def lenth(effects, alpha=0.05):
     """Lenth's pseudo standard error and its two margins.
 
@@ -1592,7 +1822,7 @@ def pb_analyse(cfg, opt, train_cfg, args):
     design = load_design(cfg, opt, train_cfg, pb, write=False)
     names = design['factors']
 
-    y, missing = {}, []
+    y, seeds, missing = {}, {}, []
     for i in range(design['n_runs']):
         p = pb_run_path(sdir, i)
         if not p.exists():
@@ -1603,6 +1833,7 @@ def pb_analyse(cfg, opt, train_cfg, args):
             missing.append(i)
             continue
         y[i] = float(doc['J'])
+        seeds[i] = doc.get('seed')
 
     if missing:
         msg = (f'{len(missing)} of {design["n_runs"]} rows missing or incomplete: '
@@ -1619,6 +1850,14 @@ def pb_analyse(cfg, opt, train_cfg, args):
     centre = [i for i in range(n_fact, design['n_runs']) if i in y]
     if len(fact) < 2:
         raise SystemExit('not enough factorial rows to estimate any effect')
+
+    # What the completed rows can actually separate. On a complete design every
+    # group is a singleton and none of this changes a number; on a partial one it
+    # is the difference between an estimate and a coincidence.
+    groups, direction_of = alias_groups(design, fact)
+    pinned = {n for key, g in groups.items() if len(set(key)) == 1 for n in g}
+    n_distinct = len([k for k in groups if len(set(k)) > 1])
+    rank_deficient = any(len(g) > 1 for g in groups.values()) or bool(pinned)
 
     # Main effects. The contrast is a difference of means, so it is on the scale
     # of the response: an effect of 0.012 means "moving this factor from its low
@@ -1640,15 +1879,43 @@ def pb_analyse(cfg, opt, train_cfg, args):
                      'n_plus': len(plus), 'n_minus': len(minus),
                      'low': None, 'high': None})
 
-    usable = [r for r in rows if math.isfinite(r['effect'])]
-    stats = lenth([r['effect'] for r in usable])
+    # Alias bookkeeping per contrast, before any margin is computed.
     for r in rows:
-        r['abs_effect'] = abs(r['effect'])
-        r['active'] = bool(math.isfinite(r['effect']) and abs(r['effect']) >= stats['ME']
+        key = direction_of[r['name']]
+        r['estimable'] = r['name'] not in pinned and math.isfinite(r['effect'])
+        r['aliased_with'] = sorted(n for n in groups[key] if n != r['name'])
+        # An effect is attributable to a FACTOR only if no other column produces
+        # the same contrast on these rows. Otherwise the number is real but it
+        # measures a direction, not that factor.
+        r['attributable'] = bool(r['estimable'] and not r['aliased_with'])
+
+    usable = [r for r in rows if r['estimable']]
+    # Lenth's PSE is a median over contrasts assumed INDEPENDENT. Feeding it
+    # aliased duplicates (on the 4-row screen: 7 distinct values each repeated 8
+    # times) does not add information, it just inflates m and the fabricated
+    # df = m // 3, reporting precision the data does not contain. One
+    # representative per distinct direction is the honest input.
+    reps, seen = [], set()
+    for r in sorted(usable, key=lambda r: r['name']):
+        key = direction_of[r['name']]
+        if key not in seen:
+            seen.add(key)
+            reps.append(r)
+    stats = lenth([r['effect'] for r in reps])
+    stats['n_contrasts_reported'] = len(usable)
+    stats['n_contrasts_independent'] = len(reps)
+    for r in rows:
+        r['abs_effect'] = abs(r['effect']) if math.isfinite(r['effect']) else float('nan')
+        # `attributable` is what promotes an effect to a claim about a factor.
+        # On a complete design it is true for every estimable factor column, so
+        # this reduces exactly to the previous rule.
+        r['active'] = bool(r['attributable'] and abs(r['effect']) >= stats['ME']
                            and r['factor'])
-        r['simultaneous'] = bool(math.isfinite(r['effect']) and abs(r['effect']) >= stats['SME']
+        r['simultaneous'] = bool(r['attributable'] and abs(r['effect']) >= stats['SME']
                                  and r['factor'])
-    rows.sort(key=lambda r: (-r['abs_effect'], r['name']))
+    rows.sort(key=lambda r: (0 if math.isfinite(r['abs_effect']) else 1,
+                            -r['abs_effect'] if math.isfinite(r['abs_effect']) else 0,
+                            r['name']))
 
     # Curvature. Centre points cannot say WHICH interaction or quadratic term is
     # responsible -- PB main effects alias two-factor interactions -- only that
@@ -1657,6 +1924,20 @@ def pb_analyse(cfg, opt, train_cfg, args):
     if len(centre) >= 2 and fact:
         yc = [y[i] for i in centre]
         yf = [y[i] for i in fact]
+        centre_seeds = [seeds.get(i) for i in centre]
+        # todo.md Stage 2a: identical seeds on deterministic training give a
+        # centre-point spread of exactly zero, which is what made last round's
+        # curvature test undefined (centre 0.4245 vs factorial 0.1653, sc=0).
+        # pb_run_one now varies the seed per centre replicate; this is the check
+        # that catches a regression of that fix rather than silently reporting a
+        # zero-width pure-error estimate as if it meant something.
+        if len(set(centre_seeds)) < len(centre_seeds):
+            raise SystemExit(
+                f'centre points do not all have distinct seeds ({centre_seeds}) -- '
+                f'pb_run_one\'s per-replicate seed offset is not taking effect, '
+                f'which reproduces the exact bug (zero pure-error spread, undefined '
+                f'curvature test) that caused the previous screen to be discarded. '
+                f'Fix pb_run_one before trusting this analysis.')
         sc = statistics.stdev(yc)
         diff = statistics.fmean(yc) - statistics.fmean(yf)
         se = sc * math.sqrt(1 / len(yc) + 1 / len(yf)) if sc > 0 else float('nan')
@@ -1669,6 +1950,7 @@ def pb_analyse(cfg, opt, train_cfg, args):
             # measurement of run-to-run noise -- worth reporting on its own, it is
             # the empirical resolution limit of everything above.
             'pure_error_sd': sc,
+            'centre_seeds': centre_seeds,
         }
 
     active = [r['name'] for r in rows if r['active']]
@@ -1686,6 +1968,14 @@ def pb_analyse(cfg, opt, train_cfg, args):
         'model': design['model'],
         'seed': design['seed'],
         'lenth': stats,
+        # The alias structure of the rows ACTUALLY run. On a complete design
+        # every group is a singleton and `rank_deficient` is False; on a partial
+        # one this is the record of what could and could not be separated, and
+        # it belongs in the artifact rather than only in the console.
+        'rank_deficient': rank_deficient,
+        'n_contrasts_independent': stats['n_contrasts_independent'],
+        'unestimable': sorted(pinned),
+        'alias_groups': [sorted(g) for g in groups.values() if len(g) > 1],
         'grand_mean': statistics.fmean(y.values()) if y else None,
         'best_run': max(y, key=y.get) if y else None,
         'best_J': max(y.values()) if y else None,
@@ -1700,18 +1990,34 @@ def pb_analyse(cfg, opt, train_cfg, args):
     (sdir / 'effects.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
     with open(sdir / 'effects.csv', 'w', newline='', encoding='utf-8') as fh:
         w = _csv.DictWriter(fh, fieldnames=['name', 'factor', 'effect', 'abs_effect',
-                                            'active', 'simultaneous', 'n_plus',
+                                            'estimable', 'attributable', 'active',
+                                            'simultaneous', 'aliased_with', 'n_plus',
                                             'n_minus', 'low', 'high'])
         w.writeheader()
-        w.writerows([{k: r[k] for k in w.fieldnames} for r in rows])
+        w.writerows([{**{k: r[k] for k in w.fieldnames if k != 'aliased_with'},
+                      'aliased_with': ';'.join(r['aliased_with'])} for r in rows])
     plot = half_normal_plot(usable, stats, sdir / 'effects_halfnormal.png')
 
     # The stage-2 handoff, in the exact shape tune.yaml's `optuna.include` takes.
+    # A rank-deficient screen has no active set to hand over: `active` is False
+    # for every factor because none is attributable, and an empty include list
+    # must not be mistakable for "the screen ran and found nothing".
+    deficient_banner = ''
+    if rank_deficient:
+        deficient_banner = (
+            f'#\n# !! PROVISIONAL -- DO NOT USE AS A STAGE-2 HANDOFF !!\n'
+            f'# {len(fact)} of {design["n_factorial"]} factorial rows are complete. They separate\n'
+            f'# only {stats["n_contrasts_independent"]} of '
+            f'{len(names) + design["n_dummy_columns"]} contrasts, so no effect is attributable\n'
+            f'# to any single factor and the list below is EMPTY BY CONSTRUCTION, not\n'
+            f'# because the factors were screened and found inert.\n'
+            f'# unestimable on these rows: {sorted(pinned)}\n#\n')
     (sdir / 'active_factors.yaml').write_text(
         '# Emitted by tune_optuna.py --pb-analyse. Paste under `optuna:` in\n'
         '# tune.yaml, and give stage 2 a NEW study name -- a study cannot be\n'
         '# resumed across a change of search space.\n'
         f'# screen: {pb["name"]}   complete: {not missing}\n'
+        + deficient_banner +
         f'# rule: |effect| >= Lenth ME {stats["ME"]:.5f} (PSE {stats["pse"]:.5f}, '
         f'df {stats["df"]})\n'
         f'# The stricter simultaneous margin SME {stats["SME"]:.5f} would keep\n'
@@ -1760,14 +2066,38 @@ def pb_analyse(cfg, opt, train_cfg, args):
     print(f'{len(y)}/{design["n_runs"]} rows  |  grand mean '
           f'{summary["grand_mean"]:.5f}  |  best row {summary["best_run"]} '
           f'J={summary["best_J"]:.5f}')
-    print(f"Lenth PSE {stats['pse']:.5f} (df {stats['df']})   "
+    print(f"Lenth PSE {stats['pse']:.5f} (df {stats['df']}, over "
+          f"{stats['n_contrasts_independent']} independent contrasts)   "
           f"ME {stats['ME']:.5f}   SME {stats['SME']:.5f}")
+    if rank_deficient:
+        print(f"\n!! PARTIAL DESIGN -- NOT INTERPRETABLE AS A SCREEN !!\n"
+              f"   {len(fact)} factorial rows separate only "
+              f"{stats['n_contrasts_independent']} of the design's "
+              f"{len(names) + design['n_dummy_columns']} contrasts.\n"
+              f"   {len(pinned)} column(s) have no low level and are unestimable; the "
+              f"rest fall into\n   alias groups whose members share one number. No "
+              f"factor can be attributed until\n   the design is complete. Finish the "
+              f"screen before quoting any effect below.")
     print(f"\n{'factor':<16}{'effect':>10}{'|effect|':>10}  verdict")
     for r in rows:
-        verdict = ('ACTIVE (simultaneous)' if r['simultaneous'] else
-                   'active' if r['active'] else
-                   'below resolution' if r['factor'] else 'dummy contrast')
-        print(f"{r['name']:<16}{r['effect']:>10.5f}{r['abs_effect']:>10.5f}  {verdict}")
+        # 'below resolution' is a claim that the effect was measured and is
+        # small. It must never be printed for a contrast that was not measured
+        # (pinned) or cannot be attributed (aliased) -- those are different
+        # states and conflating them is how the 4-row screen reported
+        # box/degrees/scale/hsv_v as small when they had no low level at all.
+        if not r['estimable']:
+            verdict = 'UNESTIMABLE -- no low level in the rows run'
+        elif not r['attributable']:
+            verdict = f"aliased with {len(r['aliased_with'])} other contrasts"
+        elif r['simultaneous']:
+            verdict = 'ACTIVE (simultaneous)'
+        elif r['active']:
+            verdict = 'active'
+        else:
+            verdict = 'below resolution' if r['factor'] else 'dummy contrast'
+        eff = f"{r['effect']:>10.5f}" if math.isfinite(r['effect']) else f"{'--':>10}"
+        aeff = f"{r['abs_effect']:>10.5f}" if math.isfinite(r['abs_effect']) else f"{'--':>10}"
+        print(f"{r['name']:<16}{eff}{aeff}  {verdict}")
     if curvature and curvature['t'] is not None:
         sig = abs(curvature['t']) > curvature['t_crit_0.05']
         print(f"\ncurvature: centre {curvature['centre_mean']:.5f} vs factorial "
@@ -1777,9 +2107,11 @@ def pb_analyse(cfg, opt, train_cfg, args):
               f"{curvature['pure_error_sd']:.5f}")
     print(f"\nactive set ({len(active)}): {active}")
     print(f"\nNOTE: 'below resolution' means |effect| < ME = {stats['ME']:.5f} on THIS "
-          f"design, not zero effect.\n      PB main effects are aliased with two-factor "
-          f"interactions; centre points detect\n      curvature but cannot identify which "
-          f"interaction produced it.")
+          f"design, not zero effect.\n      'UNESTIMABLE' and 'aliased' are NOT that: those "
+          f"contrasts were not measured, or\n      were measured but cannot be assigned to "
+          f"one factor. Do not read them as small.\n      PB main effects are aliased with "
+          f"two-factor interactions; centre points detect\n      curvature but cannot "
+          f"identify which interaction produced it.")
     if len(active) > 8:
         print(f"\nNOTE: {len(active)} active factors is more than the eight todo.md sizes "
               f"stage 2 for.\n      Decide BEFORE starting TPE whether to cut trials or "

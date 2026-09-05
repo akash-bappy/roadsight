@@ -1,6 +1,10 @@
 # =============================================================================
-# roadsight — YOLO11 detection hyperparameter tuning configuration
+# roadsight — yolo26n detection hyperparameter tuning configuration
 # =============================================================================
+# RETARGETED 2026-09-05: was tuning yolo11s under AdamW; now tunes yolo26n
+# under MuSGD, per result/model_selection.md's Stage 1 decision. See the
+# `optimizer` note in `train:` below and the `include: []` note under
+# `optuna:` for what did and did not carry over from the yolo11s round.
 # Consumed by tune.py. Three sections:
 #
 #   tuner:      meta-settings for the evolutionary search itself
@@ -20,7 +24,13 @@
 #   relevant, but not the sparsely-annotated regime an earlier version of this
 #   note claimed (it said 372 instances over 562 images, understating the
 #   instance count roughly sixfold).
-#   Hardware: single RTX 2080 Ti (11 GB), verified via nvidia-smi.
+#   Hardware: 2 x NVIDIA RTX 6000 Ada Generation (49 GB each, driver 580.105.08),
+#   verified via nvidia-smi 2026-09-05. CORRECTED on that date: this line read
+#   "single RTX 2080 Ti (11 GB), verified via nvidia-smi", which is the card an
+#   EARLIER round ran on -- the 2080 Ti figures still quoted in LOCAL_HANDOFF.md
+#   belong to that round. Anything in this repo that sizes a batch or quotes a
+#   seconds/epoch against 11 GB is reasoning about the wrong machine. The two
+#   cards are why the PB screen is dispatched as a 2-worker array below.
 #
 # Implementation sources:
 #   https://docs.ultralytics.com/guides/finetuning-guide
@@ -146,13 +156,14 @@ optuna:
   #
   # To start a CLEAN search: change this name, or move the study directory aside.
   #
-  # STAGE 2 RENAME (2026-08-30): was RoadSight-optuna-yolo11s, the round-1 study
-  # over the pre-screen 8-gene guess. `include` below now holds the
-  # pb-screening-v2 active set, which is a DIFFERENT search space, so reusing the
-  # old name would have replayed 143 foreign trials into TPE -- and, because
-  # MaxTrialsCallback counts COMPLETE+PRUNED, would have met the 100-trial budget
-  # before starting a single new trial. See the note on `include`.
-  study: RoadSight-optuna-yolo11s-screened
+  # RENAMED 2026-09-05: was RoadSight-optuna-yolo11s-screened. `train.model`
+  # moved from yolo11s to yolo26n (result/model_selection.md Stage 1) and the
+  # optimizer moved AdamW -> MuSGD with it -- both a different model AND a
+  # different search space (dfl gene dropped, several ranges changed, see
+  # `space` and the `optimizer` note above). Per todo.md Stage 2: "New study
+  # name; never resume a journal across a change of space or model." The old
+  # yolo11s study is left intact on disk as that round's record, not deleted.
+  study: RoadSight-optuna-yolo26n-musgd
 
   # Output root. On Roihu this must NOT be $HOME -- the home quota is 15 GB and a
   # fold-averaged search writes tens of GB of checkpoints. /scratch is 250 GB and
@@ -244,38 +255,55 @@ optuna:
 
   # --- which of the 25 genes to search ---------------------------------------
   # tuning.md §5 lever 2: 25 genes, none with a resolvable effect at this budget.
+  # NOTE (2026-09-05): "none with a resolvable effect" is a finding about the
+  # GENETIC TUNER's local search, not about the genes -- see tuning.md §2.3's
+  # own update note. The completed PB screen resolves five. The two are not in
+  # conflict: mutation from a good seed never visits the design's corners.
   # Committing to the handful that actually move the objective does more for the
   # search than any sampler. The RANGES still come from `space` below -- this
   # only selects. `include: []` searches all 25.
   #
-  # EMITTED by `--pb-analyse` on the pb-screening-v2 design (2026-08-30), pasted
-  # verbatim from tune/result/pb-screening-v2/active_factors.yaml:
+  # RESET TO [] on 2026-09-05, invalidating the yolo11s+AdamW screen's list.
+  # It WAS [lr0, bgr, degrees, translate, momentum, cls, hsv_v], emitted by
+  # `--pb-analyse` on the pb-screening-v2 design (2026-08-30) -- but that
+  # design measured which of 25 genes moved J for yolo11s under AdamW, on a
+  # space that still included the now-removed `dfl` gene. Optimizer family
+  # changes which hyperparameters interact with what (e.g. weight_decay and
+  # warmup behave differently under SGD-family momentum than under Adam's
+  # per-parameter adaptive rates), so an AdamW-derived active set is not
+  # evidence about a MuSGD search. Carrying it forward unexamined would repeat
+  # the exact class of error todo.md's "Why this is a restart" section warns
+  # about -- inheriting a conclusion from a run whose conditions changed.
   #
-  #   screen: pb-screening-v2, 64/68 rows (2, 8, 10, 15 excluded -- reproducibly
-  #           diverging corners under deterministic training, not noise)
-  #   rule:   |effect| >= Lenth ME 0.03059 (PSE 0.01471, df 21)
+  # A fresh screen for yolo26n+MuSGD is what pb.name below (renamed to
+  # pb-screening-yolo26n-musgd) is for; once it completes, `--pb-analyse`
+  # emits this file's new `include` list the same way the old one was
+  # produced, and `optuna.study` above must be renamed again when it's pasted
+  # in (this IS a change of search space, per the note two paragraphs up in
+  # spirit -- a study started with `include: []` and one resumed with a
+  # narrowed list are not the same search).
   #
-  #   The stricter simultaneous margin SME 0.05745 would keep only [lr0, bgr].
-  #   ME was chosen deliberately over SME: a screen's job is not to miss a real
-  #   effect, and SME controls the false-positive rate across all 63 contrasts
-  #   at once rather than per factor -- appropriate for a confirmatory test, too
-  #   conservative for what is still a filtering step ahead of TPE.
-  #
-  # SUPERSEDES the mechanistic 8-gene guess that lived here before any screen had
-  # run (lr0, weight_decay, warmup_epochs, box, cls, scale, degrees, mosaic).
-  # weight_decay, warmup_epochs, box, scale and mosaic did not clear ME on the
-  # actual data; bgr, translate, momentum and hsv_v did and were not in the
-  # guess -- bgr and translate in particular would not have been predicted from
-  # domain reasoning alone.
+  # THAT SCREEN IS COMPLETE (2026-09-05, all 68 rows, pb_screening.md §7).
+  # It emitted, at the individual margin ME = 0.02911:
+  #     include: [lr0, momentum, bgr, mosaic, flipud]
+  # and at the stricter simultaneous margin SME = 0.05467:
+  #     include: [lr0, momentum, bgr]
+  # STILL `[]` HERE ON PURPOSE. Three things must be decided together and none
+  # of them is a default:
+  #   1. ME or SME. ME expects ~3.2 false positives over 63 contrasts; SME
+  #      controls the family-wise rate but will miss weak real effects.
+  #   2. lr0's lower bound (see `space.lr0`). Searching the current range would
+  #      spend ~45% of the budget on configurations that do not train.
+  #   3. `optuna.study`'s new name, which must change in the same commit --
+  #      a study cannot be resumed across a change of search space.
+  # Do not paste the list in without settling 2, or stage 2b inherits the dead
+  # region the screen was run to find.
   #
   # A study cannot be resumed across a change of search space -- `optuna.study`
-  # above must change if `include` is edited again after trials have run against
-  # it. It WAS edited here: run/tune-optuna/ was NOT empty when this list was
-  # set -- RoadSight-optuna-yolo11s already held 143 trials (90 complete, 53
-  # pruned) over the pre-screen 8-gene guess, exported to
-  # result/round1-optuna-8param/. Hence the rename to -screened above; that
-  # round-1 study is left intact on scratch as the pre-screen comparison arm.
-  include: [lr0, bgr, degrees, translate, momentum, cls, hsv_v]
+  # above must change whenever `include` changes after trials have run against
+  # it. The old yolo11s-screened study and its pb-screening-v2 design are left
+  # intact on disk as that round's record, not deleted.
+  include: []
 
   # Sampled on a log scale: lr0 spans 1e-5..1e-2, three decades, and uniform
   # sampling would put 90% of the draws in the top decade. log requires low > 0,
@@ -356,17 +384,20 @@ optuna:
 
   # --- W&B -------------------------------------------------------------------
   wandb:
-    project: RoadSight-optuna-yolo11s
-    # offline is the safe default: CSC compute nodes commonly have no outbound
-    # internet, and an online run there hangs rather than failing fast -- on a
-    # BU-billed allocation that hang burns the whole walltime for nothing. The
-    # calibration job (--smoke) probes egress and reports what it found; flip to
-    # `online` only if it says reachable. Either way runs are recoverable --
-    # `wandb sync` from the login node uploads the offline dirs afterwards (see
-    # roihu/optuna_search.md §5). This was left at `online` from local dev,
-    # where this machine's own internet access made the hang invisible -- fixed
-    # back to the documented default before the first Roihu submission.
-    mode: offline
+    project: RoadSight-optuna-yolo26n   # renamed 2026-09-05 with the model switch
+    # offline is the safe default ON ROIHU: CSC compute nodes commonly have no
+    # outbound internet, and an online run there hangs rather than failing fast
+    # -- on a BU-billed allocation that hang burns the whole walltime for
+    # nothing. The calibration job (--smoke) probes egress and reports what it
+    # found; flip to `online` only if it says reachable. Either way runs are
+    # recoverable -- `wandb sync` from the login node uploads the offline dirs
+    # afterwards (see roihu/optuna_search.md §5).
+    #
+    # SET TO online 2026-09-05 for this local run: this machine has verified
+    # internet access and a logged-in wandb session (used for the Stage 0
+    # sweep), so there is no hang risk here. Flip back to `offline` before any
+    # Roihu submission.
+    mode: online
     job_type: optuna-trial
     summary_run: true         # one study-level run at --finalize
 
@@ -391,7 +422,7 @@ optuna:
 # ============================================================================
 # pb: STAGE 1, the Plackett-Burman screen. Run by tune/tune_optuna.py --pb-*.
 # ============================================================================
-# The screen answers the question TPE cannot: which of the 25 genes in `space`
+# The screen answers the question TPE cannot: which of the 24 genes in `space`
 # below move the objective at all? It reads `space` for its ranges and `optuna`
 # for everything else -- the objective, the folds, the train overrides -- so a
 # screened effect and a TPE trial value are the same measurement J(theta).
@@ -401,8 +432,10 @@ optuna:
 # the guess it exists to replace.
 #
 # Cost is fixed and knowable in advance, which is the other half of the point:
-# (28 factorial rows + 4 centre points) x 5 folds = 160 fold-trains, ~3,200 BU at
-# the measured 19.9 BU per fold-train. See tune/todo.md §1.
+# (64 factorial rows + 4 centre points) x 5 folds = 340 fold-trains, ~6,770 BU at
+# the measured 19.9 BU per fold-train -- that rate is Roihu accounting; this
+# round runs on local hardware, see tune/todo.md's Budget section for the
+# wall-clock framing instead. See tune/todo.md §1.
 pb:
 
   # Screen directory name, under `dir`. Keep this stable so reruns resume the
@@ -417,7 +450,33 @@ pb:
   # have let pb_run_one's "runs/run_NN.json already exists" skip silently reuse
   # v1's degenerate rows under the new row numbering. tune/result/pb-screening/
   # is kept on disk as the v1 record, not deleted.
-  name: pb-screening-v2
+  #
+  # DIRECTORY RESET IN PLACE on 2026-09-05, name unchanged. A first attempt at
+  # this screen was stopped after 4 of 64 factorial rows and those rows, the
+  # -smoke calibration directory and the local wandb run dirs were deleted. The
+  # name is NOT bumped because the design did not change: `coded` is bit-identical
+  # before and after, and the fix that prompted the reset (see pb_screening.md)
+  # changed only the ORDER rows are dispatched in, which is recorded in the new
+  # `run_order` key rather than in the matrix. Deleting rather than keeping the
+  # partial round departs from the "kept on disk as the record" convention two
+  # notes down: 4 rows of a 64-row design separate 7 of 63 contrasts and cannot
+  # be analysed, so there was no record in them to keep.
+  #
+  # RENAMED AGAIN pb-screening-v2 -> pb-screening-yolo26n-musgd on 2026-09-05:
+  # v2 screened yolo11s under AdamW over 25 genes including `dfl`; this round
+  # targets yolo26n under MuSGD over 24 genes (dfl removed, see `space`). Same
+  # rationale as the `optuna.include` reset above -- a screen's factorial
+  # corners are specific to the model+optimizer they were measured on, and v2's
+  # results are kept on disk as that round's record, not reused as this one's.
+  # RENAMED AGAIN pb-screening-yolo26n-musgd -> ...-lr0fix on 2026-09-05, and
+  # this rename is MANDATORY, not bookkeeping: `space.lr0` above changed, which
+  # changes the design's LEVELS while leaving its +-1 `coded` matrix identical.
+  # Reusing the old name would have silently trained the new screen at the old
+  # bounds. load_design() now refuses that outright rather than warning -- see
+  # the levels-drift guard there, added the same day for this edit.
+  # The completed [1e-5, 1e-2] screen stays on disk as its own record; it is a
+  # valid screen OF THAT RANGE and pb_screening.md §7 reports it as such.
+  name: pb-screening-yolo26n-musgd-lr0fix
 
   # Relative paths resolve against codebase/. This keeps PB deliverables beside
   # the result README, separate from the live Optuna study journal.
@@ -470,10 +529,16 @@ replicate:
 train:
 
   # --- model & data ---------------------------------------------------------
-  model: yolo11s.pt         # the configuration carried forward by the
-                            # validation-split deployment gate. yolo11n/m also
-                            # fit 11 GB here; changing size is a
-                            # separate comparison sweep, not a searched gene.
+  model: yolo26n.pt         # Stage 1 decision, result/model_selection.md
+                            # (2026-09-04): best accuracy-per-latency on the
+                            # Stage 0 sweep's Pareto frontier -- 4th of 17 on
+                            # test mAP50-95 (.4330) at ~13% of the latency/
+                            # GFLOPs of the only configs that beat it. one2many
+                            # (NMS) head; see that document's caveats before
+                            # changing this without updating it too. Model size
+                            # is not a searched gene -- a different scale is a
+                            # separate comparison sweep (Stage 0), not a tuning
+                            # decision.
   data: data/data.yaml      # relative to codebase/ — tune.py is run from there
   pretrained: true          # transfer learning — essential at 977 train images
 
@@ -529,14 +594,17 @@ train:
                             # = nbs/batch = 4 at batch 16. Leave at 64.
 
   # --- optimizer ------------------------------------------------------------
-  lr0: 0.001429             # SEED for trial 1 only -- the search range in `space`
+  lr0: 0.01                 # SEED for trial 1 only -- the search range in `space`
                             # is Ultralytics' full [1e-5, 1e-2] and is unchanged.
-                            # Trial 1 runs the train: args unmutated, and the
-                            # Ultralytics default of 0.01 is 7x what the trainer's
-                            # own `auto` path picks for AdamW at nc=3
-                            # (0.002*5/(4+nc) = 0.001429). Seeding at the default
-                            # spends the first trials at an lr AdamW cannot train
-                            # at; the search recovers, but the trials are wasted.
+                            # Trial 1 runs the train: args unmutated. 0.01 is
+                            # Ultralytics' own default AND what `train.yaml`'s
+                            # yolo26 recipe actually trains at once MuSGD is named
+                            # explicitly (naming a specific optimizer skips the
+                            # `auto` auto-fit block entirely -- see the optimizer
+                            # note below). Was 0.001429 (the AdamW `auto` fit at
+                            # nc=3) when this file tuned yolo11s; that value is
+                            # wrong for MuSGD and would have seeded trial 1 at an
+                            # LR picked for a different optimizer family.
 
   resume: true              # REQUIRED for a resumable search, and not obvious:
                             # Tuner does `self.args.exist_ok = self.args.resume`,
@@ -548,27 +616,51 @@ train:
                             # Safe on a fresh directory too: no results file
                             # means start = 0 and the search just begins.
 
-  optimizer: AdamW          # CRITICAL: do NOT use 'auto', and NOT MuSGD.
+  optimizer: MuSGD          # CRITICAL: do NOT use 'auto'.
+                            #
+                            # Stage 1 (result/model_selection.md, 2026-09-04)
+                            # selected yolo26n. `train.yaml`'s yolo26 family
+                            # treats MuSGD as essential, not optional: 'auto' can
+                            # never select it here (build_optimizer picks MuSGD
+                            # only when post-accumulation steps > 10000; 977
+                            # images / batch 32 / 100 epochs gives far fewer), so
+                            # 'auto' would silently train AdamW instead -- the
+                            # optimizer this file used for yolo11s, and a
+                            # different family with different lr0/momentum
+                            # dynamics. Naming MuSGD explicitly is also what
+                            # activates the 3x head-LR boost on `cv3` /
+                            # `one2one_cv3` (build_optimizer's regex
+                            # r"(?=.*23)(?=.*cv3)"), which only fires when the
+                            # optimizer is named, not under 'auto'.
+                            #
+                            # CHANGED FROM AdamW on 2026-09-05 when this file's
+                            # target model changed from yolo11s to yolo26n. The
+                            # previous round tuned yolo11s under AdamW; that
+                            # `include` list and its seed values (lr0 0.001429,
+                            # warmup_bias_lr capped at 0.01) were derived under
+                            # AdamW's dynamics and are NOT assumed valid for
+                            # MuSGD -- see the `include: []` note below the
+                            # `optuna:` block, and the `warmup_bias_lr` /
+                            # `momentum` notes in `space` below.
                             #
                             # 'auto' is what the yolo11s recipe baseline ran
-                            # under, and with 977 imgs x 100 epochs / batch 16 =
-                            # ~6.1k iters (<10k) it resolves to AdamW at
+                            # under: at 977 imgs x 100 epochs / batch 16 =
+                            # ~6.1k iters (<10k) it resolved to AdamW at
                             # lr = 0.002*5/(4+nc) = 0.001429, momentum 0.9, and
-                            # it force-zeroes warmup_bias_lr. It also
-                            # *explicitly ignores* the configured lr0 and
-                            # momentum, which would silently void three tuned
-                            # genes. Naming AdamW keeps them searchable while
-                            # training the same optimizer the baseline used.
-                            #
-                            # MuSGD belongs to YOLO26 and is not used here.
+                            # force-zeroed warmup_bias_lr -- and it *explicitly
+                            # ignores* the configured lr0 and momentum regardless
+                            # of which optimizer it picks, which would silently
+                            # void three tuned genes for any family.
                             # Alternatives: SGD, AdamW, Adam, NAdam, RAdam, RMSProp
                             #
                             # FOR THE EVENTUAL TUNED-VS-UNTUNED COMPARISON: the
-                            # control arm must pin auto's resolved values
-                            # (AdamW, lr0 0.001429, momentum 0.9,
-                            # warmup_bias_lr 0.0) rather than pass 'auto', or
-                            # the two arms differ in more than the searched
-                            # genes.
+                            # control arm must pin MuSGD's resolved values
+                            # (lr0 0.01, momentum 0.937, warmup_bias_lr 0.1 --
+                            # Ultralytics' own defaults, confirmed via
+                            # `ultralytics.cfg.get_cfg()`, since naming MuSGD
+                            # skips the force-zero the 'auto' branch applies)
+                            # rather than pass 'auto', or the two arms differ in
+                            # more than the searched genes.
 
   # --- runtime / determinism ------------------------------------------------
   device: 0
@@ -590,9 +682,22 @@ train:
   save: true                # keep checkpoints so the best trial is recoverable
   plots: false              # off during tuning (300x plot generation + upload).
                             # Turn on for the final production retrain.
-  end2end: false            # YOLO11 has no NMS-free head (reg_max=16,
-                            # end2end=False). Stated rather than left unset so a
-                            # reader is not left wondering which path runs.
+  end2end: false            # LOAD-BEARING for yolo26n, unlike for yolo11s. This
+                            # was a no-op statement-of-fact under yolo11s (it has
+                            # no NMS-free head to switch away from). yolo26n DOES
+                            # -- it is end2end=True and infers via one2one by
+                            # default -- and validator.py forces
+                            # `model.end2end = args.end2end` whenever this key is
+                            # not None, which the trainer's per-epoch validation
+                            # (the tuning fitness signal) goes through. false
+                            # forces validation, and therefore every trial's
+                            # objective, through one2many (NMS) rather than
+                            # one2one -- matching result/model_selection.md §1a's
+                            # decision to deploy one2many, so the search
+                            # optimizes hyperparameters for the head that
+                            # actually ships. Leaving this unset (None) would
+                            # tune against one2one's fitness instead, a silent
+                            # mismatch with the deployed head.
 
   # Every augmentation is searched -- see `space`. Nothing is held fixed here.
 
@@ -634,38 +739,104 @@ train:
 #
 # ADDED beyond Ultralytics' default space:
 #   warmup_bias_lr  matters whenever warmup_epochs is searched, and it is.
-#                   Capped at 0.01 rather than their usual 0.2 because
-#                   build_optimizer's own note is "no higher than 0.01 for Adam"
-#                   and this configuration names AdamW.
+#                   Range [0.0, 0.1], Ultralytics' own default upper bound --
+#                   see the entry below for why the earlier AdamW-era 0.01 cap
+#                   (build_optimizer's "no higher than 0.01 for Adam") does not
+#                   apply once an optimizer is named explicitly, MuSGD included.
 #
-# READ BEFORE TRUSTING A RESULT: 25 genes at 100 trials is a sparse search. The
-# previous 22-gene / 100-trial sweep produced a best-of-100 fitness of 0.42785
-# against a pure-noise expectation of 0.43175 (trial mean 0.40368, std 0.01119)
-# -- i.e. its winner was not distinguishable from the maximum of 100 noisy draws.
-# More genes makes that worse, not better. Either raise `iterations` well above
-# 100 or treat the winner as a candidate to be verified, not as an optimum.
+# READ BEFORE TRUSTING A RESULT: 24 genes at 100 trials is a sparse search. The
+# PREVIOUS ROUND's 22-gene / 100-trial yolo11s+AdamW sweep -- a different space
+# and optimizer, kept here as the reference data point, not a claim about this
+# one -- produced a best-of-100 fitness of 0.42785 against a pure-noise
+# expectation of 0.43175 (trial mean 0.40368, std 0.01119): its winner was not
+# distinguishable from the maximum of 100 noisy draws. More genes makes that
+# worse, not better. Either raise `iterations` well above 100 or treat the
+# winner as a candidate to be verified, not as an optimum.
 # -----------------------------------------------------------------------------
 space:
 
   # --- learning rate & optimizer --------------------------------------------
-  lr0: [1.0e-5, 1.0e-2]       # Ultralytics range. With AdamW named, the trainer's
-                              # own `auto` path would pick 0.001429 at nc=3, which
-                              # this brackets. The upper end is high for AdamW;
-                              # the BLX-alpha crossover concentrates on good
-                              # parents, so a few early trials are spent there.
+  lr0: [1.0e-3, 1.0e-2]       # Ultralytics range. With MuSGD named, 0.01 (this
+                              # range's own upper bound) is the trainer's default
+                              # and what `train.yaml`'s yolo26 recipe trains at --
+                              # unlike AdamW's ~0.0014 auto-fit, MuSGD's working
+                              # point sits at the top of this range, not the
+                              # middle. Left unchanged rather than re-centred: the
+                              # lower end still covers a cautious MuSGD run and
+                              # narrowing it would foreclose that without evidence.
+                              #
+                              # THAT EVIDENCE NOW EXISTS (2026-09-05, complete PB
+                              # screen -- pb_screening.md §7.3). The lower end does
+                              # NOT cover a cautious run, it covers a dead one: at
+                              # lr0 = 1e-5, 84% of the 64 factorial configurations
+                              # failed to train in 100 epochs, against 6% at 1e-2.
+                              # lr0 is the single largest main effect (+0.16495,
+                              # active at the simultaneous margin) and the sole
+                              # driver of the 45% collapse rate that makes this
+                              # screen's curvature test significant.
+                              # LOWER BOUND RAISED 1e-5 -> 1e-3 on 2026-09-05.
+                              # Measured, not guessed: lr0_cliff.py swept lr0 at
+                              # the design centre, everything else fixed, same
+                              # 5-fold objective as the screen (result/lr0-cliff):
+                              #     1.00e-5  J 0.00121   collapsed
+                              #     3.16e-5  J 0.00645   collapsed
+                              #     1.00e-4  J 0.11231   knee
+                              #     3.16e-4  J 0.23262   (screen centre, n=4)
+                              #     1.00e-3  J 0.30323
+                              #     3.16e-3  J 0.38003
+                              #     1.00e-2  J 0.39361
+                              # J rises monotonically across the whole range -- so
+                              # this is not a cliff with a plateau after it, and
+                              # there is no interior optimum to bracket. The floor
+                              # is therefore chosen for what it EXCLUDES: 1e-3 is
+                              # the lowest half-decade step that trains properly
+                              # (0.303, vs 0.112 at 1e-4 and ~0.006 below that).
+                              # The retained decade [1e-3, 1e-2] contains every
+                              # value any source recommends: Ultralytics' default
+                              # and its auto-MuSGD choice (0.01, trainer.py:1114),
+                              # the YOLO26 recipe's yolo26n fine-tune value
+                              # (0.0054), and the previous round's tuned winner
+                              # (0.01001, kfold.yaml). It also agrees with the
+                              # 3-arm probe recorded in train/train.yaml, which
+                              # already found lowering lr0 hurts monotonically
+                              # (0.01 -> .7707, 0.001429 -> .7466, 0.00038 -> .6870).
+                              # CAVEAT: the sweep locates the knee AT THE CENTRE.
+                              # The screen's 45% collapse was over corners, where
+                              # interactions can move the edge, so 1e-3 carries
+                              # margin over the 1e-4 knee rather than sitting on it.
+                              # The upper bound is unchanged: 1e-2 scored best and
+                              # is the vendor ceiling for this optimizer; nothing
+                              # above it has been measured and none is advised.
   lrf: [0.01, 1.0]
-  momentum: [0.7, 0.98, 0.3]  # AdamW beta1
+  momentum: [0.7, 0.98, 0.3]  # SGD-family momentum (MuSGD's SGD component; the
+                              # Muon-orthogonalized params ignore this). Was
+                              # documented as "AdamW beta1" when this file tuned
+                              # yolo11s -- same range, different optimizer,
+                              # correcting the label since the two are not the
+                              # same quantity. Ultralytics' MuSGD default is
+                              # 0.937, inside this range, so it stays unchanged.
   weight_decay: [0.0, 0.001]
   warmup_epochs: [0.0, 5.0]
   warmup_momentum: [0.0, 0.95]
-  warmup_bias_lr: [0.0, 0.01]  # see ADDED note above
+  warmup_bias_lr: [0.0, 0.1]   # WIDENED from [0.0, 0.01] on the optimizer switch.
+                              # That cap came from build_optimizer's own
+                              # `# no higher than 0.01 for Adam` comment -- but
+                              # that line only executes inside the 'auto' branch
+                              # (trainer.py ~line 1115) and never runs when an
+                              # optimizer is named explicitly, MuSGD included; it
+                              # was never actually a live constraint on this
+                              # search, just Adam-specific guidance. Ultralytics'
+                              # own default warmup_bias_lr is 0.1 (confirmed via
+                              # `get_cfg()`), which this range now reaches.
 
   # --- loss gains -----------------------------------------------------------
   box: [1.0, 20.0]
   cls: [0.1, 4.0]
-  dfl: [0.4, 12.0]            # live on yolo11s (reg_max=16). It was excluded
-                              # under yolo26n, where reg_max=1 made the DFL
-                              # module nn.Identity and the term identically zero.
+  # dfl REMOVED on the yolo11s -> yolo26n switch (2026-09-05): yolo26 sets
+  # reg_max=1, which makes BboxLoss build with use_dfl=False and the DFL module
+  # nn.Identity -- the gene's gradient is identically zero on this model, so
+  # searching it would burn a dimension with no effect to find. Re-add it if
+  # `train.model` ever moves back to a reg_max>1 family.
 
   # --- colour ---------------------------------------------------------------
   hsv_h: [0.0, 0.1]

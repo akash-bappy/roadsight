@@ -3,8 +3,11 @@
 **Finding: neither search converged.** On both completed and in-progress runs the
 Ultralytics genetic tuner performs no better than a random reordering of its own
 trials, and worse than plain random sampling of the same budget. No searched gene
-shows an effect distinguishable from chance, and the best-minus-mean gain sits at
-or below this project's own evaluation noise floor.
+shows an effect distinguishable from chance **within the tuner's search cloud**,
+and the best-minus-mean gain sits at or below this project's own evaluation noise
+floor. That qualifier was added 2026-09-05: a complete factorial screen over the
+FULL ranges does resolve five factors, which is a different measurement and not a
+contradiction -- see [§2.3](#23-no-gene-has-a-detectable-effect).
 
 > **This is not a claim that the tuned checkpoint is bad.** Trial 27 of the
 > yolo26n search does transfer positively to test
@@ -112,6 +115,31 @@ fitness surface carries no exploitable structure, that concentration is pure los
 exploration.
 
 ### 2.3 No gene has a detectable effect
+
+> **Update 2026-09-05 -- scope correction, not a retraction.** A complete 64-run
+> Plackett-Burman screen on yolo26n+MuSGD resolves **five** factors (`lr0`
+> +0.165, `momentum` -0.085, `bgr` -0.064 at the simultaneous margin; `mosaic`
+> +0.054 and `flipud` -0.030 at the individual one). See `pb_screening.md` §7.
+>
+> That does not contradict this section, and the two must not be quoted as if it
+> did. This section measures **rank correlation across the genetic tuner's own
+> trials** -- points drawn by mutation around a good seed, all clustered in one
+> small region. A factor with a real effect can be flat there and still move J
+> across its full range. The PB screen measures exactly the latter: a difference
+> of means between a factor's extremes, over an orthogonal design that visits
+> corners no local search reaches.
+>
+> The correct joint statement is: **no gene's effect is resolvable from within
+> the genetic tuner's search cloud at 100-300 trials, and five are resolvable
+> from a 64-run factorial design over the full ranges.** The first is a fact
+> about the search; the second is a fact about the hyperparameters. Do not cite
+> this section as evidence that the hyperparameters do not matter -- that is the
+> reading the screen refutes.
+>
+> One caveat travels with the screen's list: its curvature test is significant
+> (centre 0.2326 vs factorial 0.0910, t = 121) and 45% of its rows never trained,
+> driven by `lr0`'s low level. The five factors are real; the linear response
+> surface they were estimated under is not.
 
 Spearman rank correlation of each gene against fitness, against the band a purely
 random gene would fall inside 95% of the time:
