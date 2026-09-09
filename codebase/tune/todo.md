@@ -4,6 +4,23 @@
 deployment (Jetson Orin class), with every decision traceable to a recorded rule
 and a measurement taken on the hardware the claim is about.
 
+Status (2026-09-09, addendum after FINAL): **Local grid search around trial 89,
+27 points over `bgr`/`momentum`/`translate` (the three factors with the most
+convergent evidence across GA/TPE/Ray, tuning.md §2a-post), the rest of the
+seven screened factors held at trial 89's values.** This is the Literature
+check's recommendation #3 below, executed as a fixed exhaustive grid rather
+than a quadratic RSM design -- same evidence base, and immune to the
+sampler-concentration failure mode GA/TPE/Ray all share, which a fourth
+adaptive search would not have been. Centre cell (= trial 89 exactly)
+reproduced **0.42349** bit-identical to the recorded value, confirming the
+harness; it is also the BEST of all 27 cells, with the runner-up 0.00045
+below it -- an order of magnitude under the 0.0088 fold-mean noise floor.
+**A fourth independent method, and the first non-adaptive one, agrees with the
+FINAL verdict below: nothing found past noise.** Full writeup:
+`tuning.md` §10, `tune/result/tune-gridsearch/README.md`. Does not change the
+FINAL result -- no test-split evaluation was run on any grid point, since none
+cleared the bar (todo.md Stage 3) that would justify spending one.
+
 Status (2026-09-08, FINAL): **Stage 3 replication and verify COMPLETE. NO
 ACCURACY GAIN DEMONSTRATED.** Test mAP50-95 +0.0067, test mAP50 -0.0123, both
 inside the 0.032 noise floor, after two PB screens, three independent stage-2b
@@ -611,6 +628,9 @@ confirmation the project already has the right next step queued, not a new one.
 3. **If pursuing a better optimum specifically, do local RSM around trial 89
    rather than another wide search** -- the curvature test already proved a
    global first-order/black-box search is fighting a landscape it cannot see.
+   **DONE 2026-09-09** as a fixed 27-point grid rather than a quadratic design
+   (same rationale); found nothing past noise -- see the addendum status entry
+   above and `tuning.md` §10.
 4. **Run one repeated-k-fold partition** (a second `kfold_split.py --seed`) on
    the current leaders to shrink partition variance before making a final
    accuracy claim, cheaper than more search iterations.

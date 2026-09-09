@@ -541,3 +541,50 @@ been measured at all, and Ultralytics' own auto-MuSGD choice is exactly 0.01.
 
 This is cheap to settle -- a few `lr0_cliff.py` points above 1e-2 -- and should
 be settled before the upper bound is treated as adequate.
+
+---
+
+## 10. The 2026-09-09 local grid: a fourth method, same answer
+
+`todo.md`'s Literature-check section (2026-09-08) ranked a fourth global
+black-box search as the lowest-value use of further budget and recommended
+instead "local RSM around trial 89's neighbourhood... on the ~3 factors that
+replicate across searches." This section is that recommendation, run as a
+fixed exhaustive grid rather than a quadratic RSM design (same rationale:
+three adaptive methods already covered the global space and found nothing past
+noise; the open question is whether the *local* neighbourhood hides something
+they under-sampled -- §2.1's population-dispersion finding and §9's own GA
+note about premature convergence both say an adaptive method can miss that by
+construction).
+
+**Design.** 27 points, 3 factors x 3 levels: `bgr`, `momentum`, `translate` --
+the three of the seven screened factors with the most convergent evidence
+across GA/TPE/Ray in §9's cross-method table (`translate` is the only factor
+agreeing in sign everywhere; `momentum` is fANOVA's #2 factor; `bgr` is the
+screen's sole SME survivor and the one GA's early convergence never re-sampled
+away from 0). The other four screened factors (`lr0`, `flipud`, `degrees`,
+`mosaic`) held at trial 89's exact values, and the middle level of each grid
+factor IS trial 89's value -- so the centre cell of the cube reproduces trial
+89 exactly, by construction. Same 5-fold, mean-of-last-10-epochs objective as
+the TPE search; same seed (0), same determinism. Full method and result table:
+`tune/result/tune-gridsearch/README.md`.
+
+**Result.** The centre cell scored **0.42349** -- bit-identical to trial 89's
+recorded value, which is the sanity check this design was built to provide
+(deterministic training reproduces a repeated configuration exactly, per §1),
+and confirms the grid script's training pipeline matches `tune_optuna.py`'s.
+It is also the best of all 27 cells. The runner-up (0.42304) differs by
+-0.00045, an order of magnitude under the 0.0088 fold-mean noise floor, and
+every cell's own fold-to-fold sd (0.02-0.04) exceeds the entire spread between
+cells (0.405-0.423).
+
+**Reading.** A fixed grid cannot suffer the concentration failure §2.1 and
+§9's GA note document for adaptive search -- every corner of this cube is
+measured once regardless of where a sampler would have looked. That it still
+finds nothing past noise is independent confirmation, not a repeat of the same
+measurement: GA, TPE and Ray/ASHA are all adaptive and share that one failure
+mode; this does not. Combined with §9's cross-method agreement, the honest
+statement is that trial 89 is not distinguishable from the optimum any of the
+four methods tried here can locate at this project's noise floor, at least
+along these three axes -- the grid does not speak to `lr0`, `flipud`,
+`degrees`, `mosaic` or their interactions with the three it varies.
