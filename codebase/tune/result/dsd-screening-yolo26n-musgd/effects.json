@@ -1,0 +1,321 @@
+{
+  "screen": "dsd-screening-yolo26n-musgd",
+  "complete": true,
+  "missing_runs": [],
+  "n_factors": 24,
+  "n_runs_used": 52,
+  "n_factorial_used": 48,
+  "n_centre_used": 4,
+  "model": "yolo26n.pt",
+  "seed": 0,
+  "pure_error_sd": 0.001096890549926862,
+  "pure_error_df": 3,
+  "residual_ms": 0.005685546864709666,
+  "residual_sd": 0.07540256537220512,
+  "residual_df": 23,
+  "se_per_coefficient": 0.011117501737575431,
+  "lack_of_fit": {
+    "F": 4725.477001789466,
+    "df_num": 23,
+    "df_den": 3,
+    "p": 4.390389035213715e-06
+  },
+  "t_crit_ME": 2.0686576104190486,
+  "t_crit_SME": 3.4681944106964604,
+  "ME": 0.022998304578282412,
+  "SME": 0.0385576573871673,
+  "grand_mean": 0.20871670474785084,
+  "best_run": 50,
+  "best_J": 0.38283611235803594,
+  "curvature": {
+    "centre_mean": 0.38210622316816045,
+    "factorial_mean": 0.19426757821282503,
+    "difference": 0.18783864495533542,
+    "pure_error_sd": 0.001096890549926862,
+    "pure_error_df": 3,
+    "n_centre": 4,
+    "t": 329.0565910914556,
+    "t_crit_0.05": 3.1824463052837078,
+    "centre_seeds": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "effects": [
+    {
+      "name": "bgr",
+      "effect": -0.039400914852578094,
+      "se": 0.011117501737575431,
+      "t": -3.544043957232686,
+      "low": 0.0,
+      "high": 1.0,
+      "abs_effect": 0.039400914852578094,
+      "active": true,
+      "simultaneous": true
+    },
+    {
+      "name": "translate",
+      "effect": -0.025512702284137562,
+      "se": 0.011117501737575431,
+      "t": -2.2948233232929107,
+      "low": 0.0,
+      "high": 0.9,
+      "abs_effect": 0.025512702284137562,
+      "active": true,
+      "simultaneous": false
+    },
+    {
+      "name": "momentum",
+      "effect": -0.012724895562168681,
+      "se": 0.011117501737575431,
+      "t": -1.1445822867884525,
+      "low": 0.7,
+      "high": 0.98,
+      "abs_effect": 0.012724895562168681,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "box",
+      "effect": 0.011928737041005553,
+      "se": 0.011117501737575431,
+      "t": 1.072969208602709,
+      "low": 1.0,
+      "high": 20.0,
+      "abs_effect": 0.011928737041005553,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "scale",
+      "effect": 0.01169350892655742,
+      "se": 0.011117501737575431,
+      "t": 1.0518108476686965,
+      "low": 0.0,
+      "high": 0.95,
+      "abs_effect": 0.01169350892655742,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "degrees",
+      "effect": -0.011118254657791251,
+      "se": 0.011117501737575431,
+      "t": -1.0000677238676092,
+      "low": 0.0,
+      "high": 45.0,
+      "abs_effect": 0.011118254657791251,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "mosaic",
+      "effect": 0.010264048804903938,
+      "se": 0.011117501737575431,
+      "t": 0.9232333888658677,
+      "low": 0.0,
+      "high": 1.0,
+      "abs_effect": 0.010264048804903938,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "hsv_h",
+      "effect": -0.008375799573123758,
+      "se": 0.011117501737575431,
+      "t": -0.7533886452938302,
+      "low": 0.0,
+      "high": 0.1,
+      "abs_effect": 0.008375799573123758,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "warmup_bias_lr",
+      "effect": 0.007631943039681774,
+      "se": 0.011117501737575431,
+      "t": 0.6864800401952706,
+      "low": 0.0,
+      "high": 0.1,
+      "abs_effect": 0.007631943039681774,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "weight_decay",
+      "effect": -0.007586011482835187,
+      "se": 0.011117501737575431,
+      "t": -0.6823485763168936,
+      "low": 0.0,
+      "high": 0.001,
+      "abs_effect": 0.007586011482835187,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "fliplr",
+      "effect": 0.007236652218227938,
+      "se": 0.011117501737575431,
+      "t": 0.6509243163658951,
+      "low": 0.0,
+      "high": 1.0,
+      "abs_effect": 0.007236652218227938,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "flipud",
+      "effect": -0.005863092716512189,
+      "se": 0.011117501737575431,
+      "t": -0.527375021376956,
+      "low": 0.0,
+      "high": 1.0,
+      "abs_effect": 0.005863092716512189,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "lr0",
+      "effect": -0.005474094727169337,
+      "se": 0.011117501737575431,
+      "t": -0.4923853268821849,
+      "low": 0.001,
+      "high": 0.01,
+      "abs_effect": 0.005474094727169337,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "perspective",
+      "effect": -0.0044124513036927744,
+      "se": 0.011117501737575431,
+      "t": -0.39689234216886815,
+      "low": 0.0,
+      "high": 0.001,
+      "abs_effect": 0.0044124513036927744,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "shear",
+      "effect": -0.0029645995283707266,
+      "se": 0.011117501737575431,
+      "t": -0.266660586015547,
+      "low": 0.0,
+      "high": 10.0,
+      "abs_effect": 0.0029645995283707266,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "warmup_momentum",
+      "effect": -0.0024372054529757537,
+      "se": 0.011117501737575431,
+      "t": -0.21922240360335427,
+      "low": 0.0,
+      "high": 0.95,
+      "abs_effect": 0.0024372054529757537,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "hsv_v",
+      "effect": -0.002362030380596911,
+      "se": 0.011117501737575431,
+      "t": -0.21246053622043654,
+      "low": 0.0,
+      "high": 0.9,
+      "abs_effect": 0.002362030380596911,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "cutmix",
+      "effect": -0.0021205257743804715,
+      "se": 0.011117501737575431,
+      "t": -0.19073761573730394,
+      "low": 0.0,
+      "high": 1.0,
+      "abs_effect": 0.0021205257743804715,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "hsv_s",
+      "effect": 0.0017424361983395917,
+      "se": 0.011117501737575431,
+      "t": 0.15672911410037632,
+      "low": 0.0,
+      "high": 0.9,
+      "abs_effect": 0.0017424361983395917,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "warmup_epochs",
+      "effect": 0.0016323111245337325,
+      "se": 0.011117501737575431,
+      "t": 0.14682355470355127,
+      "low": 0.0,
+      "high": 5.0,
+      "abs_effect": 0.0016323111245337325,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "mixup",
+      "effect": 0.0013138561614597427,
+      "se": 0.011117501737575431,
+      "t": 0.11817908307755083,
+      "low": 0.0,
+      "high": 1.0,
+      "abs_effect": 0.0013138561614597427,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "cls",
+      "effect": -0.0006780835600653176,
+      "se": 0.011117501737575431,
+      "t": -0.06099244021464825,
+      "low": 0.1,
+      "high": 4.0,
+      "abs_effect": 0.0006780835600653176,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "lrf",
+      "effect": -0.00030435025365742514,
+      "se": 0.011117501737575431,
+      "t": -0.027375777476046484,
+      "low": 0.01,
+      "high": 1.0,
+      "abs_effect": 0.00030435025365742514,
+      "active": false,
+      "simultaneous": false
+    },
+    {
+      "name": "close_mosaic",
+      "effect": 0.00022261162792495007,
+      "se": 0.011117501737575431,
+      "t": 0.020023529852265038,
+      "low": 0,
+      "high": 10,
+      "abs_effect": 0.00022261162792495007,
+      "active": false,
+      "simultaneous": false
+    }
+  ],
+  "active_factors": [
+    "bgr",
+    "translate"
+  ],
+  "active_factors_simultaneous": [
+    "bgr"
+  ],
+  "rank_used": 25,
+  "rank_needed": 25
+}

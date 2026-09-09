@@ -5,8 +5,8 @@ Ultralytics genetic tuner performs no better than a random reordering of its own
 trials, and worse than plain random sampling of the same budget. No searched gene
 shows an effect distinguishable from chance **within the tuner's search cloud**,
 and the best-minus-mean gain sits at or below this project's own evaluation noise
-floor. That qualifier was added 2026-09-05: a complete factorial screen over the
-FULL ranges does resolve five factors, which is a different measurement and not a
+floor. That qualifier was added 2026-09-05: complete factorial screens over the
+FULL ranges do resolve six factors, which is a different measurement and not a
 contradiction -- see [§2.3](#23-no-gene-has-a-detectable-effect).
 
 > **This is not a claim that the tuned checkpoint is bad.** Trial 27 of the
@@ -116,10 +116,19 @@ exploration.
 
 ### 2.3 No gene has a detectable effect
 
-> **Update 2026-09-05 -- scope correction, not a retraction.** A complete 64-run
-> Plackett-Burman screen on yolo26n+MuSGD resolves **five** factors (`lr0`
-> +0.165, `momentum` -0.085, `bgr` -0.064 at the simultaneous margin; `mosaic`
-> +0.054 and `flipud` -0.030 at the individual one). See `pb_screening.md` §7.
+> **Update 2026-09-06 -- scope correction, not a retraction.** Two complete
+> 64-run Plackett-Burman screens on yolo26n+MuSGD resolve factors this section
+> could not. The second (`lr0` restricted to [1e-3, 1e-2], after the first showed
+> 45% of its rows never trained) is the one to cite: **six** active factors --
+> `bgr` -0.093, `momentum` -0.057, `flipud` -0.053, `translate` -0.049,
+> `degrees` -0.048, `mosaic` +0.046. See `pb_screening.md` §7 and §9.
+>
+> Note `lr0` is NOT among them, having fallen below resolution once its range no
+> longer spanned a training cliff -- while a direct sweep measures a 0.09 gap for
+> it across that same range at the design centre. §9.4 explains why both are
+> true: a PB main effect averages over corners and is aliased with two-factor
+> interactions. It is a caution against reading any single number here as "the
+> effect of" a hyperparameter.
 >
 > That does not contradict this section, and the two must not be quoted as if it
 > did. This section measures **rank correlation across the genetic tuner's own
@@ -136,10 +145,12 @@ exploration.
 > this section as evidence that the hyperparameters do not matter -- that is the
 > reading the screen refutes.
 >
-> One caveat travels with the screen's list: its curvature test is significant
-> (centre 0.2326 vs factorial 0.0910, t = 121) and 45% of its rows never trained,
-> driven by `lr0`'s low level. The five factors are real; the linear response
-> surface they were estimated under is not.
+> One caveat travels with the screen's list: curvature is significant in BOTH
+> screens, and fixing the collapse made it wider, not narrower (+0.1416, t=121 ->
+> +0.1931, t=342). Collapse was `lr0`; curvature is not, and no range change
+> fixes it -- it is intrinsic to putting 24 factors at their extremes at once.
+> The six factors are real; the linear response surface they were estimated
+> under is not.
 
 Spearman rank correlation of each gene against fitness, against the band a purely
 random gene would fall inside 95% of the time:
@@ -442,3 +453,91 @@ consistent with it.*
 The BLX-alpha and log-normal mutation references for the tuner's own mechanism
 are in `tune/tune.yaml`, entries [1] and [2] of that file, and are not repeated
 here.
+
+---
+
+## 9. The 2026-09-07 screened round: the search DOES beat random here
+
+This document's title and §2.2 say the search does not beat random sampling.
+That was measured on the **genetic tuner over 25 unscreened genes**. A TPE search
+over the 7 factors the Plackett-Burman screen kept (`pb_screening.md` §9) gives
+the opposite answer, and the comparison is worth stating precisely rather than
+letting the two coexist as a contradiction.
+
+Study `RoadSight-optuna-yolo26n-musgd-screened`, 101 trials (63 complete, 38
+pruned), 355 fold-trains against 505 unpruned, 14 h on two RTX 6000 Ada.
+
+### 9.1 Best-so-far trajectory
+
+    trial   0   J=0.38394
+    trial   6   J=0.40157
+    trial  12   J=0.40706
+    trial  29   J=0.40879   <- best of the random startup (trials 0-31)
+    trial  37   J=0.41698   <- first TPE gain, +0.0082
+    trial  77   J=0.41787   <- +0.0009 over 40 trials, i.e. below pure error
+    trial  89   J=0.42349   <- +0.0056, real, nine trials from the budget ceiling
+
+The flat stretch from 37 to 77 looked like convergence and was read that way at
+the time; trial 89 refuted it. Recorded because it is the exact shape of evidence
+that tempts a premature "the search has converged" claim -- 40 trials of noise
+followed by a real gain.
+
+### 9.2 Against random, at a matched budget
+
+`sampler.n_startup_trials: 32` means trials 0-31 are random sampling, so this
+study contains its own random baseline. Comparing best-of-N at equal N, drawing
+the TPE arm down to the random arm's size (20 completions, 20,000 resamples):
+
+    random     best-of-20                       0.40879
+    TPE        mean best-of-20                  0.41970
+    P(TPE best-of-20 > random best-of-20)        1.000
+
+A +0.011 advantage against a pure-error sd of 0.00110. **On a screened 7-factor
+space, TPE beats random sampling of the same budget.** §2.2's finding stands for
+what it measured; it does not generalise to a screened space, and the difference
+between 25 unscreened genes and 7 screened ones is the most likely reason.
+
+Caveat kept in view: TPE's completions are not independent of the random ones --
+they were proposed using them -- so resampling the TPE pool as if exchangeable
+slightly flatters it. The margin is ten times pure error, so the direction is not
+in doubt, but the exact probability should not be quoted as a p-value.
+
+### 9.3 Two screen predictions, tested
+
+`tune.yaml`'s `optuna.include` block recorded two falsifiable expectations before
+this search ran. Both were met:
+
+  * **`bgr` -> ~0.** The screen made it the strongest factor and negative
+    (-0.09279, the only one significant at SME), and the recorded decision was to
+    SEARCH it rather than fix it at 0, on the grounds that a PB main effect is
+    aliased with two-factor interactions. TPE drove it to **0.00088**. The screen
+    was right and the caution cost one search dimension, which is the correct
+    trade to have made.
+  * **`lr0` kept against its own screen verdict.** Screen 2 put it below
+    resolution (-0.031 vs ME 0.036); it was retained because `lr0_cliff.py`
+    measured a 0.09 gap across [1e-3, 1e-2] at the design centre. The best trial
+    uses **lr0 = 0.009995**. Dropping it would have discarded the parameter the
+    winner leans on hardest.
+
+### 9.4 Best configuration, and one thing to check before trusting it
+
+    trial 89   J = 0.42349   (fold sd 0.03045)
+      lr0        0.009995
+      bgr        0.000877
+      momentum   0.895005
+      flipud     0.105160
+      translate  0.150779
+      degrees    19.8849
+      mosaic     0.222886
+
+**`lr0` sits at 0.999 of its upper bound.** todo.md §2b's own guardrail says to
+"treat a factor sitting on a range boundary as a flat direction, not a result",
+and that applies here. Two readings are possible and this study cannot separate
+them: the optimum may lie above 0.01, or the objective may simply be flat across
+the top of the range. Evidence for the second: `lr0_cliff.py` measured only
++0.014 from 3.16e-3 to 1e-2, and the top five trials use 0.0050-0.0100 rather
+than piling up at the ceiling. Evidence for the first: nothing above 0.01 has
+been measured at all, and Ultralytics' own auto-MuSGD choice is exactly 0.01.
+
+This is cheap to settle -- a few `lr0_cliff.py` points above 1e-2 -- and should
+be settled before the upper bound is treated as adequate.

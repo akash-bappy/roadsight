@@ -1,0 +1,10 @@
+{
+  "bgr": 0.49405642721440257,
+  "data": "/home/akashshingha/roadsight/codebase/data/data.yaml",
+  "degrees": 1.5171319066504365,
+  "flipud": 0.06754634415748924,
+  "lr0": 0.0045162123196980045,
+  "momentum": 0.9097347338416866,
+  "mosaic": 0.906595162029828,
+  "translate": 0.4265830886226298
+}

@@ -163,7 +163,11 @@ optuna:
   # `space` and the `optimizer` note above). Per todo.md Stage 2: "New study
   # name; never resume a journal across a change of space or model." The old
   # yolo11s study is left intact on disk as that round's record, not deleted.
-  study: RoadSight-optuna-yolo26n-musgd
+  # RENAMED AGAIN 2026-09-06: `include` moved from [] (all 24 genes) to the
+  # 7-factor screened set below. That IS a change of search space, and a study
+  # cannot be resumed across one -- the journal's trials were drawn from a
+  # different parameter set. Required by todo.md §2b's first item.
+  study: RoadSight-optuna-yolo26n-musgd-screened
 
   # Output root. On Roihu this must NOT be $HOME -- the home quota is 15 GB and a
   # fold-averaged search writes tens of GB of checkpoints. /scratch is 250 GB and
@@ -205,7 +209,41 @@ optuna:
   # against trial 88's 0.42586. Cost/trial did fall as predicted (2.87 folds/trial
   # vs 3.65). Treat 0.42586 as this factor set's ceiling; do not raise this number
   # again without first changing the SPACE, which needs a new study name.
-  trials: 250
+  # REDUCED 250 -> 100 on 2026-09-06, a recorded budget decision (todo.md §2b:
+  # "Trial budget fixed in tune.yaml and NOT raised mid-flight").
+  #
+  # The 250 above was budgeted for a search over ALL 24 genes (`include: []`).
+  # Screening cut that to 7, and the justification did not survive the change of
+  # dimension. What the evidence says now:
+  #
+  #  * Bergstra & Bengio [6], the "rule of 59": n = ln(1-0.95)/ln(1-p) random
+  #    draws to land in the top p of the space with 95% confidence. 58 trials
+  #    for the top 5%, 148 for the top 2%, 298 for the top 1%. TPE should do at
+  #    least as well as random, so 100 buys the top ~3% with margin. This bound
+  #    is on the FRACTION of the space, so shrinking 24 genes to 7 makes each
+  #    trial far more informative without changing the arithmetic.
+  #  * Common Optuna practice is 30-50 trials; 100 is already generous.
+  #  * Ultralytics' own default is 300 -- but that is for their GENETIC tuner,
+  #    which tuning.md §2.2 measured on this project as performing WORSE than
+  #    random sampling of the same budget. Their default is not evidence about
+  #    a TPE search and is not treated as such.
+  #  * This project's own record is the strongest argument. The previous
+  #    250-trial extension is documented above as "a deliberate spend against a
+  #    flat objective, not an expectation of gain"; its first submission ran 115
+  #    trials and its best (0.42586) did NOT beat the earlier 100-trial study
+  #    (0.43041). Trials 100 -> 250 have already been bought once here and
+  #    bought nothing.
+  #  * Against a 0.0088 noise floor on J, extra trials past convergence mostly
+  #    select noise -- tuning.md recorded a 0.0103 search-to-replicate drop,
+  #    larger than that floor. That is winner's curse, and more trials worsen it.
+  #
+  # Cost at the measured 5.44 min/fold on two RTX 6000 Ada, pruned at the
+  # observed ~2.8 folds/trial: 100 trials ~= 13 h, 250 ~= 32 h. The 19 h saved
+  # is not the main argument, this is: THE STUDY RESUMES FROM ITS JOURNAL, so
+  # extending 100 -> 250 later is one more launch, while un-spending 250 is
+  # impossible. Start at the defensible number and extend only on evidence of
+  # continued improvement -- and record it here if so.
+  trials: 100
 
   # --- what differs from the `train` block below -----------------------------
   # Three keys in `train:` are correct for Tuner and WRONG for a per-trial loop.
@@ -296,14 +334,43 @@ optuna:
   #      spend ~45% of the budget on configurations that do not train.
   #   3. `optuna.study`'s new name, which must change in the same commit --
   #      a study cannot be resumed across a change of search space.
-  # Do not paste the list in without settling 2, or stage 2b inherits the dead
-  # region the screen was run to find.
+  # SETTLED 2026-09-06 by the RE-SCREEN (pb-screening-yolo26n-musgd-lr0fix,
+  # 68/68 rows, pb_screening.md §9). Two screens exist; this list comes from the
+  # SECOND, because the first searched an lr0 range whose lower half did not
+  # train and 45% of its rows collapsed. Both, so the choice is auditable:
+  #
+  #   screen 1, lr0 [1e-5, 1e-2], ME 0.02911
+  #     active: [lr0, momentum, bgr, mosaic, flipud]
+  #   screen 2, lr0 [1e-3, 1e-2], ME 0.03629      <- the one used
+  #     active: [bgr, momentum, flipud, translate, degrees, mosaic]
+  #     at SME 0.06815: [bgr] alone
+  #
+  # DECISION 1 -- ME, not SME. SME keeps `bgr` only, and a one-factor "search"
+  # is not a search. ME expects ~3.2 false positives over 63 contrasts, which is
+  # the right trade when stage 2b re-measures everything it keeps: a false
+  # positive costs one search dimension, a false negative costs the factor.
+  #
+  # DECISION 2 -- `lr0` is KEPT despite screen 2 putting it BELOW resolution
+  # (-0.03102 vs ME 0.03629). The one place the active set is overridden, and
+  # deliberately. pb_screening.md §9.4: the screen's main effect averages over
+  # all corner combinations and is aliased with two-factor interactions, while
+  # lr0_cliff.py measured a 0.09 gap across [1e-3, 1e-2] at the design CENTRE --
+  # bigger than ME, and in the region a TPE search actually explores. "Below
+  # resolution" describes the average over the design, not the search region.
+  #
+  # DECISION 3 -- `bgr` is SEARCHED, not fixed at 0. It is the strongest factor
+  # (-0.09279) and the only one significant at SME, so hard-coding its low end
+  # is tempting -- it was the first recommendation made after the re-screen and
+  # is NOT taken. A PB main effect is aliased with two-factor interactions, so
+  # the sign is not clean enough to fix a value on; searching it costs one
+  # dimension of seven. Expect TPE to drive it near 0; if it does not, that is
+  # itself informative.
   #
   # A study cannot be resumed across a change of search space -- `optuna.study`
   # above must change whenever `include` changes after trials have run against
   # it. The old yolo11s-screened study and its pb-screening-v2 design are left
   # intact on disk as that round's record, not deleted.
-  include: []
+  include: [lr0, bgr, momentum, flipud, translate, degrees, mosaic]
 
   # Sampled on a log scale: lr0 spans 1e-5..1e-2, three decades, and uniform
   # sampling would put 90% of the draws in the top decade. log requires low > 0,
@@ -942,10 +1009,12 @@ space:
 #     https://dl.acm.org/doi/10.1145/3603704
 #
 # NOTE on [9], [10] and [12]: these cover YOLO26 and its MuSGD optimizer, which
-# this configuration no longer uses -- it tunes yolo11s under AdamW. They are
-# kept because the FIXED TRAIN ARGS block documents what was reverted from the
-# YOLO26 recipe and why, and those notes need their sources. Do not read them as
-# describing the configuration in this file.
+# this configuration USES -- `train.model: yolo26n.pt`, `train.optimizer: MuSGD`.
+# CORRECTED 2026-09-06: this note previously read "which this configuration no
+# longer uses -- it tunes yolo11s under AdamW", which was true of the round
+# before the 2026-09-05 retarget and stopped being true in the same edit that
+# switched the model. It now describes the live configuration, and [9]/[10]/[12]
+# are load-bearing citations rather than kept-for-context ones.
 #
 # [9] YOLO26 + MuSGD, first-party (was the citation for `optimizer: MuSGD`)
 #     Jocher, G., Qiu, J., Liu, M., Lyu, S., Akyon, F. C., & Kalfaoglu, M. E.
@@ -980,4 +1049,46 @@ space:
 #      https://arxiv.org/abs/2502.16982
 #
 
+# ---------------------------------------------------------------------------
+# STAGE 1 SCREENING. Added 2026-09-06, when the Plackett-Burman screen this file
+# configures under `pb:` actually ran (twice). All five DOIs below were resolved
+# against the Crossref REST API on that date and the author lists, volumes and
+# page ranges are as returned -- Box & Wilson is pages 1-38, not the 1-45 often
+# quoted. Fuller notes on what each one is load-bearing for, including which
+# construction caused the dispatch defect, are in pb_screening.md §10.
+#
+# [13] The screening design itself (`pb.factorial_runs: 64`, 24 factors)
+#      Plackett, R. L., & Burman, J. P. (1946). The Design of Optimum
+#      Multifactorial Experiments. Biometrika, 33(4), 305-325.
+#      doi:10.1093/biomet/33.4.305
+#      https://doi.org/10.1093/biomet/33.4.305
+#
+# [14] Lenth's PSE and the ME/SME margins that produce `include` above.
+#      The method assumes INDEPENDENT contrasts -- see pb_screening.md §4 for
+#      what enforcing that costs on a partial design.
+#      Lenth, R. V. (1989). Quick and Easy Analysis of Unreplicated Factorials.
+#      Technometrics, 31(4), 469-473. doi:10.1080/00401706.1989.10488595
+#      https://doi.org/10.1080/00401706.1989.10488595
+#
+# [15] The Kronecker doubling in `_hadamard`, and the direct cause of the
+#      dispatch defect fixed on 2026-09-05 (pb_screening.md §2)
+#      Sylvester, J. J. (1867). Thoughts on inverse orthogonal matrices,
+#      simultaneous sign-successions, and tessellated pavements... The London,
+#      Edinburgh, and Dublin Philosophical Magazine, 34(232), 461-475.
+#      doi:10.1080/14786446708639914
+#      https://doi.org/10.1080/14786446708639914
+#
+# [16] Paley I, used for the order-32 block, which is why this design is NOT a
+#      natural-order Walsh-Hadamard matrix
+#      Paley, R. E. A. C. (1933). On Orthogonal Matrices. Journal of
+#      Mathematics and Physics, 12(1-4), 311-320. doi:10.1002/sapm1933121311
+#      https://doi.org/10.1002/sapm1933121311
+#
+# [17] Replicated centre points: pure error, and the curvature test that
+#      rejected a first-order model in BOTH screens (pb_screening.md §9.5)
+#      Box, G. E. P., & Wilson, K. B. (1951). On the Experimental Attainment of
+#      Optimum Conditions. Journal of the Royal Statistical Society: Series B,
+#      13(1), 1-38. doi:10.1111/j.2517-6161.1951.tb00067.x
+#      https://doi.org/10.1111/j.2517-6161.1951.tb00067.x
+#
 # Hyperparameter optimization used the genetic search built into Ultralytics YOLO (Jocher et al., 2026), which combines BLX-α crossover (Eshelman & Schaffer, 1993) with log-normal multiplicative mutation under a decaying step size (Beyer & Schwefel, 2002). Following the reference implementation (Ultralytics, 2026), each iteration recombined up to nine fitness-weighted parents, mutated each gene with probability 0.5, and decayed σ linearly from 0.2 to 0.1 over 300 iterations.

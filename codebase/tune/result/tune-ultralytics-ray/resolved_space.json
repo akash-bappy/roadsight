@@ -1,0 +1,28 @@
+{
+  "backend": "ray",
+  "iterations": 100,
+  "space": {
+    "lr0": [
+      0.001,
+      0.01
+    ],
+    "mosaic": [
+      0.0,
+      1.0
+    ]
+  },
+  "log": [
+    "lr0"
+  ],
+  "train_args": {
+    "data": "/home/akashshingha/roadsight/codebase/data/data.yaml",
+    "epochs": 100,
+    "batch": 32,
+    "imgsz": 640,
+    "nbs": 64,
+    "optimizer": "MuSGD",
+    "seed": 0,
+    "deterministic": true,
+    "cache": "disk"
+  }
+}

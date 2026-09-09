@@ -4,7 +4,113 @@
 deployment (Jetson Orin class), with every decision traceable to a recorded rule
 and a measurement taken on the hardware the claim is about.
 
-Status (2026-09-05, later): **`lr0` floor raised and the screen is RE-RUNNING.**
+Status (2026-09-08, FINAL): **Stage 3 replication and verify COMPLETE. NO
+ACCURACY GAIN DEMONSTRATED.** Test mAP50-95 +0.0067, test mAP50 -0.0123, both
+inside the 0.032 noise floor, after two PB screens, three independent stage-2b
+searches, 5-finalist replication at an independent seed (no collapse, unlike
+last round), and one held-out-test verification. This is the honest terminal
+result -- see `stage2b.md`'s closing section for why it is a legitimate,
+citable negative result given this project's own literature review, not a
+pipeline failure. One test remains with real power to resolve an effect this
+size: paired k-fold (below).
+
+Status (2026-09-07): **stage 2b in progress; see `stage2b.md` for the running log.**
+Run 1, Optuna TPE, 101 trials on the 7 screened factors: best J 0.42349 (trial 89),
+mean 0.39202. TPE independently drove `bgr` to ~0 and `lr0` to its ceiling, which
+is where the screen said they should go -- a real cross-method agreement. `lr0` on
+the boundary is NOT a clipped optimum: `result/lr0-upper/` sweeps above 1e-2 at
+that config and J falls away.
+**GAIN DEMONSTRATED (2026-09-07), with a caveat on its size.** Three control arms
+measured on the same folds: delta_search (TPE - recipe-default) = **+0.0385**,
+t(4)=8.03, **5/5 folds**; delta_total (TPE - baseline recipe) = **+0.0212**,
+t(4)=4.86, 5/5. Both above the 0.0088 floor; last round managed 3/5 and t=1.48.
+BUT trial 89 was selected on these same folds, so the magnitude is an UPPER BOUND
+inflated by winner's curse (best-minus-mean in the search is +0.031). The sign is
+secure; the size needs an independent seed or test. Also: delta_recipe = -0.0174,
+i.e. the MuSGD/batch-32 tuning recipe is WORSE than the baseline recipe. See
+`stage2b.md`. Run 2, the Ultralytics genetic
+tuner over the same 7 factors, COMPLETE 2026-09-08 (100/100 iter, 8.26 h). Same
+permutation test tuning.md §2.1 used, reapplied here: p = 0.20 -- indistinguishable
+from a random reordering of its own trials, EVEN on this reduced 7-factor space
+with the dead lr0 region fixed. The same test on TPE's 101 trials gives p = 1.0
+(order matters -- real directed search). Verdict: GA's earlier negative result
+was not caused by dimensionality or the lr0 range; it reproduces.
+
+Run 3, Ray Tune (ASHA + Optuna), COMPLETE 2026-09-08 (100/100 iter, 1h20m on 2
+GPUs -- ~6x faster than the GA). ASHA's promotion is sound (mean epoch-10 score
+rises monotonically with the rung a trial reached). The search itself is not:
+the one fair apples-to-apples test across ASHA's variable training budgets
+(epoch-10 score, all 100 trials) gives p = 0.73 and a best-of-100 BELOW the
+random-sampling band -- no evidence of directed search on this proxy. On the
+metric GA and Ray share exactly (single-run val mAP50-95), GA's exhaustive
+full-budget search (0.41694) beat Ray's ASHA-pruned one (0.39802) despite 6x the
+wall time -- a budget-allocation result, not evidence GA's search is sound (it
+already isn't, per Run 2).
+
+**Proceed with TPE (trial 89).** Full statistics for all three runs in
+`stage2b.md`.
+
+All three searches disagreed on the winning configuration, which prompted a
+post-mortem on whether the screen's active set was sound -- see **§2a-post**
+below. Short version: the screen's execution was correct, but its ME-level active
+set had ~3.15 expected false positives among 6 declared active, only `bgr`
+cleared SME, and the screen ranked `lr0` INACTIVE when a uniform random sample of
+the same space shows it is the dominant factor (rho +0.740, low-vs-high half
+difference +0.0563). `lr0` survived into stage 2b only because `tune.yaml`'s
+DECISION 2 overrode the screen on sweep evidence.
+
+Status (2026-09-06): **re-screen COMPLETE** (`pb-screening-yolo26n-musgd-lr0fix`,
+68/68 rows, no failures). Collapse 45% -> 3%; the 32 `lr0=+1` control rows
+reproduced BIT-IDENTICALLY, so the two screens form a paired experiment on one
+range bound. New active set at ME:
+`[bgr, momentum, flipud, translate, degrees, mosaic]`; at SME just `[bgr]`.
+`lr0` fell BELOW RESOLUTION once its range stopped spanning the cliff -- but do
+not drop it from stage 2b, see `pb_screening.md` §9.4 (its sweep effect at
+sensible settings is 0.09, larger than this screen's ME; the screen's main effect
+averages over corners and is aliased with interactions).
+**Curvature did NOT improve -- it widened** (+0.1416 -> +0.1931, t=342). Collapse
+was `lr0`; curvature is not, and no single range fixes it (§9.5).
+
+**Stage 2b is configured and ready to launch.** The four §2b decisions are made
+and recorded in `tune.yaml` beside the values they set:
+  * `include: [lr0, bgr, momentum, flipud, translate, degrees, mosaic]` -- the
+    ME active set, plus `lr0` kept deliberately against its own verdict (§9.4).
+  * `bgr` SEARCHED, not fixed at 0, despite being the strongest factor: a PB
+    main effect is aliased with two-factor interactions, so the sign is not
+    clean enough to hard-code. This revises the first post-screen recommendation.
+  * `optuna.study: RoadSight-optuna-yolo26n-musgd-screened` -- mandatory rename,
+    the search space changed.
+  * `trials: 100` (was 250). The 250 was budgeted for 24 genes; screening cut it
+    to 7. Bergstra & Bengio's rule of 59 puts 100 trials in the top ~3% of the
+    space, common Optuna practice is 30-50, and this project has ALREADY bought
+    trials 100->250 once and gained nothing (115 trials, best 0.42586, did not
+    beat the earlier 100-trial 0.43041). The study resumes from its journal, so
+    extending later is one launch; un-spending is impossible.
+
+Cost at the measured 5.44 min/fold on two RTX 6000 Ada: ~13 h pruned, ~23 h
+unpruned.
+
+**STAGE 2b COMPLETE 2026-09-07.** 101 trials (63 complete, 38 pruned), 14 h.
+Best **trial 89, J = 0.42349**: lr0 0.009995, bgr 0.000877, momentum 0.895,
+flipud 0.105, translate 0.151, degrees 19.88, mosaic 0.223. At a matched budget
+TPE beat its own random-startup baseline (+0.011 against a 0.0011 pure-error sd,
+P=1.000) -- the OPPOSITE of tuning.md §2.2's finding for the genetic tuner on 25
+unscreened genes; see tuning.md §9. Both pre-registered predictions held: `bgr`
+was driven to ~0, and `lr0` -- kept against its own screen verdict -- is what the
+winner leans on hardest.
+**OPEN before stage 3: `lr0` sits at 0.999 of its upper bound**, which §2b's own
+guardrail says to treat as a flat direction, not a result. Nothing above 1e-2 has
+been measured. A few `lr0_cliff.py` points above the bound settle it cheaply.
+
+**LAUNCHED 2026-09-06 14:45.** `codebase/tune/run_search_local.sh <worker> <gpu>`,
+one per GPU. That script is the local stand-in for `roihu/tune_optuna.sbatch`'s
+respawn loop: `optuna.worker.trials_per_process: 25` makes each process exit
+after 25 trials to bound Ultralytics' module-level state growth, and without a
+loop to restart it the search would stop at 25 and look finished. It honours
+tune_optuna.py's exit contract -- 0 = recycled, 3 = EXIT_DONE (budget met),
+anything else = a real failure, stop. Logs in `run/tune-optuna/logs/`.
+
+Status (2026-09-05, later): **`lr0` floor raised and the screen was RE-RUN.**
 A centre-point sweep (`lr0_cliff.py`, result/lr0-cliff) measured J against lr0 on
 a half-decade grid: 1e-5 -> 0.001, 1e-4 -> 0.112, 1e-3 -> 0.303, 1e-2 -> 0.394,
 monotonic throughout. `space.lr0` is now **[1e-3, 1e-2]**, chosen for what it
@@ -194,44 +300,382 @@ survive a change of seed. Budget accordingly.
       records that the pre-screen guess to cap `mosaic`/`mixup`/`cutmix` is
       refuted (`mosaic` is active and positive).
 
+### 2a-post. What the screen's active set was actually worth (2026-09-08)
+
+Written after all three stage-2b searches finished and disagreed with each other
+on the winning configuration. The question asked was: is that disagreement
+expected, or was the screening wrong? Analysis over all 301 measured trials
+(TPE 101, GA 100, Ray 100) plus the screen's own statistics.
+
+**The screen's EXECUTION was sound.** Orthogonal, balanced, complete, 63/63
+contrasts estimable, and 32/32 control rows reproduced bit-identically against
+the previous screen (`pb_screening.md` §9.1). Nothing arithmetic is wrong. The
+problems below are about what a two-level screen can and cannot tell you.
+
+**1. The active set was statistically thin, and this was visible at the time.**
+
+    ME = 0.03629   SME = 0.06815   PSE = 0.01745   m = 63 contrasts, alpha 0.05
+    -> expected FALSE POSITIVES at ME: 3.15
+    -> factors declared active at ME: 6
+
+Six declared active against ~3 expected by chance. Only `bgr` cleared SME
+(|eff|/ME = 2.56). The other five sat at 1.26-1.57 x ME -- `momentum` 1.57,
+`flipud` 1.46, `translate` 1.36, `degrees` 1.33, `mosaic` 1.26. Roughly half the
+ME-level set was always likely to be noise, and that is close to what replication
+across three independent searches showed.
+
+**2. Corner-averaged main effects do not transfer to the region a search lives
+in.** The curvature test already said the first-order model does not fit
+(centre 0.3821 vs factorial 0.1890, t = 342). A PB main effect is a difference
+of means over the design's CORNERS, and is aliased with two-factor interactions.
+The searches operate near the optimum, not at the corners. Spearman rho of each
+factor against outcome, within each search:
+
+    factor      screen eff  active     TPE(J)    GA(val)   Ray(ep10)
+    lr0           -0.03102     --      +0.499*   +0.170    +0.235*
+    bgr           -0.09279     SME     -0.394*   +0.068    +0.011
+    momentum      -0.05710     ME      +0.367*   +0.497*   +0.118
+    flipud        -0.05291     ME      -0.395*   +0.254*   -0.292*
+    translate     -0.04920     ME      -0.426*   -0.228*   -0.371*
+    degrees       -0.04836     ME      -0.137    -0.004    -0.545*
+    mosaic        +0.04578     ME      -0.312*   -0.185    +0.399*
+    (* exceeds the 95% chance band for that n)
+
+Only `translate` agrees in sign with the screen across all three searches.
+`momentum` flips sign and is significantly POSITIVE in two of three. `mosaic` is
+significantly negative in TPE and significantly positive in Ray. `bgr` -- the one
+factor that cleared SME -- replicates only in TPE and is ~zero in the other two.
+
+**3. THE CONCRETE MISS: the screen ranked `lr0` 7th and called it inactive
+(-0.03102, 0.85 x ME). On a uniform random sample of the same space and the same
+objective it is the single dominant factor.** TPE's first 32 trials are pure
+random (`sampler.n_startup_trials: 32`), so they are an unbiased sample of the
+space on the 5-fold J surface -- the fairest possible comparison to the screen:
+
+    lr0        rho = +0.740*   <- screen said -0.031, inactive
+    momentum   rho = +0.474*   <- screen said -0.057, NEGATIVE
+    bgr        rho = -0.355*   <- screen agrees
+    flipud/translate/degrees/mosaic: not significant at n=32
+
+    lr0 < 3.16e-3 (n=16): mean J 0.3331
+    lr0 >= 3.16e-3 (n=16): mean J 0.3894      difference +0.0563
+    excluding the 3 collapsed trials: Pearson r = +0.469 (not an outlier artifact)
+
+That +0.0563 is larger than four of the six effects the screen DID declare
+active. The mechanism is the one `pb_screening.md` §9.4 documented for this exact
+factor: averaged over corners (where mosaic, degrees, bgr etc. are at extremes)
+high `lr0` is not helpful; near sane settings it is the strongest lever there is.
+
+**Consequence, and the reason this matters rather than being academic:** had the
+screen's ME list been followed mechanically, `lr0` would have been DROPPED from
+stage 2b. It was kept only by DECISION 2 in `tune.yaml`, which overrode the
+screen on the strength of the `lr0_cliff.py` sweep. That override preserved the
+most important factor in the search.
+
+**4. The screen was under-acted-upon.** Narrowing `lr0`'s range on the screen's
+evidence worked -- collapse fell 45% -> 3% and the whole design became estimable.
+The same logic was never applied to the other factors the screen flagged as
+harmful at their high extremes. The searches were handed the full original
+ranges and duly spent budget in regions the screen had already shown were bad:
+
+    fraction of trials sampled in the half of the range the SCREEN says is worse
+    factor      TPE    GA    Ray
+    bgr         23%    0%    36%
+    momentum    75%   93%    84%
+    flipud      31%    0%    15%
+    translate   31%    0%    26%
+    degrees     47%    0%     7%
+    mosaic      74%    1%    20%
+
+(GA's near-zero exploration is premature convergence, not virtue -- it found its
+best at iteration 8 and never left that neighbourhood; see `stage2b.md` Run 2.)
+
+### Guardrails this produces
+
+- [ ] **Do not treat a PB active set as a ranking of importance near the
+      optimum.** It ranks factors by corner-averaged effect. Where the curvature
+      test is significant -- as it was here, t = 342 -- that ranking is known not
+      to describe the optimum's neighbourhood. State this wherever the active set
+      is quoted in the paper.
+- [ ] **Report the expected false-positive count next to any ME-level active
+      set.** 6 active against 3.15 expected is a materially different claim from
+      "6 factors matter", and only `bgr` survived the simultaneous margin.
+- [ ] **A factor below ME is not a factor with no effect.** `lr0` at 0.85 x ME
+      was the strongest factor in the space. Before dropping a screened-out
+      factor, check it with a direct one-factor sweep -- that is what caught this.
+- [ ] **After screening, NARROW the ranges of factors whose extremes were shown
+      harmful, not just the one that collapsed training.** Only `lr0` got this
+      treatment. `bgr`, `degrees`, `flipud`, `translate` did not, and the searches
+      spent 0-47% of their budget in those flagged-bad regions.
+- [x] **Prefer a small uniform random sample for judging factor importance near
+      the optimum.** 32 random trials on the real objective identified `lr0` and
+      `momentum` correctly where a 68-run designed screen did not, because they
+      sample the region the model is actually trained in.
+- [x] **DSD re-screen: BUILT and LAUNCHED 2026-09-08.** `dsd_screen.py`, 52
+      runs (48 factorial + 4 centre) over all 24 factors, ~11.7h wall on 2
+      GPUs. Construction independently re-verified (not trusted on the
+      package's own validation claim): main effects orthogonal to all 276
+      2FIs, exact zero dot products across 6072 checks. A real bug was found
+      and fixed before launch -- the first run-order construction let a
+      centre point split 2 of 24 foldover pairs, and the naive 2-GPU dispatch
+      split every pair across workers; both fixed by dealing whole
+      pair-or-centre BLOCKS rather than individual rows, re-verified at zero
+      split pairs either way. Ranges cross-checked against Ultralytics'
+      vendor defaults and its small-dataset guide before launch -- no changes
+      made; every deviation from vendor defaults already had evidence behind
+      it. Full writeup: `pb_screening.md` §12.
+      **RESULT (2026-09-09): complete, 52/52 rows, ~11.5h. NO hidden factor
+      found.** active(ME)=[bgr, translate], active(SME)=[bgr] -- and all 17
+      factors the PB screen never resolved come back flat (|t| < 1.1, most
+      < 0.8), against a design specifically built to be unbiased by the
+      second-order effects that hid `lr0`. `bgr` is the sole SME survivor in
+      BOTH screens and `translate` is active in both: two independent designs
+      (2-level PB, 3-level DSD) agreeing on the strongest signal.
+      The dominant finding is a **lack-of-fit F = 4725 (p=4.4e-06)** alongside
+      curvature t=329 -- main-effects screening cannot describe this surface,
+      confirmed now from two independent design families. A bug was caught in
+      the first analysis pass (tested coefficients against pure error rather
+      than residual error, 69x too small, flagged 22 of 24 factors
+      "significant"); fixed, and recorded in §12.6 because it is the same
+      mistake `stage2b.md` warns about in writing.
+      (Superseded plan, kept for the record: Morris/Elementary-Effects
+      screening was the runner-up option -- its per-factor sigma statistic
+      would also have flagged `lr0` directly -- but needs more runs for
+      comparable power, r*(k+1) with r=4 giving only 100 at k=24.)
+
 ### 2b. Search
 
-- [ ] New study name; never resume a journal across a change of space or model.
+- [x] New study name; never resume a journal across a change of space or model.
+      `optuna.study: RoadSight-optuna-yolo26n-musgd-screened`, set alongside
+      `include: [lr0, bgr, momentum, flipud, translate, degrees, mosaic]` in the
+      same edit. Three decisions recorded in tune.yaml's `include` block: ME over
+      SME; `lr0` kept despite being below resolution in screen 2 (§9.4); `bgr`
+      searched rather than fixed at 0, because a PB main effect is aliased with
+      two-factor interactions and the sign is not clean enough to hard-code.
 - [ ] Trial budget fixed in `tune.yaml` and **not raised mid-flight**. If it is
       raised, that is a recorded decision and the write-up reports the true
       total, not the planned one.
+      **THIS IS THE ONE OPEN BLOCKER: `optuna.n_trials` is still null.** Cost on
+      the two local cards is ~28 min per trial (5 folds x 100 epochs), two trials
+      in parallel, so ~14 min/trial wall: 100 trials ~23 h, 150 ~35 h, 300 ~70 h.
+      `sampler.n_startup_trials` is 32, so below ~64 trials TPE barely engages and
+      the run is mostly random search. Recommendation: **100**. The search is now
+      7-dimensional rather than 25, and last round's evidence says budget is not
+      the binding constraint -- 265 trials produced a winner that did not survive
+      a seed change, because every delta sat inside the 0.0088 noise floor on J.
+      More trials do not fix a noise-limited comparison.
+- [x] Trial budget: TPE ran **101** trials (Run 1); the GA is set to **100**
+      iterations (Run 2). Report those true numbers, not a planned figure.
+- [ ] **Measure the DEFAULT configuration on 5-fold J** (~28 min). Without this
+      control neither search can be said to have improved anything -- `best minus
+      mean` within a search is the winner's-curse spread, not a gain. See
+      `stage2b.md` "Still unmeasured".
 - [ ] Pruned trials retained in all exported tables.
-- [ ] fANOVA importances exported. Treat a factor sitting on a range boundary as
-      a flat direction, not a result.
+- [x] fANOVA importances exported (2026-09-08, `pb_screening.md` §11.1, zero
+      extra GPU cost -- ran on the 63 COMPLETE trials already in the study):
+      `lr0 0.2657, momentum 0.2400, translate 0.2043, mosaic 0.1402,
+      flipud 0.0735, bgr 0.0685, degrees 0.0079`. Independently confirms
+      §2a-post: `lr0` ranks FIRST here after the screen ranked it inactive.
+      Treat a factor sitting on a range boundary as a flat direction, not a
+      result.
 
 **Cost:** the dominant term. Size it against the GPU actually available.
+
+## Literature check: is there a smarter method, and what should this project
+## actually expect from tuning? (2026-09-08)
+
+Written after three stage-2b searches (TPE, GA, Ray+ASHA) all disagreed with each
+other and with the screen. Before running a fourth search, checked what the
+methods literature says about tuning under exactly this project's constraints:
+977 training images, effect sizes (delta_search ~0.03-0.04, upper bound) close to
+the measurement noise (0.0088 fold-mean, 0.032 single-split test).
+
+### Calibration first: what does the field actually deliver here?
+
+- **Probst, Boulesteix & Bischl, "Tunability: Importance of Hyperparameters of
+  Machine Learning Algorithms"** (large benchmark, 38 datasets): for many
+  algorithms "one should not expect considerable gains from hyperparameter
+  tuning on average" -- tunability varies widely by algorithm and dataset, and
+  some algorithms (random forests) barely move off their defaults.
+- **A directly comparable recent paper: Gill & Rajendran (2026), "Hyperparameter
+  optimization of YOLO using differential evolution, multi-fidelity
+  optimization, and Bayesian optimization," Scientific Reports 16:16117,
+  doi:10.1038/s41598-026-47827-6.** Reports large gains from a DE-then-BO
+  two-stage search (+13.5% to +20.96% mAP50-95) -- but on VisDrone2019 (6,471
+  training images) and their Realm dataset (5,342 training images), 5-7x this
+  project's 977. Read the paper directly (PMC13199439): **it reports zero
+  variance, no repeated seeds, no confidence intervals, no significance
+  testing anywhere** -- every number is a single run. Its own SGD results
+  (Realm: mAP +0.6%, VisDrone: +2.4%, recall NEGATIVE on both) are within what
+  this project would call noise, reported without comment.
+- **Few-shot detection literature** (search summary, arxiv few-shot detection
+  survey material): "performance fluctuations from hyperparameter tuning were
+  generally less than 2%... compared to variances caused by different sampling
+  seeds, such fluctuations are not significant" -- and explicitly, "with few
+  hundred training images, hyperparameter gains tend to be within the noise
+  variance of the problem."
+
+**Reading:** this project's own finding -- effect sizes of the same order as the
+noise floor, on 977 images -- is not a sign of anything done wrong. It is what
+the small-dataset literature predicts, and the honest, noise-quantified version
+of a comparison the published YOLO-HPO literature is not making. That is a
+citable methodological contribution in its own right: most published YOLO HPO
+work does not report variance, so its gains cannot be told apart from selection
+noise, especially on small datasets.
+
+### The specific gap in the pipeline so far: no method here controls for winner's curse
+
+**Nested cross-validation** (`machinelearningmastery.com`/general ML methodology
+literature): "when the same cross-validation procedure and dataset are used to
+both tune AND select a model, it is likely to lead to an optimistically biased
+evaluation... the magnitude of this bias is largest in small-sample,
+high-dimensional settings where the search space is rich relative to the data."
+That is exactly `delta_search = +0.0385` in `stage2b.md` -- trial 89 was picked
+as the max of 101 trials scored on the SAME 5 folds the comparison then used.
+The fix nested CV describes is precisely what `todo.md`'s Stage 3 replication
+step already exists to do (retrain the winner at an independent seed) -- this is
+confirmation the project already has the right next step queued, not a new one.
+
+### Methods that specifically target THIS project's failure modes
+
+1. **Racing / sequential statistical testing (irace, F-race, and specifically
+   Buczak, Groll et al., "Using Sequential Statistical Tests for Efficient
+   Hyperparameter Tuning," AStA Adv. Stat. Anal. 2024, arXiv:2112.12438; their
+   SQRS = Sequential Random/Quasi-Random Search).** Built for exactly this
+   project's evaluation protocol: resampling folds one at a time (this project
+   already does 5-fold), running a sequential test after each fold to DISCARD a
+   configuration once it is statistically dominated, instead of always
+   completing all 5 folds. Controls Type I/II error explicitly, so it does not
+   silently reintroduce false positives the way an unprincipled early-stop
+   would. This is the most directly applicable literature match: no new
+   infrastructure needed, just a per-fold stopping rule layered on the existing
+   `fold_datasets`/`train_one` loop, and it would have let the 45%-collapsed
+   region in the FIRST screen (before `lr0` was fixed) be abandoned after 1-2
+   folds instead of paying for all 5 on every dead row.
+
+2. **Response Surface Methodology (RSM), the textbook second phase after a PB
+   screen** (Lujan-Moreno, Howard et al., "Design of Experiments and Response
+   Surface Methodology to Tune Machine Learning Hyperparameters, with a Random
+   Forest Case-Study," ESWA 2018; also Pannakkong et al. 2022, Math. Probs.
+   Eng., ANN/SVM/DBN case study). The classical DOE pipeline is SCREEN (this
+   project did this, twice) then RSM -- a small quadratic design (Central
+   Composite or Box-Behnken) fit LOCALLY around the promising region -- not a
+   third global black-box search. This project went screening -> TPE/GA/Ray
+   instead of screening -> RSM. Given the screen's own curvature test is
+   overwhelming (t=342, `pb_screening.md` §9.5) -- the textbook trigger for
+   moving to RSM -- a local quadratic design around trial 89's neighbourhood on
+   the ~3 factors that replicate across searches (see `todo.md` §2a-post:
+   `translate` agrees in sign everywhere; `bgr`, `momentum` partially) would
+   directly model the interaction structure a fourth global search cannot.
+
+3. **BOHB, if another multi-fidelity search is wanted** (Falkner, Klein &
+   Hutter, "BOHB: Robust and Efficient Hyperparameter Optimization at Scale,"
+   ICML 2018; confirmed via multiple surveys retrieved). BOHB fits an
+   INDEPENDENT surrogate model PER FIDELITY LEVEL and only uses the
+   highest-fidelity model once enough data exists there. This is the specific,
+   named fix for the failure diagnosed in `stage2b.md` Run 3: plain
+   `search_alg=optuna` under ASHA feeds one TPE model a mix of 10-, 30-, 90- and
+   100-epoch reported values as if they were comparable, and that run's
+   permutation test (p=0.73, no evidence of directed search) is consistent with
+   exactly that kind of corrupted signal. Lower priority than 1-2 given the
+   effect sizes already measured are close to noise regardless of sampler.
+
+4. **Repeated k-fold with multiple partition seeds**, not more search
+   iterations, if the real bottleneck is measurement noise (general small-sample
+   CV literature, consistent with nested-CV sources above). Averaging J over
+   several independent 5-fold partitions (different `kfold_split.py --seed`)
+   shrinks the PARTITION-specific component of variance that a single 5-fold
+   split cannot -- directly attacks the 0.0088 floor itself rather than
+   searching harder against it. Cheap relative to another 100-trial search: N
+   extra folds cost N x the per-fold time, not N x a full search.
+
+5. **Population-Based Training (PBT)** was surveyed and is NOT recommended here.
+   It reuses partly-trained weights and mutates hyperparameters greedily during
+   training, which is a good fit for schedule-like hyperparameters (learning
+   rate decay) but has a documented failure mode of prematurely collapsing
+   toward whatever looks good early (e.g. greedily decaying `lr0` for an
+   immediate metric bump) -- the same class of risk ASHA's grace_period already
+   demonstrated on this project's augmentation-heavy 7-factor space (Run 3,
+   `stage2b.md`), for a method with less principled statistical control than
+   option 1.
+
+### Recommendation, in priority order
+
+1. **Replicate trial 89 at an independent seed** (already queued in Stage 3
+   below) -- this is the single highest-value action and the literature
+   confirms it addresses a real, named bias, not a formality.
+2. **If pursuing further search budget, use racing/sequential testing (item 1
+   above) rather than a fourth global black-box search.** It is compatible with
+   the existing fold loop and directly saves budget on the kind of collapsed
+   region the first screen hit.
+3. **If pursuing a better optimum specifically, do local RSM around trial 89
+   rather than another wide search** -- the curvature test already proved a
+   global first-order/black-box search is fighting a landscape it cannot see.
+4. **Run one repeated-k-fold partition** (a second `kfold_split.py --seed`) on
+   the current leaders to shrink partition variance before making a final
+   accuracy claim, cheaper than more search iterations.
+5. **State the noise-floor finding as a result, not an apology.** It is
+   consistent with the tunability literature and is a more rigorous treatment
+   than the comparable published YOLO-HPO work, which reports large gains with
+   no variance control on datasets several times this size.
 
 ## Stage 3 -- replication and final evaluation
 
 **Question:** Does the winner survive a change of seed, and what does it score on
 the untouched test split?
 
-- [ ] Top-k finalists re-run at an independent seed. Report the search-to-
-      replicate drop per finalist -- last round's leader fell 0.0103, more than
-      the 0.0088 noise floor, which is the winner's curse and worth reporting.
-- [ ] Selection by the predeclared aggregate over both seeds, not the best single
-      run. If the finalist spread is inside the pooled sd, **say so** rather than
-      presenting the leader as a winner.
-- [ ] `--verify` on the SELECTED config, retrained on the full train split, then
-      val and test scored once.
-- [ ] **Control arm.** `tune/control.yaml` -- the tuned recipe with none of the
-      searched values -- decomposing the total into `delta_recipe` and
-      `delta_search`. Without it a tuned-vs-baseline delta is uninterpretable,
-      because the two arms differ in fixed recipe arguments as well as searched
-      ones. Run it in the same session as `--verify`, not months later.
-- [ ] **Paired k-fold**, tuned vs untuned on identical folds, differenced within
-      fold. This is the only comparison here with the power to resolve an effect
-      the size of the one being claimed: five paired deltas and a t-statistic
-      instead of one difference between two 229-image numbers.
-- [ ] `verify.json` records hyperparameters, seed, **environment versions**,
-      **checkpoint path and hash**, val/test metrics, and **per-class metrics**
-      (the baseline table has per-class columns; a final table cannot be
-      like-for-like without them).
+- [x] Top-k finalists re-run at an independent seed (2026-09-08, seed 1 vs
+      search seed 0). NO finalist collapsed: deltas ranged -0.00097 to +0.00660,
+      all near the noise floor -- unlike last round's leader, which fell 0.0103.
+- [x] Selection by the predeclared aggregate over both seeds: trial 89 selected
+      (mean_J 0.42361), but its gap to runner-up trial 37 (0.00333) is INSIDE
+      89's own pooled sd (0.02541) -- reported as a statistically indistinguishable
+      top pair, not a clean single winner, per the predeclared rule.
+- [x] `--verify` on trial 89, retrained on the full train split, val and test
+      scored once:
+          test mAP50:     0.7793 -> 0.7669  (-0.0123)
+          test mAP50-95:  0.4330 -> 0.4397  (+0.0067)
+      Both |delta| < 0.032 noise floor. **NO ACCURACY GAIN DEMONSTRATED** -- the
+      terminal result of this tuning campaign. Full writeup, per-class table,
+      and why this is a legitimate result rather than a failure:
+      `stage2b.md` "Stage 3 -- replication and verify".
+- [x] **Control arm.** Done via `arm_eval.py` (not `tune/control.yaml`, which
+      was never populated this round) in the same session as the searches:
+      `delta_recipe = -0.0174`, `delta_search = +0.0385` (upper bound, on the
+      5-fold J surface -- see `stage2b.md` "Controls measured"). NOTE this
+      decomposes J, not the test-split delta verified above; the two are
+      consistent in direction but J's effect size did not survive to test.
+- [x] **DONE 2026-09-09. Paired k-fold, tuned vs untuned on identical folds,
+      differenced within fold.** Run at seed 1 (neither arm selected on it);
+      the tuned arm's fold scores came from Stage 3 replication, the two
+      control arms were re-run at seed 1 for this test.
+          delta_search  +0.03410  t(4)=3.04  p=0.038  5/5 folds  SIGNIFICANT
+          delta_total   +0.03528  t(4)=3.72  p=0.021  5/5 folds  SIGNIFICANT
+      First significant tuning gain this project has produced (previous round:
+      t=1.48, 3/5, not significant). Winner's curse was modest -- delta_search
+      shrank only 12% moving off the selection seed.
+      **BUT this is the surface tuning was performed on**, and the held-out
+      test split still shows +0.0067 mAP50-95 inside the 0.032 noise floor.
+      Both facts belong in the write-up together. Caveat on delta_total: the
+      baseline-recipe control swings 0.0139 between seeds, larger than the
+      noise floor, so its p-value is optimistic; delta_search is the more
+      trustworthy number. Full analysis: `stage2b.md` "Stage 3b".
+      (Original framing kept for the record:) Paired
+      k-fold, tuned vs untuned on identical folds, differenced within fold.
+      Still the one item on this list with real statistical power for an
+      effect this size -- five paired deltas and a t-statistic instead of one
+      difference between two 229-image numbers, the design that gave the
+      previous round's yolo26n claim what little signal it had (tuning.md
+      §2.4, t=1.48). Needs `kfold_train.py`/`kfold_tuning_paired.py`
+      repointed at `selected.yaml` and the yolo26n head -- see
+      `LOCAL_HANDOFF.md`'s adaptation notes. ~half a day. Revisit once the DSD
+      re-screen (below) either surfaces a new factor worth re-searching or
+      comes back clean -- either outcome changes what config this test should
+      even be run on.
+- [x] `verify.json` completed 2026-09-08 with environment versions (torch
+      2.13.0+cu130, ultralytics 8.4.131, CUDA 13.0), checkpoint sha256, and
+      per-class test metrics -- filled in after the fact since the checkpoint
+      was still on disk, no retraining needed.
 
 ## Stage 4 -- deployment benchmarking
 

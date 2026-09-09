@@ -69,3 +69,28 @@ codebase/data/**/*.npy
 **/run/
 
 *.log
+# --- Derived run artefacts (added while syncing the tuning results) ----------
+# Graphify's AST cache: 386 files that churn on every /graphify run. The graph
+# outputs themselves (graph.json, GRAPH_REPORT.md, manifest.json, cost.json)
+# stay tracked -- only the content-addressed cache is ignored.
+graphify-out/cache/
+
+# Ultralytics writes these beside every training run: 218 MB of the 227 MB
+# under codebase/tune/result, all regenerated from the run itself. The screening
+# and tuning summary plots (effects_halfnormal.png, tune_fitness.png,
+# tune_scatter_plots.png) are deliberately NOT matched here and stay tracked.
+**/train_batch*.jpg
+**/val_batch*.jpg
+**/labels.jpg
+**/labels_correlogram.jpg
+**/multitrain_results.png
+**/results.png
+**/confusion_matrix.png
+**/confusion_matrix_normalized.png
+**/BoxF1_curve.png
+**/BoxP_curve.png
+**/BoxR_curve.png
+**/BoxPR_curve.png
+
+# TensorBoard event streams written by the Ray Tune driver
+**/events.out.tfevents.*

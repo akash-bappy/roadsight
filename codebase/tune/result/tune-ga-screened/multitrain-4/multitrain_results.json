@@ -1,0 +1,24 @@
+{
+  "results": {
+    "data": {
+      "metrics/precision(B)": 0.79005,
+      "metrics/recall(B)": 0.67353,
+      "metrics/mAP50(B)": 0.71333,
+      "metrics/mAP50-95(B)": 0.3875,
+      "val/box_loss": 1.98897,
+      "val/cls_loss": 2.20265,
+      "val/l1_loss": 0.01938,
+      "fitness": 0.3875
+    }
+  },
+  "mean": {
+    "val/cls_loss": 2.20265,
+    "fitness": 0.3875,
+    "val/box_loss": 1.98897,
+    "metrics/mAP50-95(B)": 0.3875,
+    "metrics/mAP50(B)": 0.71333,
+    "metrics/recall(B)": 0.67353,
+    "metrics/precision(B)": 0.79005,
+    "val/l1_loss": 0.01938
+  }
+}
