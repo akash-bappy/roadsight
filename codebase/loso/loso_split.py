@@ -491,10 +491,14 @@ def print_folds(summary: dict) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--val-k", type=int, default=DEFAULT_VAL_K,
-                        help=f"val slice is 1/K of the training seasons (default "
-                             f"{DEFAULT_VAL_K} = {1 / DEFAULT_VAL_K:.1%}, closest to the "
-                             f"{VAL_RATIO:.0%} the hyperparameters were tuned against)")
+    # The percentages have to be escaped: argparse runs every help string through
+    # %-formatting, so a literal '%' from the f-string raises ValueError and takes --help
+    # down with it. Building the text first and doubling the signs afterwards keeps the
+    # formatting readable.
+    _val_k_help = (f"val slice is 1/K of the training seasons (default {DEFAULT_VAL_K} = "
+                   f"{1 / DEFAULT_VAL_K:.1%}, closest to the {VAL_RATIO:.0%} the pooled "
+                   f"train/valid/test partition uses)").replace('%', '%%')
+    parser.add_argument("--val-k", type=int, default=DEFAULT_VAL_K, help=_val_k_help)
     parser.add_argument("--seed", type=int, default=SEED,
                         help=f"tie-break seed for the val carve-out (default {SEED})")
     parser.add_argument("--weight", type=float, default=CLASS_BALANCE_WEIGHT,

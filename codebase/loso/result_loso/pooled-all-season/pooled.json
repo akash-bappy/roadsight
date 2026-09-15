@@ -1,215 +1,215 @@
 {
   "summer": {
-    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/loso/summer/data_matched.yaml",
+    "data": "/home/akashshingha/roadsight/codebase/data/loso/summer/data_matched.yaml",
     "end2end": true,
     "images": 126,
     "instances": 330,
     "metrics": {
       "one2one": {
-        "mAP50-95": 0.5128192417111931,
-        "mAP50": 0.826653866728995,
-        "precision": 0.8714560828834595,
-        "recall": 0.7702702702702703,
+        "mAP50-95": 0.48612955154035287,
+        "mAP50": 0.8076564929156983,
+        "precision": 0.8627155486938488,
+        "recall": 0.7666803570951771,
         "speed_ms": {
-          "preprocess": 0.2954970862317298,
-          "inference": 1.955820862869067,
-          "loss": 0.000957658307419883,
-          "postprocess": 0.08849515154632548
+          "preprocess": 0.18440490396368125,
+          "inference": 1.216916966118983,
+          "loss": 0.0003909041720723349,
+          "postprocess": 0.04629743477654836
         },
         "per_class": {
           "roundabout": {
-            "precision": 0.9631,
-            "recall": 1.0,
-            "mAP50": 0.995,
-            "mAP50-95": 0.76315
+            "precision": 0.93924,
+            "recall": 0.97619,
+            "mAP50": 0.97267,
+            "mAP50-95": 0.75017
           },
           "t_intersection": {
-            "precision": 0.71981,
-            "recall": 0.56081,
-            "mAP50": 0.61711,
-            "mAP50-95": 0.2885
+            "precision": 0.79563,
+            "recall": 0.55242,
+            "mAP50": 0.60738,
+            "mAP50-95": 0.2646
           },
           "x_intersection": {
-            "precision": 0.93146,
-            "recall": 0.75,
-            "mAP50": 0.86785,
-            "mAP50-95": 0.48681
+            "precision": 0.85327,
+            "recall": 0.77143,
+            "mAP50": 0.84292,
+            "mAP50-95": 0.44362
           }
         }
       },
       "one2many": {
-        "mAP50-95": 0.5213982712996806,
-        "mAP50": 0.8389080482701875,
-        "precision": 0.8694693915122965,
-        "recall": 0.7836760453637832,
+        "mAP50-95": 0.491434665804465,
+        "mAP50": 0.829890853541334,
+        "precision": 0.8691470578375552,
+        "recall": 0.784113586775422,
         "speed_ms": {
-          "preprocess": 0.3821407721954442,
-          "inference": 1.255987778431662,
-          "loss": 0.0013112458252599315,
-          "postprocess": 0.5642202782577702
+          "preprocess": 0.17895902847013775,
+          "inference": 0.5502561920337261,
+          "loss": 0.0004482950778707625,
+          "postprocess": 0.27126507345764406
         },
         "per_class": {
           "roundabout": {
-            "precision": 0.99221,
-            "recall": 1.0,
-            "mAP50": 0.995,
-            "mAP50-95": 0.77281
+            "precision": 0.96487,
+            "recall": 0.97619,
+            "mAP50": 0.97381,
+            "mAP50-95": 0.71877
           },
           "t_intersection": {
-            "precision": 0.71257,
-            "recall": 0.5473,
-            "mAP50": 0.64259,
-            "mAP50-95": 0.29605
+            "precision": 0.76633,
+            "recall": 0.57615,
+            "mAP50": 0.65448,
+            "mAP50-95": 0.28818
           },
           "x_intersection": {
-            "precision": 0.90363,
-            "recall": 0.80373,
-            "mAP50": 0.87914,
-            "mAP50-95": 0.49534
+            "precision": 0.87624,
+            "recall": 0.8,
+            "mAP50": 0.86139,
+            "mAP50-95": 0.46735
           }
         }
       }
     }
   },
   "winter": {
-    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/loso/winter/data_matched.yaml",
+    "data": "/home/akashshingha/roadsight/codebase/data/loso/winter/data_matched.yaml",
     "end2end": true,
     "images": 120,
     "instances": 232,
     "metrics": {
       "one2one": {
-        "mAP50-95": 0.3917952623980886,
-        "mAP50": 0.7347447455884034,
-        "precision": 0.834442391160469,
-        "recall": 0.7090835608003306,
+        "mAP50-95": 0.3839675437700561,
+        "mAP50": 0.7142032831082638,
+        "precision": 0.8028627492933232,
+        "recall": 0.6731299927378359,
         "speed_ms": {
-          "preprocess": 0.41345816086201614,
-          "inference": 1.359556470803606,
-          "loss": 0.0012371339835226536,
-          "postprocess": 0.10979208940019211
+          "preprocess": 0.18489767098799348,
+          "inference": 0.5614812059017519,
+          "loss": 0.00040818704292178154,
+          "postprocess": 0.05005792093773683
         },
         "per_class": {
           "roundabout": {
-            "precision": 0.94808,
+            "precision": 0.94649,
             "recall": 1.0,
-            "mAP50": 0.995,
-            "mAP50-95": 0.67331
+            "mAP50": 0.99159,
+            "mAP50-95": 0.66422
           },
           "t_intersection": {
-            "precision": 0.69917,
-            "recall": 0.57647,
-            "mAP50": 0.60239,
-            "mAP50-95": 0.24112
+            "precision": 0.7159,
+            "recall": 0.48235,
+            "mAP50": 0.57453,
+            "mAP50-95": 0.22132
           },
           "x_intersection": {
-            "precision": 0.85608,
-            "recall": 0.55078,
-            "mAP50": 0.60685,
-            "mAP50-95": 0.26096
+            "precision": 0.7462,
+            "recall": 0.53704,
+            "mAP50": 0.57649,
+            "mAP50-95": 0.26636
           }
         }
       },
       "one2many": {
-        "mAP50-95": 0.3952514500362637,
-        "mAP50": 0.7241713443200487,
-        "precision": 0.8542938350708948,
-        "recall": 0.6943714396949989,
+        "mAP50-95": 0.3937447799248478,
+        "mAP50": 0.7267832594083129,
+        "precision": 0.761372884087039,
+        "recall": 0.7153092006033183,
         "speed_ms": {
-          "preprocess": 0.4112545381455372,
-          "inference": 1.4443988407341142,
-          "loss": 0.0012749835150316358,
-          "postprocess": 0.5132934922585264
+          "preprocess": 0.1798127118187646,
+          "inference": 0.5285110479841629,
+          "loss": 0.0004428982113798459,
+          "postprocess": 0.2550976234488189
         },
         "per_class": {
           "roundabout": {
-            "precision": 0.98811,
-            "recall": 1.0,
-            "mAP50": 0.995,
-            "mAP50-95": 0.68522
+            "precision": 0.93155,
+            "recall": 0.97436,
+            "mAP50": 0.99273,
+            "mAP50-95": 0.66695
           },
           "t_intersection": {
-            "precision": 0.73593,
-            "recall": 0.55294,
-            "mAP50": 0.58025,
-            "mAP50-95": 0.24373
+            "precision": 0.6472,
+            "recall": 0.58824,
+            "mAP50": 0.5959,
+            "mAP50-95": 0.23343
           },
           "x_intersection": {
-            "precision": 0.83884,
-            "recall": 0.53017,
-            "mAP50": 0.59726,
-            "mAP50-95": 0.2568
+            "precision": 0.70537,
+            "recall": 0.58333,
+            "mAP50": 0.59173,
+            "mAP50-95": 0.28085
           }
         }
       }
     }
   },
   "autumn": {
-    "data": "/media/ubuntu/ssd/github/roadsight/codebase/data/loso/autumn/data_matched.yaml",
+    "data": "/home/akashshingha/roadsight/codebase/data/loso/autumn/data_matched.yaml",
     "end2end": true,
     "images": 193,
     "instances": 370,
     "metrics": {
       "one2one": {
-        "mAP50-95": 0.4085847841676735,
-        "mAP50": 0.7844870769152991,
-        "precision": 0.8117377152167374,
-        "recall": 0.7309244612697072,
+        "mAP50-95": 0.3590889244298092,
+        "mAP50": 0.6944966847036503,
+        "precision": 0.7764040074893964,
+        "recall": 0.6644479800197933,
         "speed_ms": {
-          "preprocess": 0.39242772769105716,
-          "inference": 1.5056446638595256,
-          "loss": 0.0012413673392386016,
-          "postprocess": 0.10695298494278921
+          "preprocess": 0.1768561760494437,
+          "inference": 0.7970745487071071,
+          "loss": 0.0003928347572761496,
+          "postprocess": 0.0482863587341778
         },
         "per_class": {
           "roundabout": {
-            "precision": 0.97843,
+            "precision": 0.9409,
             "recall": 0.96774,
-            "mAP50": 0.99235,
-            "mAP50-95": 0.60507
+            "mAP50": 0.9781,
+            "mAP50-95": 0.61824
           },
           "t_intersection": {
-            "precision": 0.68722,
-            "recall": 0.66022,
-            "mAP50": 0.68882,
-            "mAP50-95": 0.27796
+            "precision": 0.66573,
+            "recall": 0.5468,
+            "mAP50": 0.58789,
+            "mAP50-95": 0.22843
           },
           "x_intersection": {
-            "precision": 0.76957,
-            "recall": 0.56482,
-            "mAP50": 0.67229,
-            "mAP50-95": 0.34273
+            "precision": 0.72258,
+            "recall": 0.4788,
+            "mAP50": 0.5175,
+            "mAP50-95": 0.2306
           }
         }
       },
       "one2many": {
-        "mAP50-95": 0.41889101476761603,
-        "mAP50": 0.8109951472296842,
-        "precision": 0.8149541975985087,
-        "recall": 0.7837633941229439,
+        "mAP50-95": 0.3699705182969592,
+        "mAP50": 0.7177101119378207,
+        "precision": 0.8452691296319785,
+        "recall": 0.6754685671254393,
         "speed_ms": {
-          "preprocess": 0.37671533145415814,
-          "inference": 1.246268299427559,
-          "loss": 0.0011719536480199488,
-          "postprocess": 0.521514818091621
+          "preprocess": 0.18320695637035245,
+          "inference": 0.5532406883343205,
+          "loss": 0.00042157546843889465,
+          "postprocess": 0.27865425977913827
         },
         "per_class": {
           "roundabout": {
-            "precision": 0.95135,
+            "precision": 0.97891,
             "recall": 0.96774,
-            "mAP50": 0.98885,
-            "mAP50-95": 0.60274
+            "mAP50": 0.965,
+            "mAP50-95": 0.61261
           },
           "t_intersection": {
-            "precision": 0.64926,
-            "recall": 0.74384,
-            "mAP50": 0.72486,
-            "mAP50-95": 0.2852
+            "precision": 0.68111,
+            "recall": 0.5366,
+            "mAP50": 0.61707,
+            "mAP50-95": 0.23731
           },
           "x_intersection": {
-            "precision": 0.84425,
-            "recall": 0.63971,
-            "mAP50": 0.71928,
-            "mAP50-95": 0.36873
+            "precision": 0.87578,
+            "recall": 0.52206,
+            "mAP50": 0.57106,
+            "mAP50-95": 0.25999
           }
         }
       }

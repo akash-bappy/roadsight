@@ -86,10 +86,38 @@ import wandb
 from ultralytics import YOLO
 from ultralytics.utils import LOGGER
 
+import kfold_analysis as ka
 import kfold_train as kf
 import train as baseline
 from kfold_split import METADATA_PATH, SEASON_ORDER
-from kfold_train import _HEADLINE, _stats
+
+# The headline metric list has one definition, in kfold_analysis, so a LOSO row and a
+# k-fold row cannot stop describing the same four quantities.
+_HEADLINE = ka.HEADLINE
+
+
+def _stats(values, rho=None, alpha=0.05):
+    """Fold statistics for the LOSO tables: kfold_analysis.fold_mean, adapted.
+
+    Two adaptations, both deliberate.
+
+    `std` is emitted alongside `sd`. The LOSO tables, figures and W&B keys were written
+    against the older name and read it in a dozen places; renaming them all to chase a
+    two-character difference would touch more code than it clarifies, and an alias that is
+    documented here is cheaper than a rename that is not. Both keys hold the same number.
+
+    `rho` defaults to the analysis block's value rather than kfold's 0.25, because LOSO's
+    geometry is different -- two seasons train, one whole season tests -- and silently
+    correcting a LOSO interval by a k-fold constant would produce a number that is wrong
+    in a way nothing in the output would reveal.
+    """
+    st = ka.fold_mean(values, rho if rho is not None else _RHO, alpha)
+    if st is not None:
+        st['std'] = st.get('sd', 0.0)
+    return st
+
+
+_RHO = 0.47   # replaced from loso.yaml's `analysis.rho` in load_config()
 from season_val import SEASON_COLORS, _bar_labels, _figure_setup, _save_fig, score
 from train import _is_oom, _record_progloss, _release, _summary, _verify
 
@@ -132,16 +160,25 @@ def load_config(path=None):
     output -- while `result_dir`, `paper_dir`, `pooled_weights`, `pooled_reference` and
     `model` name paths inside THIS folder, so the reports stay self-contained.
     """
+    global _RHO
     cfg = kf.load_config(path or CONFIG_PATH, path_keys=('loso_dir', 'project'))
+    # Module-level so the _stats calls scattered through the table and figure code do not
+    # each have to thread it through; set once, here, from the config that is actually in
+    # use rather than from the default above.
+    _RHO = float((cfg.get('analysis') or {}).get('rho', _RHO))
     common = cfg.setdefault('common', {})
     for key in ('result_dir', 'paper_dir', 'pooled_weights', 'pooled_reference'):
         if common.get(key) and not os.path.isabs(common[key]):
             common[key] = str((HERE / common[key]).resolve())
-    # `model` is the exception: a bare `yolo26n.pt` is an Ultralytics model NAME, which it
-    # downloads if absent, so only a value written as a path gets resolved as one.
-    model = common.get('model')
-    if model and not os.path.isabs(model) and (os.sep in model or model.startswith('.')):
-        common['model'] = str((HERE / model).resolve())
+    # `model` is no longer set in loso.yaml -- it comes from the `recipe` block, which
+    # resolve_recipe() fills in during main(). A value left here would be able to name a
+    # different checkpoint from the one the recipe describes, with nothing to catch it, so
+    # it is rejected rather than merged.
+    if common.get('model'):
+        raise SystemExit(
+            "loso.yaml: `common.model` is no longer used -- the checkpoint comes from the "
+            "`recipe` block (family + variant). Remove the key, or change `recipe` if you "
+            "meant to train a different model.")
     return cfg
 
 
@@ -302,11 +339,14 @@ def _run(season, yamls, seed, batch, cfg, facts):
     run_dir = out_root / name
     fold_data = yamls['plain']
 
-    kwargs = {k: v for k, v in {**cfg.get('fixed', {}), **cfg.get('hyp', {})}.items()
+    # The baseline recipe, resolved from train.yaml by the same function kfold_train.py
+    # uses. Formerly `cfg['fixed'] + cfg['hyp']`, i.e. the tuned trial-27 block inherited
+    # from kfold.yaml -- see the note at the top of loso.yaml for why that is gone.
+    kwargs = {k: v for k, v in cfg['recipe']['resolved'].items()
               if k not in kf._CONSUMED}
 
     with wandb.init(project=wb.get('project', 'RoadSight-loso'), name=name,
-                    group=wb.get('group') or f'loso-{Path(common["model"]).stem}',
+                    group=wb.get('group') or f'loso-{cfg["recipe"]["stem"]}',
                     job_type=wb.get('job_type', 'loso'),
                     tags=['loso', f'held_out_{season}', f'seed_{seed}'],
                     config={'held_out_season': season, 'seed': seed, 'batch': batch,
@@ -315,7 +355,7 @@ def _run(season, yamls, seed, batch, cfg, facts):
                                              .get('train', {}).get('images')),
                             'tuned_trial': cfg.get('provenance', {}).get('best_iteration')}):
         baseline._PROGLOSS.clear()   # module-level in train.py; _run() may be re-entered
-        model = YOLO(common['model'])
+        model = kf.WRAPPERS[cfg['recipe']['wrapper']](cfg['recipe']['model'])
         model.add_callback('on_train_start', _verify)
         model.add_callback('on_train_epoch_start', _record_progloss)
         model.add_callback('on_train_end', _summary)
@@ -347,7 +387,7 @@ def train_fold(season, yamls, seed, cfg, facts):
     is visible in the summary rather than sitting in the spread as a fake outlier.
     """
     common = cfg['common']
-    batch = int(float(cfg['hyp']['batch']))
+    batch = int(cfg['recipe']['batch'])
     min_batch = int(common.get('min_batch', 4))
     while True:
         try:
@@ -386,8 +426,17 @@ def _pooled_context(cfg):
     eye: a pooled `matched` score nowhere near this season's own val and test cells means
     the two runs were not measured on one scale.
     """
-    path = Path(cfg['common'].get('pooled_reference') or '')
-    if not path.exists():
+    # `or ''` would make Path('.') -- a directory that exists -- so an unset reference
+    # reached read_text() and raised IsADirectoryError instead of being skipped. The
+    # reference is optional by design (it is context, not part of the comparison), so an
+    # absent one must be a no-op rather than a crash after every fold has trained.
+    raw = cfg['common'].get('pooled_reference')
+    if not raw:
+        return {}
+    path = Path(raw)
+    if not path.is_file():
+        LOGGER.warning(f'[loso] pooled_reference {path} not found -- skipping the '
+                       f'drift-check context; the paired comparison is unaffected')
         return {}
     data = json.loads(path.read_text(encoding='utf-8'))
     head = cfg['common'].get('primary_head', 'one2many')
@@ -502,7 +551,7 @@ def aggregate(cfg, reports, pooled, facts):
     return {
         'generated': datetime.now().isoformat(timespec='seconds'),
         'design': 'leave-one-season-out; each fold trains on two seasons, tests on the third',
-        'model': common['model'], 'primary_head': head,
+        'model': cfg['recipe']['model'], 'primary_head': head,
         'seasons': seasons, 'variants': variants,
         'seeds': sorted({seed for _, seed, _ in reports}),
         'runs': [f'{s}-seed_{seed}' for s, seed, _ in reports],
@@ -519,9 +568,15 @@ def aggregate(cfg, reports, pooled, facts):
             + ', '.join(f'{s}: {by_season[s]["train_pool_images"]}' for s in seasons)
             + ' images), so holding out the largest season is the hardest fold for two '
               'independent reasons -- less training data AND more test data.',
-            'Hyperparameters were tuned on a pooled split that contained every held-out '
-            'season, so each fold inherits a recipe with some sight of its own test '
-            'domain. Retuning per fold is the pure protocol and costs ~87 h.',
+            # Was: "hyperparameters were tuned on a pooled split that contained every
+            # held-out season". That is no longer true -- the arm is the baseline recipe,
+            # read from train.yaml and never fitted to this dataset -- and a caveat that
+            # describes a leak the experiment does not have is worse than no caveat at
+            # all, because a reader discounts the result for the wrong reason.
+            'The recipe is the published baseline, resolved from train.yaml and never '
+            'fitted to this dataset, so no fold inherits hyperparameters chosen with '
+            'sight of its own held-out season. The recipe is identical across folds and '
+            'identical to the k-fold stage, so the two are directly comparable.',
             'Each fold changes the class prior as well as the domain (t_intersection '
             'runs 355-634 instances across seasons), so the per-class rows are the '
             'honest reading of a fold difference.',
@@ -956,12 +1011,22 @@ def main():
                     help='re-aggregate existing checkpoints without retraining')
     ap.add_argument('--no-pooled', action='store_true',
                     help='skip the pooled control (no paired comparison)')
+    ap.add_argument('--device', default=None,
+                    help='CUDA device index, overriding common.device -- for when the '
+                         'configured GPU is busy, or to run folds on both. Changes wall '
+                         'clock, not the metrics.')
     ap.add_argument('--no-provenance-check', action='store_true',
                     help='allow `hyp` to differ from the tuner output (records the fact)')
     args = ap.parse_args()
 
     cfg = load_config(args.config)
-    prov = kf.check_provenance(cfg, enforce=not args.no_provenance_check)
+    if args.device is not None:
+        cfg['common']['device'] = (int(args.device) if str(args.device).isdigit()
+                                   else args.device)
+    # Was a drift check against the tuner's best_hyperparameters.yaml. There is no tuned
+    # block left to drift, so this resolves the baseline recipe instead and records what
+    # every fold actually trained with.
+    prov = kf.resolve_recipe(cfg, enforce=not args.no_provenance_check)
     cfg.setdefault('provenance', {})['check'] = prov
 
     seasons = ([s.strip() for s in args.seasons.split(',') if s.strip()] if args.seasons
@@ -973,7 +1038,8 @@ def main():
 
     if not args.eval:
         LOGGER.info(f'=== {len(folds) * len(seeds)} run(s) | {len(folds)} fold(s) x '
-                    f'{len(seeds)} seed(s) | model={cfg["common"]["model"]} '
+                    f'{len(seeds)} seed(s) | arm={cfg["recipe"]["stem"]} '
+                f'| model={cfg["recipe"]["model"]} '
                     f'| project={cfg["common"]["project"]} ===')
         failed = []
         for season, yamls in folds:

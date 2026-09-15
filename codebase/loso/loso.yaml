@@ -14,7 +14,7 @@
 # `WHAT IT IS NOT` block says so.
 #
 # This is the experiment that can. Three folds, one per season; each trains the
-# tuned recipe from scratch on the other two seasons and is tested on the held-
+# baseline recipe from scratch on the other two seasons and is tested on the held-
 # out one. Nothing about the held-out season reaches the model: not through
 # train, and not through val, which is the door that matters because val selects
 # best.pt. loso_split.py verifies both at build time and refuses to write a tree
@@ -30,7 +30,7 @@
 # ---------------------------
 #   plain     the whole held-out season (386-610 images). The headline.
 #   matched   the held-out season's valid+test images (120-193), which the
-#             POOLED tuned checkpoint never trained on either. Both models are
+#             POOLED baseline checkpoint never trained on either. Both models are
 #             scored here, so the seen-vs-unseen gap is a difference on ONE set
 #             of images rather than a subtraction across two.
 #   val       the fold's own validation slice, from the two TRAINING seasons.
@@ -55,19 +55,51 @@
 # -------------------------------------------------------
 # Three folds is three points, the folds train on unequal pools (806-1030
 # images, so holding out autumn is the hardest fold for two independent
-# reasons), and `hyp` below was tuned on a pooled split that CONTAINED every
-# held-out season. loso_train.py writes all three into the summary as
-# `caveats`, because each one is a way to over-read the result.
+# reasons). loso_train.py writes the caveats into the summary, because each is
+# a way to over-read the result -- and the sharpest of them is not about the
+# recipe at all: season is assigned from visual appearance, not the calendar,
+# so summer's held-out images share a capture day with its own training pool
+# 100% of the time and autumn's 61%. ONLY WINTER IS CAMPAIGN-DISJOINT, which
+# makes the effective number of clean folds 1, not 3.
 # =============================================================================
 
-inherit_from: ../kfold/kfold.yaml
-inherit: [fixed, hyp, provenance]
-# The tuned recipe has one definition, in kfold.yaml, and this inherits it
-# whole. Copying it would let the k-fold and LOSO experiments drift into
-# training different models while still being compared to each other.
-# `provenance` comes across too, so loso_train.py can run kfold_train's drift
-# check against the tuner's own best_hyperparameters.yaml — see the note at the
-# end of this file about what that check does and does not certify here.
+# -----------------------------------------------------------------------------
+# RECIPE — read from train.yaml, never copied, and the SAME arm kfold validates
+# -----------------------------------------------------------------------------
+# This block replaces an `inherit_from: ../kfold/kfold.yaml` that pulled the
+# TUNED `hyp` (trial 27 of the 100-trial search). Hyperparameter search is out
+# of scope for this study, and the pipeline only chains if every stage validates
+# one model:
+#
+#     baseline benchmark  ->  k-fold validation  ->  LOSO  ->  edge benchmark
+#
+# A LOSO stage on a tuned recipe would report a different model from the one the
+# k-fold stage put an error bar on, and the two tables could not be read
+# together. So this resolves the recipe exactly as kfold_train.py does -- from
+# train.yaml's `common` minus the keys train.py consumes, then the family
+# overrides -- and there is no second copy to drift from.
+#
+# The old inheritance also carried a caveat that is now GONE rather than
+# managed: the tuned hyperparameters were searched on data/data.yaml, whose
+# train split contains summer, winter AND autumn, so every LOSO fold inherited
+# a recipe tuned with sight of its own held-out season. The baseline recipe was
+# never fitted to this dataset's seasons at all, so that leak does not exist
+# here. Say so in the paper -- it is a strictly cleaner protocol, not merely a
+# simpler one.
+# -----------------------------------------------------------------------------
+recipe:
+  source: train/train.yaml
+  family: yolo26
+  variant: n                # yolo26n, the deployed model and the arm the
+                            # baseline benchmark and the k-fold stage both
+                            # report. Must match kfold.yaml's `recipe`.
+
+overrides:                  # runtime only; loso_train.py aborts on any key that
+                            # changes what is measured.
+  plots: false
+  cache: true
+  save_json: false
+  verbose: true
 
 common:
 
@@ -122,11 +154,27 @@ common:
                             # Where the manuscript's \input{} points. Set to
                             # null to stop writing into the paper tree.
 
-  pooled_weights: best.pt   # The all-season tuned checkpoint, the control in
-                            # the paired comparison. Same file season_val.py
-                            # scored (md5 c9048a710db9f2c1277726720fed1d12).
+  pooled_weights: ../run/recipe/yolo26n/yolo26n/weights/best.pt
+                            # The control in the paired comparison: the BASELINE
+                            # all-season checkpoint from the benchmark sweep.
+                            #
+                            # Was `best.pt`, a tuned all-season checkpoint that is
+                            # no longer in the tree. Pointing at the baseline is
+                            # not a workaround, it is the correction: the LOSO
+                            # arm now trains the baseline recipe, so its control
+                            # must be the same recipe trained on all three
+                            # seasons. A tuned control against a baseline arm
+                            # would put the recipe difference and the season
+                            # difference into one number.
 
-  pooled_reference: result/season_summary.json
+  pooled_reference:         # null: season_val.py has not been run on the
+                            # baseline checkpoint, so there is no per-season
+                            # reference to print beside the paired rows. The
+                            # comparison does not depend on it -- it re-measures
+                            # the pooled model on `matched` under `val:` below --
+                            # and a stale tuned reference would be worse than
+                            # none. Re-point it after running season_val.py.
+  _pooled_reference_unused: result/season_summary.json
                             # season_val.py's output, read for context: the
                             # per-season val and test cell numbers this model
                             # already scored. The paired comparison does NOT
@@ -137,15 +185,17 @@ common:
                             # cells means the two runs are not comparable and
                             # something in `val:` has drifted.
 
-  model: ../yolo26n.pt      # Must match kfold.yaml's `common.model` and
-                            # tune.yaml's `train.model`. Path-relative because
-                            # loso_train.py runs from codebase/season/.
+                            # NOTE: `model` is no longer set here. The
+                            # checkpoint comes from the `recipe` block above
+                            # (family + variant -> stem), resolved against the
+                            # repo root and weights/, so this file cannot name a
+                            # different model from the one the recipe describes.
 
   device: 0                 # explicit: raises if CUDA is absent rather than
                             # silently training on CPU.
 
   min_batch: 4              # floor for the OOM-halving retry, as in kfold.yaml.
-                            # The starting batch is hyp.batch (8).
+                            # The starting batch is the recipe's (16).
 
   seeds: [0, 1, 2]          # Three, unlike kfold.yaml's one, and the reason is
                             # the whole design. There are only 3 LOSO folds, and
@@ -175,22 +225,63 @@ val:
   save_json: false
   verbose: false            # per-class rows are captured from r.summary() anyway
 
+# -----------------------------------------------------------------------------
+# ANALYSIS — the overlap correction, at LOSO's geometry
+# -----------------------------------------------------------------------------
+analysis:
+
+  alpha: 0.05
+
+  # rho = n_heldout / n_train, averaged over the three folds. MEASURED from
+  # loso_split.py's own composition, not estimated:
+  #
+  #     summer   420 / 850 = 0.494
+  #     winter   386 / 883 = 0.437
+  #     autumn   610 / 677 = 0.901     <- the hard fold, twice over
+  #     mean                  0.611
+  #
+  # LOSO's geometry is NOT k-fold's and this must never be copied from
+  # kfold.yaml (0.25): a fold trains on two seasons and tests on the whole
+  # third, so the held-out share is roughly 2.4x larger. The autumn fold is
+  # extreme -- it trains on the smallest pool AND holds out the largest season,
+  # which is the same confound the caveats at the foot of this file name.
+  #
+  # Rebuild the folds and this must be recomputed; `python loso_split.py
+  # --dry-run` prints the counts it is derived from.
+  #
+  # With only THREE folds the interval is wide whatever correction is applied.
+  # That is a property of the design, not of the estimator, and it is reported
+  # as wide rather than quietly narrowed.
+  rho: 0.61
+
+  # Three folds, three seeds. The fold is the resampling unit: seeds are
+  # averaged within their fold before any interval is computed, because two
+  # seeds share a training pool entirely and are not independent samples of it.
+  # The seed spread is reported separately -- it is what distinguishes "this
+  # season is hard" from "this run was unlucky", which with only 3 folds is the
+  # distinction the whole design rests on.
+  seed_aggregation: within_fold
+
 wandb:
   project: RoadSight-loso-yolo26n
   job_type: loso
   summary_run: true
 
 # -----------------------------------------------------------------------------
-# WHAT THE PROVENANCE CHECK DOES NOT CERTIFY HERE
+# WHAT REMAINS A CAVEAT, NOW THAT THE TUNING LEAK IS GONE
 # -----------------------------------------------------------------------------
-# It confirms `hyp` is trial 27 of the 100-trial search, unchanged. It does not
-# make those hyperparameters innocent of the held-out season: the search ran on
-# data/data.yaml, whose train split contains summer, winter and autumn images,
-# so every fold inherits a recipe tuned with some sight of its own test domain.
+# The recipe is no longer tuned, so the old "every fold inherits hyperparameters
+# fitted with sight of its own held-out season" caveat no longer applies. Three
+# limitations survive it and loso_train.py writes all three into the summary as
+# `caveats`, because each is a way to over-read the result:
 #
-# The honest alternative is retuning inside each fold — 3 x 100 trials, ~87 h at
-# the measured search rate — which buys a cleaner protocol for a result whose
-# error bars are set by having three folds, not by hyperparameter bias. So the
-# recipe is held fixed across folds, which is the standard choice, and the
-# limitation is stated in the summary rather than papered over.
+#   1. THREE FOLDS. Three points set the error bars, and no correction fixes
+#      that. An interval here is wide and should be quoted as wide.
+#   2. UNEQUAL TRAINING POOLS. The folds train on 806-1030 images, so holding
+#      out autumn is the hardest fold for two independent reasons at once --
+#      less training data AND a different domain -- and those cannot be
+#      separated by this design.
+#   3. SEASON IS NOT THE ONLY THING THAT CHANGES. Held-out seasons differ in
+#      capture campaign as well as in weather, so "season shift" here means the
+#      compound of both.
 # -----------------------------------------------------------------------------

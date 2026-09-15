@@ -1,35 +1,30 @@
 # =============================================================================
-# roadsight — K-fold cross-validation configuration
+# roadsight — K-fold cross-validation of the BASELINE recipe
 # =============================================================================
 #   python kfold_train.py                # every fold, train + evaluate
 #   python kfold_train.py --folds 0,3    # a subset (resume a killed sweep)
-#   python kfold_train.py --eval         # re-aggregate existing checkpoints
+#   python kfold_train.py --eval         # re-score existing checkpoints
+#   python kfold_analysis.py             # statistics + tables, no GPU
 #
-# WHY THIS EXISTS
-# ---------------
-# tune.py finished a 100-trial search (105,505 s) and printed its own verdict:
+# WHAT THIS ANSWERS
+# -----------------
+# The baseline benchmark (result/baseline/baseline_report.md) reports every
+# model on ONE 70:15:15 partition. A single split gives a point and no error
+# bar, and the split-to-split standard deviation measured across that 17-run
+# sweep was 0.032 mAP50-95 -- large enough that most of the gaps in that table
+# are not resolvable. This experiment trains the SAME baseline recipe on five
+# site-grouped folds and reports mean, standard deviation and a confidence
+# interval, so the headline number the paper quotes carries its uncertainty.
 #
-#     vs untuned yolo26n (test, one2many):
-#       mAP50    0.7993 -> 0.8133  (+0.0140)
-#       mAP50-95 0.4523 -> 0.4686  (+0.0163)
-#     NOTE: |delta| is inside the 0.032 split-to-split standard deviation
-#     measured across the 17-run sweep. Treat a gain this size as unproven
-#     without repeated seeds or k-fold.
-#
-# Both deltas are half the noise floor. This config is the k-fold half of that
-# sentence: train the tuned recipe on all K folds and report mean +/- std, so
-# the +0.016 is either resolved above the noise or reported as a tie. A single
-# tuned number is not evidence and must not be quoted alone in the paper.
+# ONE ARM. There is no tuned arm and no comparison: hyperparameter search is
+# out of scope for this study. Anything that looks like a tuning claim does not
+# belong in this directory -- see kfold/README.md.
 #
 # The folds come from kfold_split.py (site-grouped, stratified, symlinked):
 #   K=5, seed 42, w=0.5, 1187 pooled train+valid images, 229 test images held
 #   out of every fold, 0 capture sites spanning a fold boundary.
 # Rebuild them with `python kfold_split.py -k 5 --seed 42 --weight 0.5` before
 # changing anything here; kfold_train.py reads the tree, it does not create it.
-#
-# Precedence, least to most specific: fixed < hyp < CLI overrides.
-# `fixed` and `hyp` are both forwarded to model.train() verbatim, minus the
-# keys kfold_train.py consumes itself (see _CONSUMED there).
 # =============================================================================
 
 common:
@@ -40,45 +35,37 @@ common:
 
   test_data: data/data.yaml # The held-out test split, and the ONLY place it is
                             # used. It is not in any fold, so scoring all K
-                            # checkpoints on it gives K independent samples of
-                            # the SAME quantity — which is what makes a standard
+                            # checkpoints on it gives K samples of the SAME
+                            # quantity — which is what makes a standard
                             # deviation meaningful. See eval_splits below.
 
-  project: run/kfold        # run/kfold/fold_i-seed_s/ per run, plus the
-                            # aggregate tables at the top level.
+  project: run/kfold-baseline
+                            # run/kfold-baseline/fold_i-seed_s/ per run. Named
+                            # for the arm so a future tuned sweep, if this
+                            # project ever runs one, cannot land in the same
+                            # tree and be aggregated together by accident.
 
   device: 0                 # explicit: raises if CUDA is absent rather than
                             # silently training on CPU.
 
-  model: yolo26n.pt         # DEFERRED: tune/tune.yaml now targets yolo11s, which
-                            # the validation-split gate carries forward. This
-                            # file, its `hyp` and everything under run/kfold
-                            # still describe the COMPLETED yolo26n
-                            # cross-validation and remain internally consistent;
-                            # they are not yet regenerated for yolo11s.
-                            # Normally must match tune.yaml's `train.model`. The tuned
-                            # values below are a joint optimum for THIS
-                            # architecture at THIS resolution; transplanting
-                            # them onto yolo26s/m is a new search, not a
-                            # cheaper one.
-
   min_batch: 4              # floor for the OOM-halving retry. The starting
-                            # batch is hyp.batch (8), not set here — batch was
-                            # a searched gene and belongs with the search
-                            # result, not with the runtime settings.
+                            # batch is the recipe's (16) — it is not set here,
+                            # because it belongs to the recipe and this file
+                            # does not own the recipe.
 
   seeds: [0]                # One run per (fold, seed). K folds x 1 seed = 5
-                            # runs ~ 5 x 45 min on the 2080 Ti.
+                            # runs.
                             #
                             # Folds and seeds measure DIFFERENT variances and
-                            # the summary reports them apart: across folds at
+                            # the analysis reports them apart: across folds at
                             # fixed seed is data variance (which images you
                             # trained on), across seeds at fixed fold is
                             # optimisation variance (init, batch order, augment
                             # draws). The 0.032 figure that motivated this run
                             # is split-to-split, i.e. the first kind. Add
-                            # [0, 1, 2] only if you also need the second — it
-                            # triples the wall clock.
+                            # [0, 1, 2] if you also need the second — it
+                            # triples the wall clock and kfold_analysis.py
+                            # picks up the extra runs with no config change.
 
   eval_splits: [test, val]  # ORDER IS THE REPORTING ORDER, and `test` leads
                             # deliberately.
@@ -91,190 +78,124 @@ common:
                             # a SELECTION statistic, biased upward by however
                             # many epochs it got to pick from — the same
                             # argument train.yaml makes for the baseline sweep.
-                            # It is still recorded, and the summary marks it
+                            # It is still recorded, and the analysis marks it
                             # `selection_statistic: true`, because the val-test
                             # gap per fold is itself a useful overfitting
-                            # readout. Do not quote it as the CV result.
-                            #
-                            # Drop `val` here if you want fold training to be
-                            # scored only on genuinely unseen data.
+                            # readout and is reported as a paired contrast.
 
   primary_head: one2many    # Which head the summary table quotes. Both are
-                            # always measured and stored per fold.
+                            # always measured and stored per fold, and the
+                            # analysis reports the head difference as a paired
+                            # within-fold contrast.
                             # one2many = NMS (end2end=False), one2one = NMS-free.
-                            # one2many is what we deploy and is the more
-                            # accurate of the two on this dataset at every
-                            # scale measured so far (tuned checkpoint, test:
-                            # 0.4686 vs 0.4595 mAP50-95).
 
 # -----------------------------------------------------------------------------
-# PROVENANCE — where `hyp` came from
+# RECIPE — read from train.yaml, never copied
 # -----------------------------------------------------------------------------
-# kfold_train.py re-reads best_hyperparameters and ABORTS if `hyp` below has
-# drifted from it, so this block is a checked claim rather than a comment. Pass
-# --no-provenance-check to run a hand-edited `hyp` (an ablation, say); the
-# override is recorded in the summary either way.
+# This experiment is only meaningful if the folds are trained with the SAME
+# recipe that produced the baseline table. A copied block would satisfy that on
+# the day it was written and silently stop the first time train.yaml changed,
+# and a k-fold run against a drifted recipe produces a number that means
+# nothing and looks exactly like a number that means something.
+#
+# So kfold_train.py READS train.yaml and resolves the recipe the way train.py
+# does -- `common` minus the keys train.py consumes, then the family overrides
+# on top (train/train.py:335-337). There is no second copy to drift from. The
+# resolved recipe is written into every run's summary, so what a fold actually
+# trained with is recoverable from the output alone.
 # -----------------------------------------------------------------------------
-provenance:
-  best_hyperparameters: run/tune/RoadSight-tune-yolo26n-100/fine-tune-20260822-165605-100/best_hyperparameters.yaml
-  tune_config: tune/tune.yaml
-  iterations: 100
-  best_iteration: 27        # best fitness observed at trial 27 of 100
-  best_fitness: 0.42785     # = val mAP50-95, one2one head, data/data.yaml
-  search_wall_clock_s: 105504.80
-  # The tuned checkpoint re-scored on the held-out test split (tune.py's
-  # verify.json). These are the single-run numbers this k-fold exists to put
-  # error bars on — kfold_train.py prints its aggregate against them.
-  tuned_single_run_test:
-    one2many: {mAP50: 0.8133, mAP50-95: 0.4686}
-    one2one:  {mAP50: 0.8007, mAP50-95: 0.4595}
-  untuned_baseline_test:    # run/recipe/yolo26n, test split, one2many head
-    one2many: {mAP50: 0.7993, mAP50-95: 0.4523}
-  noise_floor: 0.032        # split-to-split std over the 17-run sweep. A
-                            # fold-mean delta smaller than this is a tie.
+recipe:
+  source: train/train.yaml
+  family: yolo26            # picks up `optimizer: MuSGD` from the family
+                            # overrides. Must match the model below.
+  variant: n                # yolo26n: the deployed model, and the one the
+                            # paper's efficiency argument is built on. At
+                            # 2.50 M params / 5.78 GFLOPs it is also the only
+                            # scale where 5 folds x 100 epochs is an overnight
+                            # run rather than a week.
 
 # -----------------------------------------------------------------------------
-# FIXED TRAINING ARGS — not searched, and not free to change
+# OVERRIDES — the only places this run deviates from the baseline recipe
 # -----------------------------------------------------------------------------
-# Copied from tune.yaml's `train:` block. The tuned values in `hyp` are a joint
-# optimum CONDITIONAL on every setting here: they were evolved against MuSGD at
-# imgsz 640 with nbs 64 and cos_lr on. Change one of these and `hyp` is no
-# longer the search result, it is 23 arbitrary numbers. Anything altered here
-# invalidates the provenance block above.
+# Every key here is a deliberate, justified deviation, and kfold_train.py
+# ABORTS if one of them touches a key that changes what is being measured
+# (optimizer, schedule, augmentation, resolution). Runtime-only keys are
+# allowed; anything else has to be argued in this comment first.
 # -----------------------------------------------------------------------------
-fixed:
-
-  task: detect
-  mode: train
-  pretrained: true          # transfer learning — essential at ~950 images/fold
-  fraction: 1.0             # <1.0 only for smoke tests
-
-  # --- schedule -------------------------------------------------------------
-  epochs: 100               # Same budget the search ran under. lrf and
-                            # warmup_epochs are both fractions OF this number,
-                            # so raising it silently rescales two tuned genes.
-                            # A longer production retrain is a separate run.
-
-  patience: 20              # Matches tune.yaml, and the reasoning there holds
-                            # unchanged: E2ELoss ramps the NMS head's loss
-                            # weight DOWN across training (o2m 0.8 -> 0.1), so
-                            # stopping early leaves MORE weight on the head we
-                            # deploy, not less. train.yaml uses patience=100
-                            # instead because the baseline sweep reports both
-                            # heads and must not freeze the ramp mid-flight.
-                            # Here we report one2many, so 20 is safe — and it
-                            # must equal the tuning value regardless, since
-                            # early stopping shapes which config wins.
-
-  close_mosaic: 0           # Measured negative on this dataset (yolo26s mean
-                            # mAP50-95 .4110 over epochs 81-90 vs .4027 over
-                            # 91-100). Held fixed during the search because it
-                            # interacts with the `mosaic` gene; held fixed here
-                            # for the same reason.
-
-  # --- resolution & normalisation -------------------------------------------
-  imgsz: 640                # Source images are 960x640, so this letterboxes to
-                            # 640x427 and discards a third of the linear
-                            # resolution. Native 960 would fit this GPU at
-                            # batch 16 (~5.9 GB) but is a different search.
-  nbs: 64                   # accumulate = round(64/batch) = 8 at the tuned
-                            # batch of 8, holding the effective batch at 64.
-  rect: false               # must stay false — incompatible with mosaic
-  multi_scale: 0.0
-
-  # --- optimizer ------------------------------------------------------------
-  optimizer: MuSGD          # NEVER 'auto'. At ~950 imgs x 100 epochs / batch 8
-                            # the step count sits under build_optimizer's 10000
-                            # threshold, so 'auto' picks AdamW and *explicitly
-                            # ignores lr0 and momentum* — silently voiding two
-                            # tuned genes. Naming MuSGD also enables the 3x
-                            # head-LR boost. train.py's _verify callback runs on
-                            # every fold and logs both — `[verify] optimizer=...
-                            # head-boost N groups / M params` — so a silently
-                            # wrong optimizer is visible in the fold log rather
-                            # than only in the final number.
-  cos_lr: true
-
-  freeze:                   # null = train everything. Aerial nadir imagery is
-                            # far from COCO, so freezing is likely to hurt.
-
-  # --- runtime / determinism ------------------------------------------------
-  workers: 8
-  deterministic: true       # folds must differ by data, not by cuDNN kernel
-                            # selection — that is the whole measurement
-  amp: true
+overrides:
+  plots: false              # 5 folds x full plot generation, none of which is
+                            # read. Affects artifacts only, not metrics.
   cache: true               # ~950 x 960x640x3 ~ 1.7 GB RAM per fold. Set to
                             # 'disk' or false if RAM-constrained; it changes
                             # nothing but wall clock.
-  compile: false
-  single_cls: false
-  resume: false             # fold-level resume is --folds, not this
-  profile: false
+  save_json: false
   verbose: true
 
-  # --- validation & artifacts ----------------------------------------------
-  val: true
-  split: val                # the FOLD's val, i.e. the held-out fold
-  save: true
-  save_period: -1
-  save_json: false
-  plots: false              # 5 folds x full plot generation. Turn on for a
-                            # single production retrain, not for the sweep.
-  iou: 0.7                  # NMS IoU; affects the one2many path only
-  max_det: 300              # far above the ~1 instance/image here
-  half: false
+# -----------------------------------------------------------------------------
+# ANALYSIS — what kfold_analysis.py computes
+# -----------------------------------------------------------------------------
+analysis:
 
-  # --- augmentation held fixed (the rest is tuned in `hyp`) -----------------
-  bgr: 0.0
-  cutmix: 0.0               # an intersection's class is global road topology;
-                            # pasting a rectangle mid-junction creates
-                            # unlabelled or mislabelled topology
-  copy_paste: 0.0           # guaranteed no-op: YOLODataset drops segments when
-                            # task='detect', and CopyPaste returns early on
-                            # empty segments
-  auto_augment: randaugment # classification-only — no effect on detect
-  erasing: 0.4              # classification-only — no effect on detect
+  result_dir: kfold/result  # JSON + Markdown + CSV. The JSON is the source of
+                            # record; the paper is authored from it.
 
-# -----------------------------------------------------------------------------
-# TUNED HYPERPARAMETERS
-# -----------------------------------------------------------------------------
-# VERBATIM from best_hyperparameters.yaml (trial 27/100, fitness 0.42785).
-# Do not round, do not tidy, do not reorder: kfold_train.py compares this block
-# against the source file key-for-key and aborts on any difference. If you want
-# to change a value, change it here AND pass --no-provenance-check, so the
-# summary records that the run was not the tuned config.
-#
-# `batch` is a tuned gene (searched over {8,16,24,32}) and stays here with the
-# rest of the result. kfold_train.py consumes it as the starting batch for the
-# OOM-halving retry; a retry rewrites it and the per-fold verify.json records
-# the batch actually used, so a silently-halved fold is visible in the summary.
-# -----------------------------------------------------------------------------
-hyp:
-  batch: 8.0
-  lr0: 0.01001
-  lrf: 0.01629
-  momentum: 0.92081
-  weight_decay: 9.0e-05
-  warmup_epochs: 3.20652
-  warmup_momentum: 0.82694
-  warmup_bias_lr: 0.11663
-  box: 5.87073
-  cls: 0.37656
-  hsv_h: 0.03902
-  hsv_s: 0.7292
-  hsv_v: 0.29277
-  degrees: 0.00546
-  translate: 0.10654
-  scale: 0.56449
-  shear: 0.0
-  perspective: 7.0e-05
-  flipud: 0.00052
-  fliplr: 0.43991
-  mosaic: 0.46361
-  mixup: 0.007
+  alpha: 0.05
+
+  # NADEAU-BENGIO OVERLAP CORRECTION.
+  #
+  # This matters for a ONE-ARM result too, and that is easy to miss. The K fold
+  # scores are not independent draws: any two folds' training sets share
+  # (K-2)/(K-1) = 75% of their images at K=5, and on top of that all K
+  # checkpoints are scored on the SAME 229 test images. Both channels
+  # correlate the K scores positively, so the ordinary t interval
+  # `mean +/- t * s/sqrt(K)` is TOO NARROW and the confidence interval the
+  # paper quotes would be overconfident.
+  #
+  # Nadeau & Bengio (2003) -- whose paper is titled "Inference for the
+  # Generalization Error", i.e. exactly this problem, not only the two-arm case
+  # -- replace 1/K with (1/K + rho) in the variance of the mean.
+  #
+  # rho = n_val / n_train over the materialised folds. From
+  # data/folds/kfold_report.json: mean val 237.4, mean train 949.6 -> 0.2500.
+  # Rebuild the folds at a different K and this MUST be recomputed; 0.25 is
+  # correct for K=5 and for nothing else.
+  #
+  # At K=5, rho=0.25 the corrected interval is sqrt(0.45/0.2) = 1.50x wider
+  # than the naive one. Both are reported; the corrected one is what the paper
+  # quotes.
+  rho: 0.25
+
+  # Paired within-fold contrasts. Both are legitimate at one arm because both
+  # compare two readings of the SAME checkpoint, so the fold is a true block
+  # and no second training run is involved.
+  contrasts:
+    - id: head
+      description: NMS (one2many) vs NMS-free (one2one), same weights
+      split: test
+    - id: split
+      description: fold-val minus test, per fold — the overfitting readout
+      head: one2many
+
+  # Non-parametric interval on the fold mean, reported beside the t interval.
+  # At K=5 the t interval leans on a normality assumption that five points
+  # cannot support; the percentile bootstrap makes no such assumption. They
+  # usually agree, and a disagreement is worth seeing.
+  bootstrap:
+    resamples: 10000
+    seed: 42
+
+  # Reported as context, never as a threshold to test against. The 0.032 is the
+  # single-split spread across the 17-run baseline sweep — the figure that
+  # motivated this experiment and the one the paper should cite when it
+  # explains why a single split was not enough.
+  context:
+    single_split_noise_floor: 0.032
+    baseline_single_split_test:   # run/recipe/yolo26n, test split, one2many
+      mAP50: 0.779
+      mAP50-95: 0.433
 
 wandb:
-  project: RoadSight-kfold-yolo26n
+  project: RoadSight-kfold-baseline
   job_type: kfold
   summary_run: true         # one extra run holding the aggregate, so the
                             # mean +/- std is in W&B and not only on disk
