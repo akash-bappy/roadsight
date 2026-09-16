@@ -198,6 +198,7 @@ Method reference: https://docs.ultralytics.com/modes/benchmark
 import argparse
 import hashlib
 import json
+import os
 import platform
 import random
 import re
@@ -210,6 +211,17 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+# Ultralytics' AutoBackend calls check_requirements(("onnx", "onnxruntime-gpu" if cuda
+# else "onnxruntime")) when it loads an ONNX model, and check_requirements pip-installs
+# whatever is missing unless YOLO_AUTOINSTALL is false. A sweep that installs packages
+# into its own venv mid-run is not reproducible: the stack banner is written once at the
+# start and would no longer describe the interpreter that produced the later rows. On
+# this Orin it is also actively wrong -- the PyPI aarch64 onnxruntime-gpu wheels carry no
+# sm_87 cubins and no PTX, so the install succeeds and then every CUDA kernel launch
+# fails with cudaErrorNoKernelImageForDevice. Pinned before any ultralytics import,
+# including in the workers, which inherit this environment.
+os.environ.setdefault('YOLO_AUTOINSTALL', 'false')
+
 HERE = Path(__file__).resolve().parent      # codebase/bench, copied to the board whole
 # The checkpoint sits beside this script, so the default needs no repo layout.
 DEFAULT_MODEL = 'best.pt'
@@ -217,15 +229,36 @@ DEFAULT_MODEL = 'best.pt'
 # this folder plus an image tree.
 DEFAULT_DATA = '../data/data.yaml'
 
-# half= and int8= are booleans on benchmark(), so each precision is its own call.
-PRECISIONS = {
-    32: {},                    # baseline; no quantization flags
-    16: {'half': True},
-    8: {'int8': True},
-}
+# Ultralytics 8.4.x replaced the two boolean precision flags with one `quantize=`
+# scheme: `half=True` becomes `quantize=16`, `int8=True` becomes `quantize=8`, and
+# FP32 is `quantize=None`. The old flags still work -- cfg._handle_deprecation()
+# forwards them onto `quantize` -- but they no longer appear anywhere in the export
+# table, which is what silently broke precision_supported(). Both spellings are kept
+# so one bench.py reads either release; quantize_api() decides which is live.
+PRECISIONS_QUANTIZE = {32: {}, 16: {'quantize': 16}, 8: {'quantize': 8}}
+PRECISIONS_LEGACY = {32: {}, 16: {'half': True}, 8: {'int8': True}}
 # The `valid_args` entry a format must declare for the precision to reach the
-# exporter at all. FP32 needs nothing, which is why it has no entry here.
+# exporter at all, on releases that predate `quantize`. FP32 needs nothing, which is
+# why it has no entry here. On `quantize` releases every format declares the single
+# `quantize` argument and the per-precision authority moves to the exporter's
+# FP16_FORMATS / INT8_FORMATS sets instead; see precision_supported().
 PRECISION_ARG = {16: 'half', 8: 'int8'}
+
+
+def quantize_api():
+    """Does this Ultralytics release take `quantize=`, or the legacy `half=`/`int8=`?
+
+    Read from benchmark()'s own signature rather than from a version number, because
+    the version is a proxy and the signature is the thing actually being called.
+    """
+    import inspect
+    from ultralytics.utils.benchmarks import benchmark
+    return 'quantize' in inspect.signature(benchmark).parameters
+
+
+def precision_kwargs(bits):
+    """The benchmark()/predict() keyword arguments that select `bits`."""
+    return (PRECISIONS_QUANTIZE if quantize_api() else PRECISIONS_LEGACY)[bits]
 
 # The line onnx2engine() logs immediately before builder.build_serialized_network().
 # It is the only place TensorRT states the precision it actually built, so it is the
@@ -471,10 +504,36 @@ def _version(*dists):
     """
     from importlib.metadata import PackageNotFoundError, version
     for dist in dists:
+        if dist.endswith('*'):                  # CUDA-suffixed family, see below
+            found = _version_globbed(dist[:-1])
+            if found:
+                return found
+            continue
         try:
             return version(dist)
         except PackageNotFoundError:
             continue
+    return None
+
+
+def _version_globbed(prefix):
+    """Version of the first installed distribution whose name starts with `prefix`.
+
+    NVIDIA renames its wheels per CUDA major -- TensorRT has shipped as `tensorrt`,
+    `tensorrt-cu12` and now `tensorrt_cu13` -- so a fixed candidate list goes stale
+    on the next toolkit and reports a present TensorRT as absent. That is a silent
+    provenance hole rather than a crash: the run still happens, and the banner
+    understates what built the engine. Matching the family by prefix survives the
+    rename. Names are compared with '-' and '_' folded, because both spellings occur.
+    """
+    from importlib.metadata import distributions
+    norm = prefix.replace('-', '_').lower()
+    for dist in distributions():
+        name = (dist.metadata['Name'] or '').replace('-', '_').lower()
+        # Skip the split-out `_bindings` / `_libs` payload wheels: they carry the
+        # same version as the umbrella package but are not what `import` resolves.
+        if name.startswith(norm) and not name.endswith(('_bindings', '_libs')):
+            return dist.version
     return None
 
 
@@ -491,7 +550,7 @@ def software_stack():
         ('ultralytics', ('ultralytics',)),
         ('torch', ('torch',)),
         ('torchvision', ('torchvision',)),
-        ('tensorrt', ('tensorrt', 'tensorrt-cu12', 'tensorrt_lean')),
+        ('tensorrt', ('tensorrt', 'tensorrt-cu*', 'tensorrt_lean')),
         ('onnxruntime', ('onnxruntime-gpu', 'onnxruntime')),
         ('openvino', ('openvino',)),
         ('mnn', ('MNN',)),
@@ -700,21 +759,46 @@ def export_table():
     cols = {c: list(formats[c]) for c in FORMAT_COLUMNS}
     table = {}
     for i, arg in enumerate(cols['Argument']):
-        table[arg] = {'name': cols['Format'][i], 'suffix': cols['Suffix'][i],
+        table[arg] = {'arg': arg, 'name': cols['Format'][i],
+                      'suffix': cols['Suffix'][i],
                       'valid_args': list(cols['Arguments'][i]),
                       'cpu': bool(cols['CPU'][i]), 'gpu': bool(cols['GPU'][i])}
     return table
 
 
+def quantize_format_sets():
+    """{16: FP16_FORMATS, 8: INT8_FORMATS} on releases that have them, else None.
+
+    On a `quantize=` release these frozensets are the exporter's own answer to "can
+    this format be built at this precision", and validate_args() asserts against
+    exactly them. `valid_args` cannot answer it any more: every quantizable format
+    declares the one `quantize` argument whether it supports FP16, INT8 or both.
+    """
+    from ultralytics.engine import exporter
+    sets = {16: getattr(exporter, 'FP16_FORMATS', None),
+            8: getattr(exporter, 'INT8_FORMATS', None)}
+    return None if None in sets.values() else sets
+
+
 def precision_supported(entry, bits):
     """Can this format receive this precision flag at all?
 
-    FP32 is always available. Anything else must appear in the format's own
-    `valid_args`, otherwise Ultralytics drops the flag without a word and the
-    resulting row is the FP32 model wearing another label. PyTorch declares no
-    export arguments at all, so it is an FP32 reference row and nothing more.
+    FP32 is always available. Anything else must be declared by the exporter,
+    otherwise Ultralytics either drops the flag without a word -- leaving an FP32
+    model wearing another label -- or fails the export on an assert. PyTorch
+    declares no export arguments at all, so it is an FP32 reference row and nothing
+    more.
+
+    The authority moved in 8.4.x: pre-`quantize` releases name `half`/`int8` in each
+    format's `valid_args`, `quantize` releases keep per-precision format sets on the
+    exporter module. Ask whichever one this release provides.
     """
-    return bits == 32 or PRECISION_ARG[bits] in entry['valid_args']
+    if bits == 32:
+        return True
+    sets = quantize_format_sets()
+    if sets is not None:
+        return entry['arg'] in sets[bits]
+    return PRECISION_ARG[bits] in entry['valid_args']
 
 
 def runnable(entry):
@@ -961,9 +1045,11 @@ def sustained(artifact, task, frames, imgsz, device, bits, seconds):
     try:
         from ultralytics import YOLO
         net = YOLO(str(artifact), task=task)
-        flags = PRECISIONS[bits]
+        # predict() takes the same precision spelling as export on both APIs, but
+        # only FP16 is a runtime choice: an INT8 artifact carries its quantization,
+        # so the FP32 default is what a deployed pipeline would pass.
         kw = dict(imgsz=imgsz, device=device, verbose=False,
-                  half=bool(flags.get('half')))
+                  **(precision_kwargs(bits) if bits == 16 else {}))
         for i in range(8):                                  # settle the backend
             net.predict(frames[i % len(frames)], **kw)
         count, end = 0, time.time() + seconds
@@ -1031,7 +1117,7 @@ def worker(args):
     try:
         df = benchmark(model=Path(args.model), data=str(args.data), imgsz=args.imgsz,
                        device=args.device, format=args.worker_format,
-                       **PRECISIONS[bits], **extra)
+                       **precision_kwargs(bits), **extra)
         records = df.to_dicts()
         row = records[0] if records else {}
         row.pop(' ', None)          # per-call row number, meaningless once merged
@@ -1108,8 +1194,10 @@ def run(args, model, data, table, providers, log_path):
             continue
         for bits in args.precisions:
             if args.precision_filter and not precision_supported(entry, bits):
-                print(f'  skip {entry["name"]} {label(bits)}: format declares '
-                      f'{entry["valid_args"] or "no export arguments"}', flush=True)
+                why = ('the exporter does not list it as a '
+                       f'{label(bits)} format' if quantize_format_sets() is not None
+                       else f'format declares {entry["valid_args"] or "no export arguments"}')
+                print(f'  skip {entry["name"]} {label(bits)}: {why}', flush=True)
                 continue
             pairs.append((arg, bits))
 
@@ -1123,15 +1211,26 @@ def run(args, model, data, table, providers, log_path):
     if args.precision_filter and not args.formats:
         for bits in args.precisions:
             if bits != 32 and not any(b == bits for _, b in pairs):
-                declared = sorted({a for e in table.values() for a in e['valid_args']})
+                sets = quantize_format_sets()
+                if sets is not None:
+                    read = (f'the exporter\'s {label(bits)} format set came back as '
+                            f'{sorted(sets[bits]) or "empty"}')
+                else:
+                    declared = sorted({a for e in table.values()
+                                       for a in e['valid_args']})
+                    read = (f'the arguments read back were '
+                            f'{declared or "empty for every format"}')
                 raise SystemExit(
                     f'--precisions asked for {label(bits)} but not one of '
-                    f'{len(table)} formats declares {PRECISION_ARG[bits]!r}. The '
-                    f'arguments read back were {declared or "empty for every format"}, '
-                    f'which means export_formats() was not parsed as expected rather '
-                    f'than that this board supports no {label(bits)} export. Fix '
-                    f'export_table(), or pass --no-precision-filter to sweep anyway '
-                    f'and rely on the artifact hash to catch a flag that did nothing.')
+                    f'{len(table)} formats supports it. This is a read failure, not '
+                    f'a capability gap: TensorRT, ONNX and OpenVINO support FP16, '
+                    f'and those three plus MNN support INT8, on every release this '
+                    f'script handles. Here {read}. Fix export_table() / '
+                    f'precision_supported() -- note that 8.4.x moved the authority '
+                    f'from each format\'s valid_args to the exporter\'s '
+                    f'FP16_FORMATS and INT8_FORMATS sets -- or pass '
+                    f'--no-precision-filter to sweep anyway and rely on the artifact '
+                    f'hash to catch a flag that did nothing.')
 
     total = len(pairs) * args.repeat
     print(f'\n{len(pairs)} pair(s) x {args.repeat} repeat(s) = {total} worker run(s)',
