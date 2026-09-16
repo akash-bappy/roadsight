@@ -7,19 +7,40 @@ and writes one JSON record plus one Markdown report per run.
 
     python bench.py                                  # FP32 + FP16 + INT8
     python bench.py --precisions 32 8                # skip FP16
-    python bench.py --format engine                  # one format only
+    python bench.py --formats engine onnx ncnn       # a chosen subset
     python bench.py --repeat 5 --warmup-seconds 60
-    python bench.py --require-power-mode MAXN        # refuse a mis-configured board
+    python bench.py --require-power-mode MAXN --require-locked-clocks
 
 THIS FOLDER IS WHAT YOU COPY TO THE BOARD
 -----------------------------------------
     bench.py                    this script
-    best.pt                     the tuned checkpoint, copied from run/tune/
+    best.pt                     the BASELINE-RECIPE checkpoint, from run/recipe/
     result/                     JSON + Markdown + build log, PER BOARD
 
-best_hyperparameters.yaml is deliberately NOT here. What lr0 or mosaic the search
-settled on cannot change an export's size or its latency, so it would be a file
-nobody reads.
+WHICH CHECKPOINT, AND WHY IT IS NOT THE TUNED ONE
+-------------------------------------------------
+`loso.yaml` states the chain this stage closes:
+
+    baseline benchmark  ->  k-fold validation  ->  LOSO  ->  edge benchmark
+
+and the rule that makes it a chain: "the pipeline only chains if every stage
+validates one model. A LOSO stage on a tuned recipe would report a different
+model from the one the k-fold stage put an error bar on, and the two tables
+could not be read together." The same applies here, at the end of it.
+
+So this is the baseline recipe resolved from `train/train.yaml`, exactly as
+`kfold_train.py` and LOSO resolve it -- NOT `run/tune/`'s trial 27, which is
+what this folder carried until 2026-09-16 and what produced every archived
+report. Trial 27 came from the genetic tuner, whose search was later shown
+indistinguishable from a random reordering of its own trials (p = 0.20), and the
+tuning round's own terminal verdict was that no accuracy gain was demonstrated
+and that hyperparameter search is out of scope. An edge table whose mAP column
+came from it could not be read beside the k-fold headline.
+
+The hyperparameters themselves are deliberately NOT copied here. What lr0 or
+mosaic the recipe settled on cannot change an export's size or its latency, so
+it would be a file nobody reads; `model_md5` in each report ties the numbers to
+the exact weights instead.
 
 It has no imports from the rest of the repo, deliberately: a Pi or an Orin gets
 this directory and the dataset, and nothing else. `--data` defaults to
@@ -99,14 +120,50 @@ in ways benchmark() cannot detect, and neither was visible in its output.
 8. The results are tagged with the board, written as JSON and Markdown, and all
    paths resolve relative to this file so it runs from any cwd.
 
+9. A CPU-ONLY FORMAT IS BENCHMARKED ON THE CPU. benchmark() asserts each format's
+   own capability flag against the device it is given, so `--device cuda:0` makes
+   it refuse OpenVINO, LiteRT and ExecuTorch outright with `inference not
+   supported on GPU`. The archived Orin NX sweep lost OpenVINO and ExecuTorch
+   that way while the Pi, on `--device cpu`, measured both, so the boards were
+   being compared over different sets of backends and the reason appeared only in
+   the log. Each pair now gets the device its format can actually use.
+
+10. INT8 IS NOT CALIBRATED ON THE SPLIT IT IS SCORED ON. The exporter draws
+    calibration images from the same yaml benchmark() validates with, and that
+    yaml has had `val:` rewritten to the test split, so the default would quantize
+    the model against the exact images its mAP is then measured on. `--calib-split`
+    (default `train`) names the calibration set explicitly, and equal --split and
+    --calib-split is refused.
+
+11. DEPLOYABILITY IS MEASURED, NOT INFERRED. benchmark()'s latency excludes
+    preprocessing and NMS, so `FPS_median` is an upper bound on what a deployed
+    pipeline reaches. After each successful pass the export is driven end to end
+    over real frames for `--power-seconds`, giving `sustained_fps` beside board
+    watts, millijoules per frame and resident memory. Power comes from the board's
+    own INA rails and is simply absent where there are none, as on a Pi.
+
+12. THE OPERATING STATE IS CHECKED, NOT ONLY RECORDED. `--require-locked-clocks`
+    refuses a board whose min and max frequencies differ; MAXN with unlocked
+    clocks is what the archived NX actually ran, at 306 of 918 GPU MHz. Throttling
+    during the sweep, a large thermal rise, unverifiable precisions and formats
+    that produced nothing are collected into a `warnings` section in both outputs,
+    and a condition that invalidates the comparison sets a non-zero exit code.
+
+13. A PASS CANNOT HANG THE SWEEP, AND A DEAD FORMAT IS NOT RETRIED. Each pass has
+    `--timeout` seconds; roughly half the formats in the table cannot run on a Pi
+    or a Jetson at all, so a pair that fails once is not attempted again unless
+    `--retry-failed` says so. Every export is deleted before the next pass, so no
+    hash can describe a file an earlier pass produced.
+
 READING THE NUMBERS
 -------------------
 "Inference time (ms/im)" is model inference only: preprocessing and
 postprocessing are excluded. That matters when comparing YOLO26 against the
 others, since its NMS-free head means its postprocessing is about 0.1 ms where
 the YOLO families spend 1.2 to 1.6 ms, and that difference does not appear in
-this column. For an end-to-end latency claim, add the postprocess figure from
-validation.
+this column. `sustained_fps` is the end-to-end figure measured on the same
+export, preprocessing and NMS included; it is the one a real-time claim rests on,
+and `FPS_median` is always the more flattering of the two.
 
 The `backend_device` column, not `device`, says where a row actually ran.
 `--device cuda:0` is the device REQUESTED; ONNX without a CUDA execution
@@ -116,12 +173,24 @@ reader to compare a CPU number against a TensorRT number as if both used the GPU
 
 WHAT THE mAP COLUMN IS
 ----------------------
-NOT a full test evaluation. benchmark() validates at batch=1 conf=0.001 through
-whichever head the export baked in, which on this checkpoint lands about 0.013
-below tune.py's published test figure, for every format including PyTorch. So
-compare formats against each other and against the PyTorch row in the same
-report; a gap against the paper's accuracy table is that offset, not a
-quantization loss.
+NOT a full test evaluation, and NOT the head the paper quotes.
+
+benchmark() validates at batch=1 conf=0.001 through whichever head the export
+baked in, and for YOLO26 that is the NMS-FREE one2one head. Measured on this
+checkpoint 2026-09-16: the PyTorch row here reads 0.4289, which is its one2one
+test score (0.42894) to four decimals, while the same weights score 0.45227
+through the one2many/NMS head -- and one2many is what `train.py` reports and what
+the k-fold headline quotes. The ~0.023 between them is a head, not a harness
+offset and not a quantization loss.
+
+So compare formats against each other and against the PyTorch row in the same
+report, which is the same weights through the same head. Do not read any of them
+against `result/kfold_results.md` without saying which head each is.
+
+The paper's headline is the k-fold mean over this recipe, not this checkpoint's
+own test score: one checkpoint trained on one split cannot carry an error bar.
+For the record, this checkpoint scores test mAP50-95 0.4523 (one2many) against
+the k-fold mean of 0.4487, 95% CI [0.4193, 0.4782].
 
 Method reference: https://docs.ultralytics.com/modes/benchmark
 """
@@ -132,15 +201,17 @@ import json
 import platform
 import random
 import re
+import shutil
 import statistics
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent      # codebase/bench, copied to the board whole
-# The tuned checkpoint sits beside this script, so the default needs no repo layout.
+# The checkpoint sits beside this script, so the default needs no repo layout.
 DEFAULT_MODEL = 'best.pt'
 # One level up, inside the checkout. Overridden with --data on a board that only has
 # this folder plus an image tree.
@@ -160,6 +231,17 @@ PRECISION_ARG = {16: 'half', 8: 'int8'}
 # It is the only place TensorRT states the precision it actually built, so it is the
 # difference between a reported FP16 row and an observed one.
 TRT_PRECISION_RE = re.compile(r'building (INT8|FP16|FP32) engine')
+# The exporter's closing banner names the file it actually wrote. Read rather than
+# reconstructed from the model stem, because the stem-plus-suffix guess is wrong for
+# the whole TFLite family: `tflite` is written to `<stem>_saved_model/<stem>_float32
+# .tflite` (or _float16 / _int8), not to `<stem>.tflite`, so the guess hashed a path
+# that never exists and the precision evidence for LiteRT was silently unavailable.
+EXPORT_PATH_RE = re.compile(r'yolo predict task=\S+ model=(\S+)')
+# benchmark() catches its own exceptions and reports them through LOGGER.error, so
+# without this the reason a format failed exists only in the .log. Twenty-four rows
+# of the archived Orin NX sweep failed with `inference not supported on GPU` and the
+# JSON recorded no reason at all.
+BENCH_FAIL_RE = re.compile(r'Benchmark failure for [^:]+: (.+)')
 # Marker the worker uses to hand its one row back to the parent over stdout, so the
 # rest of Ultralytics' very chatty output can go to the log untouched.
 ROW_MARKER = '@@BENCH_ROW@@'
@@ -251,35 +333,50 @@ def power_mode():
 
 
 def _gpu_freq():
-    """(current, max, governor) for the integrated GPU, in MHz, or Nones.
+    """(current, min, max, governor) for the integrated GPU, in MHz, or Nones.
 
     Orin exposes the GPU as a devfreq node named after its bus address. Globbing
     for '*.gpu' keeps this working across Orin variants and JetPack releases
     rather than hardcoding 17000000.gpu.
+
+    `min` is read because it, not `cur`, is what says whether the clocks are
+    locked: `jetson_clocks` works by raising min_freq to max_freq. The archived
+    Orin NX sweep passed `--require-power-mode MAXN` and then ran with the GPU at
+    306 of 918 MHz, which no field in that report made visible.
     """
     for base in sorted(Path('/sys/class/devfreq').glob('*.gpu')):
-        cur, mx = _read(base / 'cur_freq'), _read(base / 'max_freq')
-        gov = _read(base / 'governor')
+        cur, mn = _read(base / 'cur_freq'), _read(base / 'min_freq')
+        mx, gov = _read(base / 'max_freq'), _read(base / 'governor')
         if cur:
-            return (int(cur) // 1_000_000, int(mx) // 1_000_000 if mx else None, gov)
-    return None, None, None
+            mhz = lambda v: int(v) // 1_000_000 if v else None      # noqa: E731
+            return mhz(cur), mhz(mn), mhz(mx), gov
+    return None, None, None, None
 
 
 def _cpu_state():
-    """(online cores, min observed MHz, max observed MHz, governor).
+    """(online cores, min observed MHz, max observed MHz, governor, locked).
 
     Reported per sweep phase because a board that drops cores or downclocks
     between the first and last format produces a table whose rows are not
-    comparable with each other, let alone with another board's.
+    comparable with each other, let alone with another board's. `locked` compares
+    every core's scaling_min_freq against its scaling_max_freq, which is what
+    `jetson_clocks` and the Pi's `performance` governor both produce.
     """
     online = _read('/sys/devices/system/cpu/online')
     gov = _read('/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor')
-    freqs = []
-    for f in sorted(Path('/sys/devices/system/cpu').glob('cpu[0-9]*/cpufreq/scaling_cur_freq')):
+    freqs, bounds = [], []
+    root = Path('/sys/devices/system/cpu')
+    for f in sorted(root.glob('cpu[0-9]*/cpufreq/scaling_cur_freq')):
         value = _read(f)
         if value:
             freqs.append(int(value) // 1000)
-    return online, (min(freqs) if freqs else None), (max(freqs) if freqs else None), gov
+    for d in sorted(root.glob('cpu[0-9]*/cpufreq')):
+        lo, hi = _read(d / 'scaling_min_freq'), _read(d / 'scaling_max_freq')
+        if lo and hi:
+            bounds.append(lo == hi)
+    locked = all(bounds) if bounds else None
+    return (online, (min(freqs) if freqs else None), (max(freqs) if freqs else None),
+            gov, locked)
 
 
 def _temps():
@@ -311,26 +408,38 @@ def device_state():
     name, mode_id = power_mode()
     if name:
         state['power_mode'] = f'{name} (id {mode_id})' if mode_id else name
-    cur, mx, gov = _gpu_freq()
+    cur, gmin, mx, gov = _gpu_freq()
     if cur is not None:
         state['gpu_mhz'] = f'{cur} of {mx} max' if mx else str(cur)
+        if gmin is not None and mx is not None:
+            state['gpu_locked'] = 'yes' if gmin == mx else f'no (min {gmin} of {mx})'
         if gov:
             state['gpu_governor'] = gov
-    online, lo, hi, cgov = _cpu_state()
+    online, lo, hi, cgov, clocked = _cpu_state()
     if online:
         state['cpu_online'] = online
     if hi is not None:
         state['cpu_mhz'] = f'{lo} to {hi}' if lo != hi else str(hi)
     if cgov:
         state['cpu_governor'] = cgov
+    if clocked is not None:
+        state['cpu_locked'] = 'yes' if clocked else 'no'
     temps = _temps()
     if temps:
         state['thermal'] = temps
-    # jetson_clocks needs root for --show on some releases; a permission error here
-    # is itself worth recording, because it means nobody verified the clocks.
+    watts = read_power_w(power_rails())
+    if watts is not None:
+        state['board_watts'] = f'{watts:.2f}'
+    # jetson_clocks --show prints the machine name first and the clock state after,
+    # so the old `splitlines()[0]` recorded 'SOC family:tegra234' -- true, and silent
+    # about the only thing the field exists to answer. Keep the lines that name a
+    # clock instead. Needs root on some releases; a permission error is itself worth
+    # recording, because it means nobody verified the clocks.
     clocks = _sh(['jetson_clocks', '--show'])
     if clocks:
-        state['jetson_clocks'] = clocks.splitlines()[0][:120]
+        wanted = [ln.strip() for ln in clocks.splitlines()
+                  if any(k in ln for k in ('GPU', 'MinFreq', 'MaxFreq', 'Online'))]
+        state['jetson_clocks'] = ' | '.join(wanted)[:400] or clocks.splitlines()[0][:120]
     tegra = _read('/etc/nv_tegra_release')
     if tegra:
         state['tegra_release'] = tegra.splitlines()[0][:120]
@@ -420,7 +529,148 @@ def onnx_providers():
         return None
 
 
+# --------------------------------------------------------------------------- power
+
+
+def power_rails():
+    """{rail label: (kind, path, path)} for every board power rail sysfs exposes.
+
+    A latency table on its own does not establish that a model is deployable on a
+    battery or a PoE budget, so the board's own INA monitors are read. JetPack 5
+    and 6 expose them through hwmon as `in<N>_label` with `in<N>_input` (mV) and
+    `curr<N>_input` (mA); JetPack 4 exposes them through iio as `rail_name_<N>`
+    with `in_power<N>_input` (mW). A Raspberry Pi has no equivalent rail, so this
+    returns {} there and every power field is simply absent from that board's
+    report rather than guessed at.
+    """
+    rails = {}
+    for base in sorted(Path('/sys/class/hwmon').glob('hwmon*')):
+        for label_file in sorted(base.glob('in*_label')):
+            idx = label_file.name[2:-6]                     # 'in3_label' -> '3'
+            label = _read(label_file)
+            if not (label and idx.isdigit()):
+                continue
+            volt, curr = base / f'in{idx}_input', base / f'curr{idx}_input'
+            watt = base / f'power{idx}_input'
+            if volt.exists() and curr.exists():
+                rails[label] = ('mv_ma', volt, curr)
+            elif watt.exists():
+                rails[label] = ('uw', watt, None)
+    for base in sorted(Path('/sys/bus/i2c/drivers').glob('ina3221x/*/iio:device0')):
+        for name_file in sorted(base.glob('rail_name_*')):
+            idx = name_file.name.rsplit('_', 1)[-1]
+            label, watt = _read(name_file), base / f'in_power{idx}_input'
+            if label and watt.exists():
+                rails[label] = ('mw', watt, None)
+    return rails
+
+
+def read_power_w(rails):
+    """Board power in watts right now, or None where no rail is exposed.
+
+    A rail whose label names the board input (VDD_IN, POM_5V_IN) already totals
+    the others, so it is used alone; adding it to its own children would double
+    count. Without such a rail the individual rails are summed, which is the
+    closest available figure for board draw.
+    """
+    values = {}
+    for label, (kind, a, b) in rails.items():
+        try:
+            if kind == 'mv_ma':
+                values[label] = int(_read(a)) * int(_read(b)) / 1e6
+            elif kind == 'mw':
+                values[label] = int(_read(a)) / 1e3
+            else:
+                values[label] = int(_read(a)) / 1e6
+        except (TypeError, ValueError):
+            continue
+    if not values:
+        return None
+    for label, watts in values.items():
+        if '_IN' in label.upper():
+            return watts
+    return sum(values.values())
+
+
+class PowerSampler:
+    """Mean and peak board watts over a timed region, sampled in a thread.
+
+    Used only around the steady-state inference loop, never around an export: a
+    figure that averaged a TensorRT build together with inference would describe
+    neither. Degrades to empty when the board exposes no rail.
+    """
+
+    def __init__(self, interval=0.25):
+        self.rails = power_rails()
+        self.interval = interval
+        self.samples = []
+        self._stop = threading.Event()
+        self._thread = None
+
+    def __enter__(self):
+        if self.rails:
+            self._thread = threading.Thread(target=self._loop, daemon=True)
+            self._thread.start()
+        return self
+
+    def _loop(self):
+        while not self._stop.is_set():
+            watts = read_power_w(self.rails)
+            if watts is not None:
+                self.samples.append(watts)
+            self._stop.wait(self.interval)
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=2)
+        return False
+
+    def result(self):
+        if not self.samples:
+            return {}
+        return {'power_w_mean': round(statistics.mean(self.samples), 2),
+                'power_w_max': round(max(self.samples), 2),
+                'power_samples': len(self.samples)}
+
+
+def peak_rss_mb():
+    """This process's high-water RSS in MB, or None off Linux.
+
+    Recorded per pass because a format that is fast and does not fit is not
+    deployable. VmHWM covers the export too, which is the peak the board has to
+    survive; the steady-state figure is taken separately during inference.
+    """
+    value = _read('/proc/self/status')
+    for line in (value or '').splitlines():
+        if line.startswith('VmHWM:'):
+            try:
+                return round(int(line.split()[1]) / 1024, 1)
+            except (IndexError, ValueError):
+                return None
+    return None
+
+
+def rss_mb():
+    """This process's resident set right now, in MB, or None off Linux."""
+    for line in (_read('/proc/self/status') or '').splitlines():
+        if line.startswith('VmRSS:'):
+            try:
+                return round(int(line.split()[1]) / 1024, 1)
+            except (IndexError, ValueError):
+                return None
+    return None
+
+
 # ------------------------------------------------------------------- format table
+
+
+# Columns export_formats() must provide. Named, not positional: see export_table().
+FORMAT_COLUMNS = ('Format', 'Argument', 'Suffix', 'CPU', 'GPU', 'Arguments')
+# Columns benchmark() must return. Everything downstream keys off these exact
+# strings -- `'✅' in row['Status❔']` decides what reaches the summary at all -- so a
+# renamed column would empty the table rather than error. Checked in the worker.
+ROW_COLUMNS = ('Format', 'Status❔', 'Size (MB)', 'Inference time (ms/im)')
 
 
 def export_table():
@@ -428,13 +678,31 @@ def export_table():
 
     Read rather than hardcoded, because `valid_args` is the authority on which
     precisions a format can even receive, and it changes between releases.
+
+    Columns are taken BY NAME. An earlier version unpacked the dict positionally
+    (`name, arg, suffix, cpu, gpu, valid_args, *_`), which is only correct while
+    Ultralytics keeps `Arguments` sixth. Key order is not part of that API: 8.4.60
+    returns Format/Argument/Suffix/CPU/GPU/Arguments/Env, and one column inserted
+    ahead of `Arguments` silently binds valid_args to the wrong list, at which
+    point `precision_supported()` answers False for every format and the sweep
+    quietly degrades to FP32 with a skip line as its only trace. That is what
+    produced the FP32-only archived sweeps. A missing column now aborts.
     """
     from ultralytics.engine.exporter import export_formats
     formats = export_formats()
+    missing = [c for c in FORMAT_COLUMNS if c not in formats]
+    if missing:
+        raise SystemExit(
+            f'export_formats() is missing {missing}; it returned {list(formats)}. '
+            f'This Ultralytics release changed the schema bench.py reads, so the '
+            f'per-format precision support cannot be determined. Update '
+            f'FORMAT_COLUMNS rather than letting the sweep run without it.')
+    cols = {c: list(formats[c]) for c in FORMAT_COLUMNS}
     table = {}
-    for name, arg, suffix, cpu, gpu, valid_args, *_ in zip(*formats.values()):
-        table[arg] = {'name': name, 'suffix': suffix, 'valid_args': list(valid_args),
-                      'cpu': bool(cpu), 'gpu': bool(gpu)}
+    for i, arg in enumerate(cols['Argument']):
+        table[arg] = {'name': cols['Format'][i], 'suffix': cols['Suffix'][i],
+                      'valid_args': list(cols['Arguments'][i]),
+                      'cpu': bool(cols['CPU'][i]), 'gpu': bool(cols['GPU'][i])}
     return table
 
 
@@ -447,6 +715,36 @@ def precision_supported(entry, bits):
     export arguments at all, so it is an FP32 reference row and nothing more.
     """
     return bits == 32 or PRECISION_ARG[bits] in entry['valid_args']
+
+
+def runnable(entry):
+    """Can `benchmark()` run inference on this format on this machine at all?
+
+    A format that declares neither CPU nor GPU inference (RKNN, Axelera, DEEPX,
+    Qualcomm QNN) fails the same capability assert whichever device it is given,
+    so every pass it is offered costs a full Ultralytics import to produce a row
+    that was never obtainable. Skipping them is what keeps a three-precision
+    sweep inside a working afternoon on a Pi.
+    """
+    return bool(entry['cpu'] or entry['gpu'])
+
+
+def worker_device(entry, device):
+    """The device to hand the worker for this format, which is not always --device.
+
+    benchmark() asserts the format's own capability flag against the device it is
+    given: with device=cuda it raises `inference not supported on GPU` for every
+    CPU-only format. On the archived Orin NX sweep that removed OpenVINO and
+    ExecuTorch -- both of which exported and ran fine on the Pi -- so the Jetson
+    tables were missing exactly the CPU backends the Pi table had, and the reason
+    appeared only in the log. A CPU-only format is now benchmarked on the CPU,
+    which is where it would run in deployment regardless of what --device said.
+    """
+    if device.startswith('cpu'):
+        return device
+    if entry['gpu']:
+        return device
+    return 'cpu' if entry['cpu'] else device
 
 
 def backend_device(arg, device, providers):
@@ -469,12 +767,68 @@ def backend_device(arg, device, providers):
 
 
 def artifact_path(model, suffix):
-    """Where Ultralytics puts the export for a given suffix.
+    """Fallback guess at where Ultralytics puts the export for a given suffix.
 
     Suffixes are either a real extension ('.engine') or a directory tag
-    ('_ncnn_model'), so this cannot use with_suffix() alone.
+    ('_ncnn_model'), so this cannot use with_suffix() alone. It is a guess and
+    not the authority: the TFLite family writes into the SavedModel directory
+    under a precision-dependent name, so `export_path()` reads the exporter's own
+    banner first and falls back here only when there is none.
     """
     return Path(str(Path(model).with_suffix('')) + suffix)
+
+
+def export_path(log_text, model, suffix):
+    """The file the exporter says it wrote, or the stem-plus-suffix guess.
+
+    `<stem>.tflite` never exists -- the real artifact is `<stem>_saved_model/
+    <stem>_float32.tflite`, `_float16` or `_int8` -- so hashing the guess made the
+    precision evidence for LiteRT permanently empty and its cells permanently
+    `FP16?`. The banner names the actual path for every format that can be
+    re-loaded, which is every format benchmarked here.
+    """
+    found = EXPORT_PATH_RE.search(log_text)
+    if found:
+        path = Path(found.group(1))
+        if path.exists():
+            return path
+    return artifact_path(model, suffix)
+
+
+# Everything beside the checkpoint that a pass may leave behind is deleted before
+# the next one starts, so these are the extensions it must never touch.
+KEEP_SUFFIXES = {'.pt', '.py', '.yaml', '.yml', '.md', '.json', '.log', '.txt'}
+
+
+def clean_artifacts(model, table):
+    """Delete every export beside the checkpoint before a pass runs.
+
+    Three defects need this. A failed export leaves the previous pass's file in
+    place, so a hash taken afterwards reports an older precision as this one's
+    evidence. The TFLite family writes into `<stem>_saved_model/`, which
+    `digest()` hashes whole, so a LiteRT pass changes the SavedModel artifact's
+    hash and -- with pair order shuffled -- SavedModel's own FP32 baseline stops
+    being reproducible between repeats. And several exporters encode the
+    precision in the filename (`<stem>_int8.onnx`, `<stem>_float16.tflite`), so a
+    name-per-suffix sweep would leave them behind entirely.
+
+    Matching is therefore by stem prefix, minus the extensions a working
+    directory is expected to hold. benchmark() re-exports unconditionally, so
+    every pass starting from the checkpoint alone costs disk churn and nothing
+    else.
+    """
+    model = Path(model)
+    for path in sorted(model.parent.glob(model.stem + '*')):
+        if path == model or (path.is_file() and path.suffix.lower() in KEEP_SUFFIXES):
+            continue
+        try:
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+        except OSError:
+            pass                                    # read-only or in use: the hash
+                                                    # still identifies what was built
 
 
 def digest(path):
@@ -540,26 +894,95 @@ def data_for_split(data, split, out_dir, slug):
     return out
 
 
-def warmup(model, imgsz, device, seconds):
+def sample_images(data, count):
+    """A few real images from the yaml's scored split, for warmup and power.
+
+    Real frames, not a blank array: NMS cost scales with the number of detections
+    a frame produces, and a deployability figure taken on an empty image
+    understates the postprocessing the deployed pipeline actually pays. Returns
+    [] when the tree cannot be read, and the callers fall back to a blank frame.
+    """
+    try:
+        import yaml
+        cfg = yaml.safe_load(Path(data).read_text(encoding='utf-8'))
+        root = Path(cfg.get('path') or Path(data).parent)
+        target = Path(cfg['val'])
+        folder = target if target.is_absolute() else (root / target).resolve()
+        found = sorted(f for f in folder.iterdir()
+                       if f.suffix.lower() in {'.jpg', '.jpeg', '.png', '.bmp'})
+        return found[:count]
+    except Exception:
+        return []
+
+
+def warmup(model, imgsz, device, seconds, data):
     """Run the checkpoint until the board's clocks have finished ramping.
 
     Jetson's GPU governor scales on demand, and a batch=1 validation loop with
     Python preprocessing between inferences is bursty enough that the first
     format measured can be scored at a lower clock than the last. Burning a fixed
     interval first puts every format on the same side of that ramp.
+
+    Runs as its own process for the same reason the pairs do: warming up in the
+    parent would leave a CUDA context alive in it for the whole sweep, competing
+    for memory with every TensorRT build that follows on an 8 GB Nano.
     """
     from ultralytics import YOLO
     import numpy as np
     before = _gpu_freq()[0], _cpu_state()[2]
     net = YOLO(str(model))
-    blank = np.zeros((imgsz, imgsz, 3), dtype='uint8')
+    frames = [str(f) for f in sample_images(data, 16)] or [
+        np.zeros((imgsz, imgsz, 3), dtype='uint8')]
     end, passes = time.time() + seconds, 0
     while time.time() < end:
-        net.predict(blank, imgsz=imgsz, device=device, verbose=False)
+        net.predict(frames[passes % len(frames)], imgsz=imgsz, device=device,
+                    verbose=False)
         passes += 1
     after = _gpu_freq()[0], _cpu_state()[2]
     print(f'Warmup: {passes} passes in {seconds}s | GPU MHz {before[0]} -> {after[0]} '
           f'| CPU MHz {before[1]} -> {after[1]}', flush=True)
+
+
+def sustained(artifact, task, frames, imgsz, device, bits, seconds):
+    """End-to-end FPS, board watts and steady-state RSS for one exported artifact.
+
+    `benchmark()`'s "Inference time" is model inference only, which is the right
+    number for comparing backends and the wrong one for a deployability claim: it
+    excludes the preprocessing and NMS the deployed pipeline pays, and it says
+    nothing about power or memory. This runs the export the way it would actually
+    be used -- predict() over real frames, back to back, after its own short
+    warmup -- and reports frames per second, mean board watts, millijoules per
+    frame and resident memory beside it.
+
+    Failure is not an error: several formats export and validate but cannot be
+    re-loaded through AutoBackend on this board, and a missing power figure is
+    better than a fabricated one.
+    """
+    try:
+        from ultralytics import YOLO
+        net = YOLO(str(artifact), task=task)
+        flags = PRECISIONS[bits]
+        kw = dict(imgsz=imgsz, device=device, verbose=False,
+                  half=bool(flags.get('half')))
+        for i in range(8):                                  # settle the backend
+            net.predict(frames[i % len(frames)], **kw)
+        count, end = 0, time.time() + seconds
+        with PowerSampler() as sampler:
+            start = time.time()
+            while time.time() < end:
+                net.predict(frames[count % len(frames)], **kw)
+                count += 1
+            elapsed = time.time() - start
+        out = {'sustained_fps': round(count / elapsed, 2) if elapsed else '',
+               'sustained_frames': count,
+               'rss_mb': rss_mb()}
+        out.update(sampler.result())
+        if out.get('power_w_mean') and out['sustained_fps']:
+            out['mj_per_frame'] = round(
+                out['power_w_mean'] / out['sustained_fps'] * 1000, 1)
+        return out
+    except Exception as e:
+        return {'sustained_error': f'{type(e).__name__}: {e}'[:200]}
 
 
 # -------------------------------------------------------------------------- worker
@@ -582,9 +1005,24 @@ def worker(args):
     table = export_table()
     entry = table[args.worker_format]
 
+    # Start from the checkpoint alone, so nothing this pass reports can have been
+    # produced by an earlier one. See clean_artifacts().
+    clean_artifacts(args.model, table)
+
+    # INT8 needs calibration images, and benchmark() hands the exporter the same
+    # yaml it scores on. That yaml has had `val:` rewritten to the TEST split (see
+    # data_for_split), so the default would calibrate the quantized model on the
+    # very images its mAP is then measured on. `split=` is the exporter's own
+    # selector for the calibration set and reaches it through benchmark's **kwargs,
+    # so the calibration set is named explicitly and is not the scored split.
+    extra = ({'split': args.calib_split, 'fraction': args.calib_fraction}
+             if bits == 8 else {})
+
     # Tap the Ultralytics logger so the TensorRT builder's own precision line can
     # be read back. It is the only place the applied precision is stated, and a
     # reported precision that nobody observed is what put the archived table wrong.
+    # The tap also carries the exporter's artifact path and benchmark()'s own
+    # failure line, neither of which is returned to the caller.
     tap = io.StringIO()
     handler = logging.StreamHandler(tap)
     handler.setLevel(logging.INFO)
@@ -593,27 +1031,54 @@ def worker(args):
     try:
         df = benchmark(model=Path(args.model), data=str(args.data), imgsz=args.imgsz,
                        device=args.device, format=args.worker_format,
-                       **PRECISIONS[bits])
+                       **PRECISIONS[bits], **extra)
         records = df.to_dicts()
         row = records[0] if records else {}
         row.pop(' ', None)          # per-call row number, meaningless once merged
+        absent = [c for c in ROW_COLUMNS if c not in row]
+        if absent:
+            row['schema_error'] = (
+                f'benchmark() did not return {absent}; it returned {sorted(row)}. '
+                f'Every status and latency downstream is keyed off those exact '
+                f'column names, so this Ultralytics release would produce an empty '
+                f'table rather than an error.')
     except Exception as e:
         row = {'Format': entry['name'], 'Status❔': '❌',
                'error': f'{type(e).__name__}: {e}'}
     finally:
         LOGGER.removeHandler(handler)
 
-    applied = TRT_PRECISION_RE.search(tap.getvalue())
+    logged = tap.getvalue()
+    applied = TRT_PRECISION_RE.search(logged)
     row['precision_requested'] = label(bits)
+    row['calibration_split'] = args.calib_split if bits == 8 else ''
     # For TensorRT the builder states what it built, so that is what gets recorded.
     # For everything else the artifact hash below is the only available evidence.
     row['precision_applied'] = applied.group(1) if applied else ''
-    # Only hash an export this pass actually produced. A failed export leaves the
-    # previous pass's file sitting there, and hashing that would report the older
-    # precision as this one's evidence, which is the failure mode being fixed.
+    # benchmark() swallows its own exceptions and reports them through LOGGER.error,
+    # so without this the reason a format failed is in the .log and nowhere else.
+    if not row.get('error'):
+        failure = BENCH_FAIL_RE.search(logged)
+        if failure:
+            row['error'] = failure.group(1).strip()[:300]
+    # Only hash an export this pass actually produced, and hash the path the
+    # exporter says it wrote rather than a reconstruction of it.
     status = str(row.get('Status❔', ''))
-    row['artifact_sha'] = (digest(artifact_path(args.model, entry['suffix']))
-                           if ('✅' in status or '❎' in status) else '')
+    built = export_path(logged, args.model, entry['suffix'])
+    row['artifact'] = str(built.name)
+    row['artifact_sha'] = (digest(built) if ('✅' in status or '❎' in status) else '')
+
+    # Steady-state deployability: end-to-end FPS, board watts and resident memory
+    # for the artifact that was just measured. Only for rows that validated, since
+    # anything else has no artifact worth loading.
+    if '✅' in status and args.power_seconds:
+        from ultralytics import YOLO
+        import numpy as np
+        frames = [str(f) for f in sample_images(args.data, 16)] or [
+            np.zeros((args.imgsz, args.imgsz, 3), dtype='uint8')]
+        row.update(sustained(built, YOLO(str(args.model)).task, frames, args.imgsz,
+                             args.device, bits, args.power_seconds))
+    row['peak_rss_mb'] = peak_rss_mb()
     print(ROW_MARKER + json.dumps(row), flush=True)
 
 
@@ -627,10 +1092,20 @@ def run(args, model, data, table, providers, log_path):
     `pass_index` is recorded, so the position-in-sweep effect that produced the
     archived Pi INT8 column can be measured rather than mistaken for a result.
     """
-    wanted = [args.format] if args.format else list(table)
+    wanted = list(args.formats) if args.formats else list(table)
     pairs = []
     for arg in wanted:
         entry = table[arg]
+        if arg in args.skip:
+            print(f'  skip {entry["name"]}: --skip', flush=True)
+            continue
+        # A format that declares neither CPU nor GPU inference fails the same
+        # capability assert on either device, so every pass it is offered buys a
+        # full Ultralytics import and a row that was never obtainable.
+        if not runnable(entry):
+            print(f'  skip {entry["name"]}: declares no CPU or GPU inference, so '
+                  f'benchmark() cannot run it on any device', flush=True)
+            continue
         for bits in args.precisions:
             if args.precision_filter and not precision_supported(entry, bits):
                 print(f'  skip {entry["name"]} {label(bits)}: format declares '
@@ -638,54 +1113,125 @@ def run(args, model, data, table, providers, log_path):
                 continue
             pairs.append((arg, bits))
 
-    rows, index = [], 0
+    # A requested precision that survived for NO format is a read failure, not a
+    # capability gap: TensorRT, ONNX and OpenVINO all declare `half`, and TensorRT,
+    # ONNX, OpenVINO and MNN all declare `int8`, on every release this script
+    # supports. If none of them did, `valid_args` came back wrong and the sweep is
+    # about to produce an FP32-only table under a three-precision heading, which is
+    # what the withdrawn sweeps did. Say so and stop, rather than filling result/
+    # with rows whose defect is invisible in the output.
+    if args.precision_filter and not args.formats:
+        for bits in args.precisions:
+            if bits != 32 and not any(b == bits for _, b in pairs):
+                declared = sorted({a for e in table.values() for a in e['valid_args']})
+                raise SystemExit(
+                    f'--precisions asked for {label(bits)} but not one of '
+                    f'{len(table)} formats declares {PRECISION_ARG[bits]!r}. The '
+                    f'arguments read back were {declared or "empty for every format"}, '
+                    f'which means export_formats() was not parsed as expected rather '
+                    f'than that this board supports no {label(bits)} export. Fix '
+                    f'export_table(), or pass --no-precision-filter to sweep anyway '
+                    f'and rely on the artifact hash to catch a flag that did nothing.')
+
+    total = len(pairs) * args.repeat
+    print(f'\n{len(pairs)} pair(s) x {args.repeat} repeat(s) = {total} worker run(s)',
+          flush=True)
+
+    rows, index, dead = [], 0, {}
     log = log_path.open('w', encoding='utf-8')
     try:
         for rep in range(args.repeat):
             order = list(pairs)
             random.Random(args.seed + rep).shuffle(order)
             for arg, bits in order:
-                index += 1
                 entry = table[arg]
-                head = f'[{index}/{len(pairs) * args.repeat}] {entry["name"]} {label(bits)} rep {rep + 1}'
-                print(f'\n=== {head} | imgsz={args.imgsz} | device={args.device} '
+                # A pair whose export or inference is unsupported on this board
+                # fails identically every repeat. Repeating it costs minutes per
+                # pass and adds nothing: roughly half the formats in the table
+                # cannot run on a Pi or a Jetson at all.
+                if (arg, bits) in dead and not args.retry_failed:
+                    print(f'  skip {entry["name"]} {label(bits)} rep {rep + 1}: '
+                          f'failed in an earlier repeat ({dead[(arg, bits)]})',
+                          flush=True)
+                    continue
+                index += 1
+                device = worker_device(entry, args.device)
+                head = (f'[{index}/{total}] {entry["name"]} {label(bits)} '
+                        f'rep {rep + 1}')
+                print(f'\n=== {head} | imgsz={args.imgsz} | device={device} '
                       f'| split={args.split} ===', flush=True)
-                log.write(f'\n===== {head} =====\n')
+                log.write(f'\n===== {head} (device={device}) =====\n')
                 started = time.time()
-                proc = subprocess.run(
-                    [sys.executable, str(Path(__file__).resolve()),
-                     '--worker-format', arg, '--worker-precision', str(bits),
-                     '--model', str(model), '--data', str(data),
-                     '--imgsz', str(args.imgsz), '--device', args.device],
-                    capture_output=True, text=True)
-                log.write(proc.stdout)
-                log.write(proc.stderr)
+                argv = [sys.executable, str(Path(__file__).resolve()),
+                        '--worker-format', arg, '--worker-precision', str(bits),
+                        '--model', str(model), '--data', str(data),
+                        '--imgsz', str(args.imgsz), '--device', device,
+                        '--calib-split', args.calib_split,
+                        '--calib-fraction', str(args.calib_fraction),
+                        '--power-seconds', str(args.power_seconds)]
+                timed_out = False
+                try:
+                    proc = subprocess.run(argv, capture_output=True, text=True,
+                                          cwd=str(log_path.parent),
+                                          timeout=args.timeout)
+                    stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
+                except subprocess.TimeoutExpired as e:
+                    # Without this a TensorRT INT8 build that wedges takes the whole
+                    # sweep with it, hours after the operator stopped watching.
+                    # TimeoutExpired carries bytes even when run() was given text=True,
+                    # so what the worker had printed before the kill has to be decoded
+                    # here or the handler dies on the pass it was meant to rescue.
+                    timed_out = True
+                    def _text(raw):
+                        if isinstance(raw, bytes):
+                            return raw.decode('utf-8', 'replace')
+                        return raw or ''
+                    stdout = _text(e.stdout)
+                    stderr = _text(e.stderr) + f'\nTIMEOUT after {args.timeout}s\n'
+                    code = None
+                log.write(stdout)
+                log.write(stderr)
                 log.flush()
 
                 row = None
-                for line in proc.stdout.splitlines():
+                for line in stdout.splitlines():
                     if line.startswith(ROW_MARKER):
                         row = json.loads(line[len(ROW_MARKER):])
                 if row is None:
                     # No marker means the worker died before it could report, which
                     # is the segfault case the old in-process sweep could not survive.
+                    reason = (f'worker timed out after {args.timeout}s' if timed_out
+                              else f'worker exited {code} with no row')
                     row = {'Format': entry['name'], 'Status❔': '❌',
                            'precision_requested': label(bits), 'precision_applied': '',
-                           'artifact_sha': '',
-                           'error': f'worker exited {proc.returncode} with no row'}
+                           'artifact_sha': '', 'error': reason}
+                if row.get('schema_error'):
+                    # Every status and latency downstream keys off benchmark()'s exact
+                    # column names, so a renamed column empties the table instead of
+                    # raising. Stop while that is still visible.
+                    raise SystemExit(row['schema_error'])
                 row.update({
                     'format_arg': arg,
                     'repeat': rep + 1,
                     'pass_index': index,
-                    'device': args.device,
-                    'backend_device': backend_device(arg, args.device, providers),
+                    'device_requested': args.device,
+                    'device': device,
+                    'backend_device': backend_device(arg, device, providers),
                     'imgsz': args.imgsz,
                     'split': args.split,
                     'wall_s': round(time.time() - started, 1),
                 })
                 status = str(row.get('Status❔', ''))
+                if '✅' not in status:
+                    dead[(arg, bits)] = (row.get('error') or 'no result')[:60]
+                extra = (f' | {row["sustained_fps"]} FPS end-to-end'
+                         if row.get('sustained_fps') else '')
+                extra += (f' | {row["power_w_mean"]} W'
+                          if row.get('power_w_mean') else '')
                 print(f'  {status} {row.get("Inference time (ms/im)", "-")} ms/im '
-                      f'({row["wall_s"]}s)', flush=True)
+                      f'({row["wall_s"]}s){extra}', flush=True)
+                if row.get('error'):
+                    print(f'  reason: {row["error"][:160]}', flush=True)
                 rows.append(row)
     finally:
         log.close()
@@ -713,7 +1259,15 @@ def mark_ineffective(rows):
             continue
         sha, ref = r.get('artifact_sha'), baseline.get(r.get('format_arg'))
         same = bool(sha) and sha == ref and requested != 'FP32'
-        r['precision_effective'] = 'no' if same else ('yes' if requested != 'FP32' else '-')
+        if same:
+            r['precision_effective'] = 'no'
+        elif requested == 'FP32':
+            r['precision_effective'] = '-'
+        else:
+            # No FP32 artifact for this format means there is nothing to compare
+            # against, so 'yes' would be an assertion rather than a finding. Says
+            # so instead, matching the `FP16?` the same absence produces below.
+            r['precision_effective'] = 'yes' if ref else '?'
         if same:
             # The builder log, where there is one, outranks the request.
             r['precision_applied'] = r.get('precision_applied') or 'FP32'
@@ -750,13 +1304,16 @@ def aggregate(rows):
     for (fmt, prec), members in groups.items():
         times = [float(m['Inference time (ms/im)']) for m in members
                  if _isnum(m.get('Inference time (ms/im)'))]
-        maps = [float(m[k]) for m in members for k in m if k.startswith('metrics/')
-                and _isnum(m[k])]
+        # Exactly the mAP50-95 column. A prefix match would silently take the
+        # median across two different metrics the day benchmark() reports more
+        # than one `metrics/` field.
+        maps = [float(m[k]) for m in members for k in m
+                if k.startswith('metrics/mAP50-95') and _isnum(m[k])]
         if not times:
             continue
         median = statistics.median(times)
         first = members[0]
-        out.append({
+        cell = {
             'Format': fmt,
             'precision': prec,
             'precision_applied': first.get('precision_applied', ''),
@@ -769,7 +1326,16 @@ def aggregate(rows):
             'spread_x': round(max(times) / min(times), 2) if min(times) else '',
             'FPS_median': round(1000 / median, 2) if median else '',
             'n': len(times),
-        })
+        }
+        # Deployability, as opposed to backend comparison: end-to-end throughput
+        # with preprocessing and NMS included, what the board draws while doing it,
+        # and what it costs per frame. FPS_median above is the reciprocal of
+        # inference-only latency and is always the more flattering of the two.
+        for key, digits in (('sustained_fps', 2), ('power_w_mean', 2),
+                            ('mj_per_frame', 1), ('rss_mb', 1), ('peak_rss_mb', 1)):
+            values = [float(m[key]) for m in members if _isnum(m.get(key))]
+            cell[key] = round(statistics.median(values), digits) if values else ''
+        out.append(cell)
     order = {'FP32': 0, 'FP16': 1, 'INT8': 2}
     out.sort(key=lambda r: (r['ms_median'], order.get(r['precision'], 9)))
     return out
@@ -781,6 +1347,78 @@ def _isnum(value):
         return True
     except (TypeError, ValueError):
         return False
+
+
+def _max_temp(state):
+    """Hottest thermal zone in a device_state dict, as a float, or None."""
+    hottest = None
+    for part in (state.get('thermal') or '').split(';'):
+        try:
+            value = float(part.strip().rsplit(' ', 1)[-1].rstrip('C'))
+        except ValueError:
+            continue
+        hottest = value if hottest is None else max(hottest, value)
+    return hottest
+
+
+def sweep_warnings(before, after, rows, args):
+    """(warnings, blocking) for conditions that make the rows less comparable.
+
+    The archived Pi sweep ended at `pi_throttled 0xe0000` and 80C from a 47C
+    start, and the archived Orin NX ran the whole sweep with its GPU at 306 of
+    918 MHz. Both facts were sitting in the report as ordinary table cells that
+    nobody had a reason to read. A condition that invalidates the comparison
+    should cost the operator an exit code, the way a suppressed precision does.
+    """
+    warnings, blocking = [], False
+    throttled = after.get('pi_throttled')
+    if throttled and throttled.strip() not in {'0x0', '0'}:
+        warnings.append(
+            f'The Pi firmware capped the clock during this sweep '
+            f'(`get_throttled={throttled}`, was {before.get("pi_throttled", "?")}). '
+            f'Rows measured before and after that point are not comparable. Add '
+            f'cooling and re-run.')
+        blocking = True
+    for key, what in (('gpu_locked', 'GPU'), ('cpu_locked', 'CPU')):
+        if before.get(key, 'yes').startswith('no'):
+            warnings.append(
+                f'{what} clocks were not locked at the start of the sweep '
+                f'({key}={before[key]}). DVFS ramp is then part of every '
+                f'measurement; run `sudo jetson_clocks` first, or the '
+                f'`performance` governor on a Pi.')
+            blocking = True
+    hot_before, hot_after = _max_temp(before), _max_temp(after)
+    if hot_before is not None and hot_after is not None and hot_after - hot_before > 15:
+        warnings.append(
+            f'The board heated {hot_after - hot_before:.1f}C during the sweep '
+            f'({hot_before:.1f}C to {hot_after:.1f}C). Shuffling makes that '
+            f'measurable through `pass_index`; it does not correct it.')
+    if 32 not in args.precisions:
+        warnings.append(
+            'FP32 was not benchmarked, so there is no baseline artifact to hash a '
+            'quantized export against. Every non-TensorRT precision in this report '
+            'is recorded as unverified (`FP16?` / `INT8?`).')
+    unverified = sorted({r.get('Format') for r in rows
+                         if str(r.get('precision_applied', '')).endswith('?')})
+    if unverified:
+        warnings.append(
+            f'Precision could not be verified for {", ".join(unverified)}: no '
+            f'builder log states it and the artifact hash gave no evidence either '
+            f'way. Those cells read `FP16?` / `INT8?` and are claims about the flag '
+            f'that was passed, not about the model that was built.')
+    if args.power_seconds and not any(r.get('power_w_mean') for r in rows):
+        warnings.append(
+            'No power figure: this board exposes no INA rail under /sys, so '
+            '`power_w_mean` and `mj_per_frame` are empty. A Raspberry Pi needs an '
+            'external meter for this number.')
+    failed = sorted({r.get('Format') for r in rows
+                     if '✅' not in str(r.get('Status❔', ''))})
+    if failed:
+        warnings.append(
+            f'{len(failed)} format(s) produced no usable row: {", ".join(failed)}. '
+            f'Each row carries its own `error`; most are formats this board cannot '
+            f'run rather than defects in the export.')
+    return warnings, blocking
 
 
 # ------------------------------------------------------------------------- outputs
@@ -822,8 +1460,8 @@ def _table(rows, fields):
     return out
 
 
-def write_outputs(raw, summary, suppressed, out_dir, board, model, data, args, slug,
-                  before, after, stack, providers):
+def write_outputs(raw, summary, suppressed, warnings, out_dir, board, model, data,
+                  args, slug, before, after, stack, providers):
     """One JSON source of record and one Markdown report per board.
 
     JSON carries everything, including the per-pass rows the Markdown has no room
@@ -846,18 +1484,25 @@ def write_outputs(raw, summary, suppressed, out_dir, board, model, data, args, s
         'settings': {
             'imgsz': args.imgsz,
             'split': args.split,
+            'calibration_split': args.calib_split,
+            'calibration_fraction': args.calib_fraction,
             'repeat': args.repeat,
             'seed': args.seed,
             'warmup_seconds': args.warmup_seconds,
+            'power_seconds': args.power_seconds,
+            'timeout_s': args.timeout,
             'device_requested': args.device,
             'precisions': [label(b) for b in args.precisions],
-            'format': args.format or 'all',
+            'formats': list(args.formats) or 'all',
+            'skipped': list(args.skip),
+            'retry_failed': args.retry_failed,
             'precision_filter': args.precision_filter,
         },
         'device_state': {'before': before, 'after': after},
         'software': stack,
         'onnx_providers': providers or [],
         'suppressed': [{'format': f, 'precision': p} for f, p in suppressed],
+        'warnings': warnings,
         'summary': summary,
         'runs': raw,
     }
@@ -880,6 +1525,14 @@ def write_outputs(raw, summary, suppressed, out_dir, board, model, data, args, s
         f'- Device requested: {args.device}',
         f'- Source of record: `{json_path.name}`',
         '',
+    ]
+    if warnings:
+        md += ['## Warnings', '',
+               'Conditions that make these rows less comparable than the table '
+               'implies. Read them before quoting a number.', '']
+        md += [f'- {w}' for w in warnings]
+        md += ['']
+    md += [
         '## Board state',
         '',
         'Recorded because the archived 2026-08-24 sweep could not be interpreted '
@@ -897,6 +1550,17 @@ def write_outputs(raw, summary, suppressed, out_dir, board, model, data, args, s
     if providers:
         md += ['', f'onnxruntime providers: {", ".join(providers)}']
     md += ['',
+           f'INT8 calibration images came from the `{args.calib_split}` split '
+           f'(fraction {args.calib_fraction}); mAP is '
+           f'scored on `{args.split}`. Those are deliberately different sets: '
+           'calibrating on the split being scored would quantize the model against '
+           'the images used to judge it.', '',
+           '`ms_median` and `FPS_median` are model inference only, which is the '
+           'figure to compare backends with. `sustained_fps` is the same export '
+           'driven end to end through predict() over real frames, preprocessing and '
+           'NMS included, which is the figure a real-time claim rests on. '
+           '`power_w_mean` and `mj_per_frame` are board draw measured during that '
+           'loop, and are absent on boards with no power rail.', '',
            "The mAP column is benchmark()'s own validation at batch=1 conf=0.001, "
            'which runs slightly under a full test evaluation for every format, '
            'PyTorch included. Compare formats against each other and against the '
@@ -909,7 +1573,8 @@ def write_outputs(raw, summary, suppressed, out_dir, board, model, data, args, s
            f'{args.repeat} repeat{"s" if args.repeat != 1 else ""})', '']
     md += _table(summary, ['Format', 'precision', 'precision_applied', 'backend_device',
                            'Size (MB)', 'mAP50-95', 'ms_median', 'ms_min', 'ms_max',
-                           'spread_x', 'FPS_median', 'n'])
+                           'spread_x', 'FPS_median', 'sustained_fps', 'power_w_mean',
+                           'mj_per_frame', 'rss_mb', 'peak_rss_mb', 'n'])
     if suppressed:
         md += ['', '## Suppressed rows', '',
                'These pairs exported an artifact byte-identical to their FP32 export, '
@@ -937,11 +1602,24 @@ def main():
                     help='default: cuda:0 on Jetson, cpu elsewhere')
     ap.add_argument('--precisions', nargs='+', type=int, default=[32, 16, 8],
                     choices=[32, 16, 8])
-    ap.add_argument('--format', default='',
-                    help="single format (e.g. onnx, engine, ncnn); default: all")
+    ap.add_argument('--formats', nargs='+', default=[], metavar='FMT',
+                    help='formats to benchmark (e.g. engine onnx ncnn); default: all '
+                         'that this board can run')
+    ap.add_argument('--format', dest='formats', nargs='+', help=argparse.SUPPRESS)
+    ap.add_argument('--skip', nargs='+', default=[], metavar='FMT',
+                    help='formats to leave out of an otherwise full sweep')
     ap.add_argument('--split', default='test', choices=['test', 'val'],
                     help='split to score mAP on; default test, the held-out set the '
                          'paper reports (best.pt was SELECTED on val)')
+    ap.add_argument('--calib-split', default='train', choices=['train', 'val', 'test'],
+                    help='split INT8 calibration images come from; default train. It '
+                         'must not be --split: calibrating on the split being scored '
+                         'quantizes the model against the images used to judge it')
+    ap.add_argument('--calib-fraction', type=float, default=1.0,
+                    help='fraction of the calibration split to use; default all 977 '
+                         'train images. Lower it to shorten an INT8 sweep on a Pi, '
+                         'bearing in mind Ultralytics wants >300 images and takes the '
+                         'first N of a sorted list rather than a random sample')
     ap.add_argument('--out', default='result',
                     help='output dir; files are named after the detected board')
     ap.add_argument('--repeat', type=int, default=3,
@@ -952,16 +1630,36 @@ def main():
     ap.add_argument('--warmup-seconds', type=int, default=30,
                     help='run the checkpoint this long before timing, so the clock '
                          'ramp does not land on whichever format went first')
+    ap.add_argument('--power-seconds', type=int, default=10,
+                    help='per pass, drive the export end to end for this long to '
+                         'measure sustained FPS, board watts and resident memory; '
+                         '0 disables it')
+    ap.add_argument('--timeout', type=int, default=1800,
+                    help='seconds before a single pass is killed; an INT8 TensorRT '
+                         'build that wedges would otherwise take the sweep with it')
+    ap.add_argument('--retry-failed', action='store_true',
+                    help='re-run a pair in later repeats even after it failed once; '
+                         'by default a format this board cannot run is attempted once')
     ap.add_argument('--require-power-mode', default='',
                     help='abort unless `nvpmodel -q` reports this mode; the one check '
                          'that would have caught the archived Orin NX run')
+    ap.add_argument('--require-locked-clocks', action='store_true',
+                    help='abort unless min == max frequency on CPU and GPU. MAXN with '
+                         'unlocked clocks is what the archived Orin NX actually ran: '
+                         'the right power mode and a GPU sitting at 306 of 918 MHz')
     ap.add_argument('--no-precision-filter', dest='precision_filter',
                     action='store_false',
                     help='benchmark a precision even when the format does not declare '
                          'it in valid_args; for reproducing the archived behaviour')
     ap.add_argument('--worker-format', default='', help=argparse.SUPPRESS)
     ap.add_argument('--worker-precision', type=int, default=0, help=argparse.SUPPRESS)
+    ap.add_argument('--worker-warmup', action='store_true', help=argparse.SUPPRESS)
     args = ap.parse_args()
+    if args.calib_split == args.split:
+        raise SystemExit(
+            f'--calib-split {args.calib_split} is the same split as --split '
+            f'{args.split}. INT8 would then be calibrated on the images its mAP is '
+            f'scored on, and the quantized rows would flatter themselves.')
 
     args.model, args.data = resolve(args.model), resolve(args.data)
     if not Path(args.model).is_file():
@@ -969,6 +1667,12 @@ def main():
     if not Path(args.data).is_file():
         raise SystemExit(f'data yaml not found: {args.data}')
 
+    if args.worker_warmup:
+        # Warmup runs as its own process so the parent never initialises CUDA: a
+        # context alive in the parent for the whole sweep competes for memory with
+        # every TensorRT build that follows on an 8 GB Nano.
+        return warmup(args.model, args.imgsz, args.device, args.warmup_seconds,
+                      args.data)
     if args.worker_format:
         return worker(args)
 
@@ -992,8 +1696,10 @@ def main():
           f'| tensorrt {stack.get("tensorrt", "absent")} | cuda {stack.get("cuda", "?")}')
     print(f'Output:  {out_dir}/{slug}.json')
     print(f'Model:   {args.model}')
-    print(f'Split:   {args.split} | repeats: {args.repeat} | seed: {args.seed}')
-    print(f'Formats: {args.format or "all"} | precisions: {args.precisions}')
+    print(f'Split:   {args.split} (mAP) | INT8 calibration: {args.calib_split} '
+          f'| repeats: {args.repeat} | seed: {args.seed}')
+    print(f'Formats: {" ".join(args.formats) or "all"} | precisions: {args.precisions} '
+          f'| timeout: {args.timeout}s | power window: {args.power_seconds}s')
 
     if args.require_power_mode:
         detected = (before.get('power_mode') or '').split(' (')[0]
@@ -1004,12 +1710,29 @@ def main():
                 f'and `sudo jetson_clocks`, then re-run. Refusing to produce a sweep '
                 f'that cannot be compared with the other boards.')
 
-    if args.warmup_seconds:
-        warmup(args.model, args.imgsz, args.device, args.warmup_seconds)
+    if args.require_locked_clocks:
+        # The right power mode with unlocked clocks is exactly what the archived
+        # Orin NX ran, so the power-mode check alone is not enough.
+        loose = [f'{k}={before[k]}' for k in ('gpu_locked', 'cpu_locked')
+                 if before.get(k, 'yes').startswith('no')]
+        if loose:
+            raise SystemExit(
+                f'clocks are not locked ({", ".join(loose)}). Run `sudo jetson_clocks` '
+                f'on a Jetson, or put the Pi on the `performance` governor, then '
+                f're-run. DVFS ramp would otherwise be part of every row.')
 
+    # Validated before the warmup, so a typo costs a second rather than a minute.
     table = export_table()
-    if args.format and args.format not in table:
-        raise SystemExit(f'unknown format {args.format!r}; known: {sorted(table)}')
+    unknown = [f for f in list(args.formats) + list(args.skip) if f not in table]
+    if unknown:
+        raise SystemExit(f'unknown format(s) {unknown}; known: {sorted(table)}')
+
+    if args.warmup_seconds:
+        subprocess.run([sys.executable, str(Path(__file__).resolve()), '--worker-warmup',
+                        '--model', str(args.model), '--data', str(eval_data),
+                        '--imgsz', str(args.imgsz), '--device', args.device,
+                        '--warmup-seconds', str(args.warmup_seconds)],
+                       cwd=str(out_dir))
 
     log_path = out_dir / f'{slug}.log'
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1021,9 +1744,10 @@ def main():
     suppressed = mark_ineffective(raw)
     summary = aggregate(raw)
     after = device_state()
+    warnings, blocking = sweep_warnings(before, after, raw, args)
     json_path, md_path, archived = write_outputs(
-        raw, summary, suppressed, out_dir, board, args.model, args.data, args, slug,
-        before, after, stack, providers)
+        raw, summary, suppressed, warnings, out_dir, board, args.model, args.data,
+        args, slug, before, after, stack, providers)
 
     if archived:
         print(f'\nprevious run archived to {archived}')
@@ -1033,6 +1757,11 @@ def main():
     print(f'MD:   {md_path}')
     print(f'Log:  {log_path}')
 
+    if warnings:
+        print('\nWARNINGS (also in the report):')
+        for line in warnings:
+            print(f'  - {line}')
+
     if suppressed:
         print('\nSUPPRESSED: the precision flag changed no bytes for these pairs, so '
               'the row was the FP32 export relabelled:')
@@ -1041,8 +1770,7 @@ def main():
         print('They are under `runs` in the JSON and excluded from the summary. Do '
               'not quote '
               'them as precision results.')
-        return 2
-    return 0
+    return 2 if (suppressed or blocking) else 0
 
 
 if __name__ == '__main__':

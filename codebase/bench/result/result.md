@@ -4,6 +4,29 @@ Hand-authored, not generated. Sources: `raspberry-pi-5.json`/`.md`, `orin-nx.jso
 `orin-nano.md`. Same checkpoint on all three (`best.pt`, md5 `c9048...ed12`), same test
 split (229 images, `../test/images` per each board's `*.data-test.yaml`), `imgsz=640`.
 
+> **SUPERSEDED 2026-09-16 — all three boards need re-running, not just the Nano.**
+> Two attributions in this file are now known to be wrong, both defects in `bench.py`
+> rather than properties of the boards:
+>
+> 1. **The FP32-only tables were a parse bug, not a capability limit.** `export_table()`
+>    unpacked `export_formats()` positionally, which mis-bound `valid_args` on the
+>    Ultralytics releases installed on the boards (8.4.125 / 8.4.127, 21 formats), so
+>    `precision_supported()` answered False for everything and every FP16 and INT8 pair
+>    was skipped. TensorRT, ONNX, OpenVINO and MNN all declare those flags; there was
+>    plenty to run. The claim below that "there was simply nothing to run at those
+>    precisions" is incorrect.
+> 2. **OpenVINO and ExecuTorch did not fail on the Jetsons — they were never attempted.**
+>    `benchmark()` asserts a format's own capability flag against the device it is given,
+>    so `--device cuda:0` refused every CPU-only format with `inference not supported on
+>    GPU` (24 such rows in `orin-nx.log`). The `—` cells for those formats in the Jetson
+>    columns are that assert, not a board limitation, and they are why the Pi column has
+>    two backends the Jetson columns lack.
+>
+> Both are fixed. The re-run also adds `sustained_fps` (end-to-end, preprocessing and NMS
+> included) beside the inference-only figure, which is the number §1's "Real-time" reading
+> should rest on: inference-only latency overstates deliverable frame rate, so the 30 FPS
+> verdicts below are the optimistic bound.
+
 **Read this before quoting anything below.** `orin-nano.md` is dated 2026-08-24 — the
 exact sweep `README.md` in this folder marks **withdrawn**: board clocks weren't settled
 and weren't recorded, and the precision columns didn't reflect real precision (see that

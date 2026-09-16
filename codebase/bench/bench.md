@@ -22,9 +22,18 @@ Source of record: `bench/result/orin-nano.md`, `orin-nx.md` and
 
 ## 1. Protocol
 
-The tuned checkpoint is exported to every format Ultralytics can build on the
-board, and each export is scored on the **held-out test split** (229 images, 467
-instances) at batch size 1 and 640x640 input.
+The **baseline-recipe** checkpoint is exported to every format Ultralytics can
+build on the board, and each export is scored on the **held-out test split** (229
+images, 467 instances) at batch size 1 and 640x640 input.
+
+The checkpoint is the baseline recipe resolved from `train/train.yaml`, the same
+arm `kfold_train.py` and LOSO train, because this stage is the last link in the
+chain `loso.yaml` names: baseline benchmark -> k-fold validation -> LOSO -> edge
+benchmark. Every stage has to validate one model or the tables cannot be read
+together. Until 2026-09-16 this folder carried `run/tune/`'s trial 27 instead --
+a tuned checkpoint from a search later shown indistinguishable from random
+reordering (p = 0.20), and outside the chain. Every archived report predates the
+swap and its mAP column is that other model's.
 
 Ultralytics' own `benchmark()` does the export-and-score loop and returns Format
 / Status / Size / mAP50-95 / Inference time / FPS. Everything `bench.py` adds
@@ -229,6 +238,42 @@ Each control closes a specific defect above.
     TensorFlow, MNN, NCNN and OpenVINO build, run on the CPU regardless. The
     archived table labelled those rows `cuda:0`, inviting a reader to compare a
     CPU number against a TensorRT number as if both used the GPU.
+12. **A CPU-only format is benchmarked on the CPU.** `benchmark()` asserts each
+    format's own capability flag against the device it is handed, so
+    `--device cuda:0` makes it refuse OpenVINO, LiteRT and ExecuTorch outright
+    with `inference not supported on GPU`. The archived NX sweep lost OpenVINO
+    and ExecuTorch exactly that way while the Pi, on `--device cpu`, measured
+    both — so the two boards were compared over different sets of backends, and
+    the reason was in the `.log` and nowhere else. Each pair now runs on the
+    device its format can use, and `--device` is the preference rather than the
+    instruction.
+13. **INT8 is not calibrated on the split it is scored on.** The exporter takes
+    calibration images from the same yaml `benchmark()` validates against, and
+    §1 rewrote that yaml's `val:` to the test split, so the default quantized the
+    model against the images its own mAP is measured on. `--calib-split`
+    (default `train`) names the calibration set, and `--calib-split == --split`
+    is refused.
+14. **Deployability is measured rather than inferred.** `Inference time` excludes
+    preprocessing and NMS, so `FPS_median` is an upper bound on what a deployed
+    pipeline reaches. After each successful pass the export is driven end to end
+    over real frames for `--power-seconds`, which gives `sustained_fps` beside
+    board watts, millijoules per frame and resident memory. Power is read from
+    the board's INA rails and is absent, not estimated, where there are none.
+15. **The operating state is checked, not only recorded.**
+    `--require-locked-clocks` refuses a board whose min and max frequencies
+    differ: MAXN with unlocked clocks is what the archived NX ran, at 306 of 918
+    GPU MHz, and `--require-power-mode` alone passes that board. Throttling
+    during the sweep, a large thermal rise, unverifiable precisions and formats
+    that produced nothing are collected into a `warnings` section in both
+    outputs, and an invalidating condition sets a non-zero exit code.
+16. **A pass cannot hang the sweep, and a dead format is not retried.** Each pass
+    has `--timeout` seconds. About half the formats in the table cannot run on a
+    Pi or a Jetson at all, so a pair that fails once is not attempted again
+    unless `--retry-failed` says so, and formats that declare neither CPU nor GPU
+    inference are never attempted. Every export is deleted before the next pass,
+    so no hash can describe a file an earlier pass produced — which also fixes
+    `<stem>.tflite`, a path that never existed, having been hashed in place of
+    the real `<stem>_saved_model/<stem>_float32.tflite`.
 
 ---
 
@@ -245,10 +290,11 @@ result/<board>.log     every worker's Ultralytics output, verbatim
 
 The JSON top level is `board`, `slug`, `date`, `platform`, `machine`, `model`,
 `model_md5`, `data`, `settings`, `device_state` (`before` / `after`), `software`,
-`onnx_providers`, `suppressed`, `summary` and `runs`.
+`onnx_providers`, `suppressed`, `warnings`, `summary` and `runs`.
 
 `summary` holds one entry per reportable (format, precision) cell with
-`ms_median`, `ms_min`, `ms_max`, `spread_x`, `FPS_median` and `n`. `runs` holds
+`ms_median`, `ms_min`, `ms_max`, `spread_x`, `FPS_median`, `sustained_fps`,
+`power_w_mean`, `mj_per_frame`, `rss_mb`, `peak_rss_mb` and `n`. `runs` holds
 every individual pass with its `pass_index`, `repeat`, `artifact_sha`,
 `precision_requested`, `precision_applied` and `precision_effective`, so a later
 question about dispersion or pass order does not require re-running the sweep.
@@ -266,12 +312,19 @@ multi-device table has to run in the same mode.
 sudo nvpmodel -m 0          # MAXN / MAXN SUPER; confirm with `nvpmodel -q`
 sudo jetson_clocks          # lock clocks so DVFS does not ramp mid-sweep
 # let the board sit until temperatures settle, then:
-cd bench && python bench.py --require-power-mode MAXN
+cd bench && python bench.py --require-power-mode MAXN --require-locked-clocks
 ```
 
-The Pi 5 has no `nvpmodel` equivalent. Give it active cooling and check
-`pi_throttled` in the report header afterwards; a non-zero bitfield means the
-firmware capped the clock at some point during the run.
+The Pi 5 has no `nvpmodel` equivalent. Give it active cooling, put it on the
+`performance` governor so `--require-locked-clocks` is satisfiable, and check
+`pi_throttled` in the report afterwards; a non-zero bitfield means the firmware
+capped the clock at some point during the run. The archived Pi sweep ended at
+`0xe0000` after rising from 47 °C to 80 °C, which now raises a warning and a
+non-zero exit code rather than sitting in a table cell.
+
+A full three-precision sweep is 40-odd pairs. Formats the board cannot run are
+attempted once and then dropped, so the cost is roughly one hour on a Jetson and
+two on a Pi; `--formats` cuts it to the backends the paper actually reports.
 
 ```bash
 python bench.py --format engine        # one format only
@@ -317,6 +370,25 @@ device where only `bench/` was copied.
 - **The mAP column stays a `benchmark()` validation**, not a full test
   evaluation, for the reason in §1. It is fit for comparing formats and unfit
   for the paper's accuracy claims.
+- **The mAP column is the NMS-free head.** `benchmark()` scores through whichever
+  head the export baked in, and for YOLO26 that is one2one. Measured on the
+  current checkpoint 2026-09-16: the PyTorch row reads 0.4289, its one2one test
+  score to four decimals, where the same weights give 0.45227 through the
+  one2many/NMS head that `train.py` and the k-fold headline report. Quoting an
+  edge row beside the accuracy table without naming the head understates the
+  model by ~0.023.
+- **`sustained_fps` is single-stream and batch=1.** It is `predict()` in a loop
+  on one process, which is the shape of the deployed pipeline here. It is not a
+  claim about batched or multi-stream throughput, and it includes Python-side
+  preprocessing that a C++ deployment would not pay.
+- **`power_w_mean` is board power, not model power.** It is the INA rail during
+  the inference loop, so it includes the idle draw of everything else on the
+  board. Compare rows within a board; `board_watts` in `device_state` gives the
+  idle figure to subtract if a marginal number is wanted. A Pi exposes no rail at
+  all and those columns stay empty.
+- **`backend_device` is inferred for TensorFlow.** SavedModel and GraphDef are
+  recorded as CPU rows because the Jetson TF wheels benchmarked here have no GPU
+  delegate; TF chooses its own placement regardless of what `device=` said.
 - **Vendor figures are vendor figures.** The §2.1 anchor comes from Ultralytics'
   device guides for stock YOLO26n, not from this checkpoint. It supports a claim
   about the *ratio* between two boards and nothing more.
