@@ -96,8 +96,9 @@ recipe:
 
 overrides:                  # runtime only; loso_train.py aborts on any key that
                             # changes what is measured.
-  plots: false
-  cache: true
+  plots: false              # `cache` is inherited from train.yaml (`cache: ram`)
+                            # rather than set here — it changes mosaic sampling,
+                            # so it has to match the baseline. See kfold.yaml.
   save_json: false
   verbose: true
 

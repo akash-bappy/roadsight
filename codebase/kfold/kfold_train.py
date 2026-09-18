@@ -98,8 +98,14 @@ _CONSUMED = {'batch', 'seed', 'data', 'project', 'name', 'device', 'model',
 # Recipe keys that change WHAT IS BEING MEASURED. `overrides` may not touch these: a
 # k-fold run that quietly trained at a different lr or a different augmentation strength
 # is not a cross-validation of the baseline, it is a cross-validation of something else
-# wearing the baseline's name. Runtime keys (plots, cache, workers, verbose, save_json)
-# are free -- they change wall clock and artifacts, not metrics.
+# wearing the baseline's name. Runtime keys (plots, workers, verbose, save_json) are
+# free -- they change wall clock and artifacts, not metrics.
+#
+# `cache` looks like one of those and is not. augment.py:468 sets
+# buffer_enabled = (dataset.cache != "ram"), so Mosaic.get_indexes draws its three
+# companion images uniformly from the whole dataset under 'ram' and from a
+# batch*8-image recency buffer under 'disk'/false. That changes which images get
+# composited together, so it belongs below with the other augmentation keys.
 _RECIPE_CRITICAL = {
     'epochs', 'patience', 'optimizer', 'lr0', 'lrf', 'momentum', 'weight_decay',
     'warmup_epochs', 'warmup_momentum', 'warmup_bias_lr', 'box', 'cls', 'dfl',
@@ -107,7 +113,7 @@ _RECIPE_CRITICAL = {
     'fraction', 'single_cls', 'amp', 'mosaic', 'close_mosaic', 'mixup', 'cutmix',
     'copy_paste', 'hsv_h', 'hsv_s', 'hsv_v', 'degrees', 'translate', 'scale',
     'shear', 'perspective', 'flipud', 'fliplr', 'bgr', 'erasing', 'auto_augment',
-    'iou', 'max_det', 'half', 'deterministic', 'progloss_final_o2m',
+    'iou', 'max_det', 'half', 'deterministic', 'progloss_final_o2m', 'cache',
 }
 
 

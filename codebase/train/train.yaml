@@ -24,6 +24,22 @@ common:
   batch: 16                 # starting batch; halved and retried on OOM
   min_batch: 4
 
+  cache: ram                # ~1.7 GB for 977 imgs at 640x960x3, on a 62 GB box.
+                            # NOT a runtime-only knob: augment.py:468 sets
+                            # buffer_enabled = (cache != "ram"), so mosaic draws
+                            # its 3 companions uniformly from the whole dataset
+                            # at 'ram' and from a 64-image recency buffer (=
+                            # batch*8) at 'disk'/false. Every arm that gets
+                            # compared has to share one value — that is why this
+                            # lives here and not in kfold.yaml/loso.yaml, which
+                            # resolve their recipe from this file.
+                            #
+                            # 'disk' additionally writes one .npy beside every
+                            # image, and load_image (base.py:229-233) then reads
+                            # those in preference to the jpg in EVERY later run
+                            # regardless of that run's own cache setting, with
+                            # no staleness check. Don't use it here.
+
   eval_splits: [val, test]  # FINAL VALIDATION IS ON TEST. Per-epoch validation
                             # is still val — that is what selects best.pt, and
                             # it cannot be redirected (trainer.py:275 builds the

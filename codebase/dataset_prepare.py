@@ -950,6 +950,16 @@ def stratified_split(
 
 
 def reset_output_dirs(dry_run: bool) -> None:
+    """Clear each split's images/ and labels/ before the copy pass.
+
+    The rmtree is load-bearing beyond tidiness: if a run was ever trained with
+    Ultralytics `cache: disk`, images/ also holds one .npy per image, and
+    load_image (base.py:229-233) reads those in preference to the jpg in every
+    later run regardless of that run's own cache setting, invalidating only on a
+    channel-count mismatch or a load error -- never on content. Emptying the
+    directory is what stops a re-export from training on the previous export's
+    pixels. Don't soften this to a selective unlink of *.jpg/*.txt.
+    """
     for split in SPLITS:
         for kind in ("images", "labels"):
             target = DATA_DIR / split / kind

@@ -125,9 +125,10 @@ recipe:
 overrides:
   plots: false              # 5 folds x full plot generation, none of which is
                             # read. Affects artifacts only, not metrics.
-  cache: true               # ~950 x 960x640x3 ~ 1.7 GB RAM per fold. Set to
-                            # 'disk' or false if RAM-constrained; it changes
-                            # nothing but wall clock.
+                            # `cache` is deliberately NOT here: it is set once in
+                            # train.yaml (`cache: ram`) and inherited, because it
+                            # changes mosaic sampling and so has to match the
+                            # baseline. See the comment there.
   save_json: false
   verbose: true
 
