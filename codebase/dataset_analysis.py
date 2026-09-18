@@ -3000,10 +3000,11 @@ def add_sample_montage(figures, plt, panels=None):
     # single column is image area, and text on the canvas is image area spent.
     #
     # The bottom margin is the legend strip: its own height (~0.15in at 8pt) plus
-    # the gap that separates it from the last row of panels. Legend text hard
-    # against the frames read as another row of the grid, so the gap is the
-    # larger half of this number, not a rounding of it.
-    MARGINS = {"left": 0.01, "right": 0.01, "top": 0.20, "bottom": 0.34}
+    # the gap that separates it from the last row of panels. The gap only has to
+    # keep the legend from reading as another row of the grid, and at this canvas
+    # width a hair under the legend's own height does that -- 0.22in leaves ~0.07in
+    # of white, where 0.34 left ~0.19in and the strip floated away from the figure.
+    MARGINS = {"left": 0.01, "right": 0.01, "top": 0.20, "bottom": 0.25}
     GAP = 0.012  # inter-panel gap, as a fraction of a cell
     fig_w = 4.0
     cell_w = ((fig_w - MARGINS["left"] - MARGINS["right"])
