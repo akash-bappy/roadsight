@@ -91,9 +91,9 @@ in ways benchmark() cannot detect, and neither was visible in its output.
 3. RUN ORDER IS NOT PRECISION. The old loop was FP32, then FP16, then INT8, once,
    in one process. On the Pi the third pass came out 30 to 55 percent faster than
    the first for every exported format while the artifact was provably identical,
-   so the whole INT8 column measured position in the sweep. Pairs are now
-   shuffled per repeat and `pass_index` is recorded, so any residual drift is
-   measurable instead of being read as a quantization result.
+   so the whole INT8 column measured position in the sweep. Pair order is now
+   shuffled and `pass_index` is recorded, so any residual drift is measurable
+   instead of being read as a quantization result.
 
 4. EACH (FORMAT, PRECISION) PAIR RUNS IN ITS OWN SUBPROCESS. This is what makes
    shuffling safe: TensorFlow, MNN and PaddlePaddle fight over protobuf and over
@@ -106,6 +106,31 @@ in ways benchmark() cannot detect, and neither was visible in its output.
    214.79, 67.03 and 252.78 ms for a byte-identical model, a 3.8x spread wider
    than the Nano-versus-NX gap it was being used to argue about. The Markdown
    report shows the median with min and max; the JSON keeps every pass.
+
+   The repeats measure INFERENCE, not export. Each pair is exported once and then
+   validated `--repeat` times on that one artifact, because what the report is
+   for is a real-time claim and the builder is not part of it. `benchmark()`
+   rebuilds unconditionally, so a three-repeat TensorRT INT8 pair used to spend
+   three builder runs to produce three latency numbers. `spread_x` therefore now
+   describes inference variance on a fixed artifact, which is the narrower and
+   more useful number; `settings.repeats_share_export` records this in the JSON
+   so a reader can tell the two protocols apart.
+
+5a. THE SWEEP RESUMES (on by default, `--no-resume` to disable). Rows are
+   checkpointed to `<board>.partial.jsonl` after every pair, so an interrupted
+   run continues where it stopped instead of starting over. The checkpoint
+   carries a signature -- weights, imgsz, split, device, precisions, repeat -- and
+   a run that does not match it is archived rather than merged, because two
+   experiments in one table is worse than a lost partial. The file is deleted
+   once a sweep writes its report.
+
+5b. THE PIECES ARE CHECKED BEFORE THE HOURS ARE SPENT. A preflight
+   (`--no-preflight`) asserts the packages each requested pair actually needs,
+   and a smoke pass (`--no-smoke`) runs the one export-free pair end to end
+   through the real worker. The 2026-09-18 Orin NX sweep is why: it ran for two
+   hours and lost TensorRT FP16, TensorRT INT8 and all three ONNX precisions to
+   a missing `nvidia-modelopt` and an `onnxruntime-gpu` wheel with no kernels for
+   the board's GPU. Both were knowable in the first second.
 
 6. THE SOFTWARE STACK IS RECORDED. The three archived runs used Ultralytics
    8.4.125, 8.4.126 and 8.4.127 and nobody knew, because the header printed only
@@ -699,6 +724,11 @@ def peak_rss_mb():
     Recorded per pass because a format that is fast and does not fit is not
     deployable. VmHWM covers the export too, which is the peak the board has to
     survive; the steady-state figure is taken separately during inference.
+
+    Repeats of a pair now share one process, and VmHWM never falls, so every
+    repeat of a pair reports the same peak -- still the export-inclusive peak it
+    always meant, with the run-to-run scatter gone. `rss_mb` from sustained() is
+    the per-repeat steady-state figure and is unaffected.
     """
     value = _read('/proc/self/status')
     for line in (value or '').splitlines():
@@ -978,25 +1008,58 @@ def data_for_split(data, split, out_dir, slug):
     return out
 
 
+IMAGE_SUFFIXES = {'.jpg', '.jpeg', '.png', '.bmp'}
+
+
+def split_folder(data, split):
+    """Resolve one split key of a data yaml the way Ultralytics resolves it.
+
+    The `../` fallback is not a nicety, it is the whole reason this function
+    exists. Ultralytics' check_det_dataset() resolves `train: ../train/images`
+    against `path:`, and when that does not exist it retries with the `../`
+    stripped. Roboflow writes exactly that layout, so on this dataset the plain
+    resolution points at `codebase/train/images`, which is not there, and the
+    real images are at `codebase/data/train/images`, which the retry finds.
+
+    Without the retry, sample_images() below returned [] for every split of this
+    dataset and said nothing about it: warmup() and sustained() then ran on a
+    blank np.zeros frame instead of real images, so every `sustained_fps`,
+    `power_w_mean` and `mj_per_frame` in the reports produced before this fix was
+    measured on a frame with no detections in it -- the postprocessing cost a
+    deployability number exists to capture was the one thing excluded.
+    """
+    import yaml
+    cfg = yaml.safe_load(Path(data).read_text(encoding='utf-8'))
+    root = Path(cfg.get('path') or Path(data).parent)
+    raw = cfg[split]
+    target = Path(raw)
+    if target.is_absolute():
+        return target
+    folder = (root / target).resolve()
+    if not folder.exists() and str(raw).startswith('../'):
+        folder = (root / str(raw)[3:]).resolve()
+    return folder
+
+
+def split_images(data, split):
+    """Image files behind one split key of a data yaml, [] if it cannot be read."""
+    try:
+        return sorted(f for f in split_folder(data, split).iterdir()
+                      if f.suffix.lower() in IMAGE_SUFFIXES)
+    except Exception:
+        return []
+
+
 def sample_images(data, count):
     """A few real images from the yaml's scored split, for warmup and power.
 
     Real frames, not a blank array: NMS cost scales with the number of detections
     a frame produces, and a deployability figure taken on an empty image
     understates the postprocessing the deployed pipeline actually pays. Returns
-    [] when the tree cannot be read, and the callers fall back to a blank frame.
+    [] when the tree cannot be read; the callers fall back to a blank frame and
+    now say so rather than reporting the substitution as a measurement.
     """
-    try:
-        import yaml
-        cfg = yaml.safe_load(Path(data).read_text(encoding='utf-8'))
-        root = Path(cfg.get('path') or Path(data).parent)
-        target = Path(cfg['val'])
-        folder = target if target.is_absolute() else (root / target).resolve()
-        found = sorted(f for f in folder.iterdir()
-                       if f.suffix.lower() in {'.jpg', '.jpeg', '.png', '.bmp'})
-        return found[:count]
-    except Exception:
-        return []
+    return split_images(data, 'val')[:count]
 
 
 def warmup(model, imgsz, device, seconds, data):
@@ -1074,13 +1137,72 @@ def sustained(artifact, task, frames, imgsz, device, bits, seconds):
 # -------------------------------------------------------------------------- worker
 
 
+def metric_key(task):
+    """benchmark()'s own mAP column name for this task.
+
+    Read from Ultralytics' table rather than hardcoded, because `revalidate()`
+    below has to produce the exact column `aggregate()` and the archived reports
+    key off, and that name is task-dependent.
+    """
+    from ultralytics.utils.benchmarks import TASK2METRIC
+    return TASK2METRIC[task]
+
+
+def revalidate(artifact, task, data, imgsz, device, bits, eps=1e-3):
+    """Re-time an export that is already on disk, without rebuilding it.
+
+    This is the repeat pass. `benchmark()` exports unconditionally (see
+    clean_artifacts), so asking it for a second measurement of the same pair
+    rebuilds the artifact first -- on TensorRT INT8 that is minutes of builder
+    per repeat, and it is time spent measuring the exporter rather than the
+    thing being reported. What the paper quotes is inference, so only inference
+    is repeated: the artifact pass 1 built is loaded again and validated again.
+
+    The call is benchmark()'s own validation call, argument for argument
+    (batch=1, conf=0.001, plots off), so `Inference time (ms/im)` and the mAP
+    column mean exactly what they mean in a pass-1 row and the two are poolable
+    in the same median. Diverge from it here and the repeats stop being repeats.
+
+    One consequence worth stating: repeats of a pair now run back to back inside
+    one process on one export, so `spread_x` measures inference variance and no
+    longer carries export-to-export variance. That is the narrower number, and
+    it is the one a real-time claim rests on.
+    """
+    from ultralytics import YOLO
+    from ultralytics.utils import ASSETS
+    from ultralytics.utils.files import file_size
+    net = YOLO(str(artifact), task=task)
+    kw = precision_kwargs(bits)
+    # Settle the backend the way benchmark() does before its own val(), on the
+    # same asset it uses, so the first timed batch is not paying lazy allocation
+    # that the pass-1 row never paid.
+    net.predict(ASSETS / 'bus.jpg', imgsz=imgsz, device=device, verbose=False, **kw)
+    results = net.val(data=str(data), batch=1, imgsz=imgsz, plots=False,
+                      device=device, verbose=False, conf=0.001, **kw)
+    speed = results.speed['inference']
+    key = metric_key(task)
+    # Stringified to match a pass-1 row exactly. benchmark() returns its frame
+    # through `pl.all().cast(pl.String)`, so every measurement column arrives from
+    # it as text; emitting floats here would leave `runs` holding two types for
+    # one column, and anything reading the JSON without a float() around it would
+    # work on repeat 1 and raise on repeat 2.
+    return {'Status❔': '✅',
+            'Size (MB)': str(round(file_size(artifact), 1)),
+            key: str(round(results.results_dict[key], 4)),
+            'Inference time (ms/im)': str(round(speed, 2)),
+            'FPS': str(round(1000 / (speed + eps), 2))}
+
+
 def worker(args):
-    """Benchmark exactly one (format, precision) pair and print one JSON row.
+    """Benchmark one (format, precision) pair and print one JSON row per repeat.
 
     Runs as its own process, which is what lets the parent shuffle pair order
     without TensorFlow, MNN and PaddlePaddle contaminating each other's protobuf
     and thread pools, and what turns a segfaulting export into a failed row
     instead of a lost sweep.
+
+    `--worker-repeat` is handled here rather than by the parent so the export is
+    built once and measured N times. See revalidate().
     """
     import io
     import logging
@@ -1157,26 +1279,395 @@ def worker(args):
     # Steady-state deployability: end-to-end FPS, board watts and resident memory
     # for the artifact that was just measured. Only for rows that validated, since
     # anything else has no artifact worth loading.
-    if '✅' in status and args.power_seconds:
-        from ultralytics import YOLO
+    from ultralytics import YOLO
+    import numpy as np
+    task = YOLO(str(args.model)).task
+    real = sample_images(args.data, 16)
+    frames = [str(f) for f in real] or [
+        np.zeros((args.imgsz, args.imgsz, 3), dtype='uint8')]
+
+    def finish(r, rep):
+        """Attach the deployability block and hand one repeat back to the parent."""
+        if '✅' in str(r.get('Status❔', '')) and args.power_seconds:
+            r.update(sustained(built, task, frames, args.imgsz,
+                               args.device, bits, args.power_seconds))
+            # A blank frame produces no detections, so NMS does almost nothing and
+            # the end-to-end number stops being end-to-end. Silently substituting
+            # it is how every sustained_fps before this fix came to be measured on
+            # an empty image; the substitution is now carried on the row.
+            r['sustained_frames_real'] = len(real)
+        r['peak_rss_mb'] = peak_rss_mb()
+        r['repeat'] = rep
+        print(ROW_MARKER + json.dumps(r), flush=True)
+
+    finish(row, 1)
+
+    # Repeats 2..N re-time the artifact pass 1 built. A pair that did not reach a
+    # usable artifact has nothing to re-time, so it is reported once and dropped
+    # rather than retried N times -- the same reasoning that made the parent's
+    # `dead` set skip a failed pair on later repeats, applied one level down.
+    if '✅' not in status:
+        return
+    for rep in range(2, max(1, args.worker_repeat) + 1):
+        static = {k: v for k, v in row.items()
+                  if k in ('Format', 'precision_requested', 'calibration_split',
+                           'precision_applied', 'artifact', 'artifact_sha')}
+        try:
+            static.update(revalidate(built, task, args.data, args.imgsz,
+                                     args.device, bits))
+        except Exception as e:
+            # A repeat that dies leaves the pass-1 row standing rather than
+            # taking the pair with it; aggregate() medians whatever survived and
+            # records `n`, so a short group is visible in the report.
+            static.update({'Status❔': '❌',
+                           'error': f'repeat {rep}: {type(e).__name__}: {e}'[:300]})
+        finish(static, rep)
+
+
+# ------------------------------------------------------------------------ preflight
+
+
+def _dist_installed(name):
+    """Is this distribution installed, by its packaging name?"""
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        version(name)
+        return True
+    except PackageNotFoundError:
+        return False
+
+
+def _onnxruntime_cuda_works():
+    """(ok, detail) for onnxruntime's CUDA provider, by actually running on it.
+
+    `get_available_providers()` listing CUDAExecutionProvider means the wheel was
+    built with CUDA support, not that it carries kernels for THIS GPU. The
+    2026-09-18 Orin NX sweep lost all three ONNX rows to exactly that gap: the
+    provider was listed, `backend_device()` therefore routed ONNX to cuda:0, and
+    every pass died in the first Mul with
+    `cudaErrorNoKernelImageForDevice: no kernel image is available for execution
+    on the device` -- an onnxruntime-gpu wheel with no SM 8.7 (Orin) kernels.
+    Nothing short of executing a node detects this, so a two-node model is built
+    and executed here, in about a second.
+    """
+    try:
         import numpy as np
-        frames = [str(f) for f in sample_images(args.data, 16)] or [
-            np.zeros((args.imgsz, args.imgsz, 3), dtype='uint8')]
-        row.update(sustained(built, YOLO(str(args.model)).task, frames, args.imgsz,
-                             args.device, bits, args.power_seconds))
-    row['peak_rss_mb'] = peak_rss_mb()
-    print(ROW_MARKER + json.dumps(row), flush=True)
+        import onnx
+        import onnxruntime as ort
+        from onnx import TensorProto, helper
+    except Exception as e:
+        return True, f'not checked ({type(e).__name__})'
+    if 'CUDAExecutionProvider' not in (ort.get_available_providers() or []):
+        return True, 'no CUDA provider listed; ONNX will be measured on the CPU'
+    try:
+        node = helper.make_node('Mul', ['x', 'x'], ['y'])
+        graph = helper.make_graph(
+            [node], 'probe',
+            [helper.make_tensor_value_info('x', TensorProto.FLOAT, [2, 2])],
+            [helper.make_tensor_value_info('y', TensorProto.FLOAT, [2, 2])])
+        model = helper.make_model(graph, opset_imports=[helper.make_opsetid('', 13)])
+        sess = ort.InferenceSession(model.SerializeToString(),
+                                    providers=['CUDAExecutionProvider'])
+        if 'CUDAExecutionProvider' not in sess.get_providers():
+            return True, 'CUDA provider listed but not selected; ONNX falls back to CPU'
+        sess.run(None, {'x': np.ones((2, 2), dtype='float32')})
+        return True, 'CUDA provider executes'
+    except Exception as e:
+        return False, f'{type(e).__name__}: {e}'[:200]
+
+
+def preflight(args, table, stack):
+    """Package and environment checks that run before the sweep commits hours.
+
+    Every check here is one that a completed sweep already paid for. The
+    2026-09-18 Orin NX run produced fourteen good rows and lost five -- TensorRT
+    FP16, TensorRT INT8 and all three ONNX precisions -- to two conditions that
+    were both knowable in the first second: `nvidia-modelopt` was not installed,
+    and `onnxruntime-gpu` was installed without kernels for the board's GPU. Two
+    hours of sweep produced a table missing its headline row.
+
+    Returns a list of (blocking, message). Blocking entries abort; the rest print
+    and continue.
+    """
+    wanted = set(args.formats) if args.formats else set(table)
+    quant = [b for b in args.precisions if b != 32]
+    out = []
+
+    # TensorRT quantized export. Ultralytics routes FP16 and INT8 engine builds
+    # through nvidia-modelopt on TensorRT 10.9+; without it the export raises
+    # `No module named 'modelopt'` and the pair is recorded as a board
+    # limitation, which it is not.
+    if 'engine' in wanted and quant and stack.get('tensorrt'):
+        if not _dist_installed('nvidia-modelopt'):
+            out.append((True,
+                        f'nvidia-modelopt is not installed, so TensorRT '
+                        f'{"/".join(label(b) for b in quant)} will fail to export on '
+                        f'tensorrt {stack["tensorrt"]} and this sweep would report the '
+                        f'fastest backend at FP32 only. Fix: `pip install '
+                        f'nvidia-modelopt`. Bypass: --precisions 32, or --skip engine.'))
+
+    # Two onnxruntime distributions in one environment is not merely untidy: they
+    # share the `onnxruntime` import name, so which one answers
+    # get_available_providers() decides whether ONNX is measured on the GPU or the
+    # CPU, and therefore whether this board's ONNX rows are comparable with
+    # another board's at all.
+    if 'onnx' in wanted:
+        both = [d for d in ('onnxruntime', 'onnxruntime-gpu') if _dist_installed(d)]
+        if len(both) > 1:
+            out.append((False,
+                        f'both {" and ".join(both)} are installed and share the '
+                        f'`onnxruntime` import name. Whichever wins decides whether '
+                        f'ONNX is a GPU row or a CPU row here.'))
+        ok, detail = _onnxruntime_cuda_works()
+        if not ok:
+            out.append((True,
+                        f'onnxruntime lists CUDAExecutionProvider but cannot execute '
+                        f'on this GPU ({detail}). backend_device() would route every '
+                        f'ONNX pair to {args.device} and every one would fail. Fix: '
+                        f'`pip uninstall onnxruntime-gpu` to measure ONNX on the CPU '
+                        f'as the other boards do, or install a wheel built for this '
+                        f'GPU. Bypass: --skip onnx.'))
+        else:
+            out.append((False, f'onnxruntime: {detail}'))
+
+    # INT8 needs calibration images, and a silently empty calibration set produces
+    # a quantized artifact whose mAP is a surprise rather than a measurement.
+    if 8 in args.precisions:
+        # Read the ORIGINAL yaml, not the one data_for_split() rewrote: that one
+        # has `val:` pointed at the scored split, so asking it about `train` would
+        # answer about `test` and the check would pass on an empty calibration set.
+        found = split_images(args.data, args.calib_split)
+        if not found:
+            out.append((True,
+                        f'--precisions includes INT8 but the `{args.calib_split}` split '
+                        f'named by --calib-split resolves to no images under '
+                        f'{args.data}. The INT8 rows would be calibrated on whatever '
+                        f'the exporter falls back to, which is not a recorded input.'))
+        else:
+            out.append((False, f'INT8 calibration: {len(found)} image(s) in the '
+                               f'`{args.calib_split}` split'))
+
+    if not _dist_installed('nvidia-modelopt') and 'engine' in wanted and not quant:
+        out.append((False, 'nvidia-modelopt absent; TensorRT FP32 does not need it.'))
+
+    # The deployability block drives predict() over frames from the scored split.
+    # When that split resolves to nothing the code falls back to a blank array,
+    # which produces no detections and therefore almost no NMS -- so sustained_fps
+    # and mj_per_frame would be measured on an empty image and reported as if they
+    # were not. Not blocking when the power window is off, since nothing reads them.
+    if args.power_seconds:
+        scored = split_images(args.data, args.split)
+        if not scored:
+            out.append((True,
+                        f'the `{args.split}` split resolves to no images under '
+                        f'{args.data}, so sustained_fps, power_w_mean and '
+                        f'mj_per_frame would be measured on a blank frame with no '
+                        f'detections in it. Fix the data yaml, or pass '
+                        f'--power-seconds 0 to drop those columns honestly.'))
+        else:
+            out.append((False, f'deployability frames: {len(scored)} image(s) in the '
+                               f'`{args.split}` split'))
+    return out
+
+
+def run_preflight(args, table, stack):
+    """Print the preflight findings and stop on a blocking one."""
+    findings = preflight(args, table, stack)
+    print('\nPreflight:')
+    if not findings:
+        print('  all checks passed')
+    for blocking, message in findings:
+        print(f'  {"BLOCKING" if blocking else "note"}: {message}')
+    if any(b for b, _ in findings):
+        raise SystemExit(
+            '\npreflight failed. Every blocking item above would have produced a '
+            'missing row hours from now rather than an error now. Fix them, or pass '
+            '--no-preflight to sweep anyway.')
+
+
+# ---------------------------------------------------------------------------- smoke
+
+
+def smoke_test(args, model, data, table, out_dir):
+    """Run one cheap pair end to end before the real sweep starts.
+
+    The preflight above checks that the pieces are installed; this checks that
+    they fit together. It runs the PyTorch pair -- the one format that needs no
+    export, so it costs a validation pass and not a builder -- through the same
+    worker, the same subprocess plumbing, the same rewritten data yaml and the
+    same row marker the sweep will use. If the split yaml points at nothing, the
+    device string is wrong, the checkpoint is not loadable, or the worker cannot
+    hand a row back, it surfaces in about a minute instead of after the first
+    TensorRT build.
+
+    Deliberately not a rehearsal of every pair: exporting all of them twice would
+    cost more than the sweep it is protecting.
+    """
+    arg = '-' if '-' in table else sorted(table)[0]
+    entry = table[arg]
+    device = worker_device(entry, args.device)
+    print(f'\nSmoke test: {entry["name"]} FP32 on {device} (no export, no warmup, '
+          f'no power window)', flush=True)
+    argv = [sys.executable, str(Path(__file__).resolve()),
+            '--worker-format', arg, '--worker-precision', '32',
+            '--worker-repeat', '1',
+            '--model', str(model), '--data', str(data),
+            '--imgsz', str(args.imgsz), '--device', device,
+            '--calib-split', args.calib_split,
+            '--calib-fraction', str(args.calib_fraction),
+            '--power-seconds', '0']
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True,
+                              cwd=str(out_dir), timeout=args.timeout)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(
+            f'smoke test timed out after {args.timeout}s on the one pair that needs '
+            f'no export. Something is wrong with the model, the data yaml or the '
+            f'device before the sweep has measured anything.')
+    rows = [json.loads(l[len(ROW_MARKER):]) for l in proc.stdout.splitlines()
+            if l.startswith(ROW_MARKER)]
+    (out_dir / 'smoke.log').write_text(proc.stdout + proc.stderr, encoding='utf-8')
+    if not rows or '✅' not in str(rows[0].get('Status❔', '')):
+        reason = (rows[0].get('error') if rows else
+                  f'worker exited {proc.returncode} with no row')
+        raise SystemExit(
+            f'smoke test failed: {reason}\n'
+            f'Full output in {out_dir / "smoke.log"}. The sweep would have spent '
+            f'hours reaching the same failure. Fix it, or pass --no-smoke.')
+    row = rows[0]
+    print(f'  ok: {row.get("Inference time (ms/im)")} ms/im, '
+          f'mAP50-95 {row.get("metrics/mAP50-95(B)")}, '
+          f'{row.get("Size (MB)")} MB -- pipeline works, starting the sweep',
+          flush=True)
+
+
+# -------------------------------------------------------------------------- resume
+
+
+def resume_path(log_path):
+    """Where the in-progress sweep is checkpointed, beside its log."""
+    return log_path.with_name(log_path.stem + '.partial.jsonl')
+
+
+def resume_signature(args, model):
+    """Everything that must match for a partial sweep to be safe to continue.
+
+    A resume that silently accepts different weights, a different split or a
+    different image size would merge two experiments into one table, which is a
+    worse failure than losing the partial run: the merged rows would be
+    individually valid and collectively meaningless. So the signature covers
+    every input that changes what a row means, and a mismatch archives the
+    partial instead of continuing it.
+
+    `--repeat` is in here too. Repeats now share one export, so a pair measured
+    three times and a pair measured once are not the same measurement and their
+    `n` columns should not be pooled.
+    """
+    return {
+        'model_md5': model_md5(model),
+        'imgsz': args.imgsz,
+        'split': args.split,
+        'calib_split': args.calib_split,
+        'calib_fraction': args.calib_fraction,
+        'device': args.device,
+        'precisions': sorted(args.precisions),
+        'repeat': args.repeat,
+        'power_seconds': args.power_seconds,
+        'formats': sorted(args.formats),
+        'skip': sorted(args.skip),
+    }
+
+
+def resume_state(args, log_path, model):
+    """(pairs already measured, their rows) from a previous interrupted sweep.
+
+    Resume is on by default. A full sweep is hours, an export can wedge, and a
+    board can be power-cycled out from under it; before this, any of those threw
+    away every pair that had already been measured. `--no-resume` restores the
+    old behaviour, and the partial file is deleted once a sweep finishes, so a
+    completed run never resumes into the next one.
+    """
+    path = resume_path(log_path)
+    want = resume_signature(args, model)
+    if not args.resume:
+        if path.exists():
+            moved = _archive(path)
+            print(f'--no-resume: previous partial sweep archived to {moved}')
+        return set(), []
+    if not path.exists():
+        return set(), []
+
+    try:
+        lines = [json.loads(l) for l in path.read_text(encoding='utf-8').splitlines() if l.strip()]
+        head, rows = lines[0]['__resume__'], lines[1:]
+    except Exception as e:
+        print(f'partial sweep at {path} is unreadable ({type(e).__name__}); starting fresh')
+        _archive(path)
+        return set(), []
+
+    differs = [k for k, v in want.items() if head.get(k) != v]
+    if differs:
+        moved = _archive(path)
+        print(f'partial sweep at {path} does not match this run ({", ".join(differs)} '
+              f'differ); archived to {moved} and starting fresh')
+        return set(), []
+
+    by_pair = {}
+    for r in rows:
+        by_pair.setdefault((r.get('format_arg'), r.get('precision_requested')), []).append(r)
+    # A pair that failed is `done` unless --retry-failed asks for another attempt.
+    # That is the same bargain the old cross-repeat `dead` set struck: a format
+    # this board cannot run fails identically every time, and re-attempting it on
+    # resume would make an interrupted sweep slower than a fresh one.
+    done, keep = set(), []
+    for key, members in by_pair.items():
+        failed = all('✅' not in str(m.get('Status❔', '')) for m in members)
+        if failed and args.retry_failed:
+            continue
+        done.add(key)
+        keep.extend(members)
+    retried = len(by_pair) - len(done)
+    if retried:
+        # Rewrite the checkpoint without the attempts being retried. Left in
+        # place, a second interruption would resume a file holding both the old
+        # failure and the new measurement for one pair, and the report would
+        # carry a stale ❌ row beside the ✅ that replaced it.
+        with path.open('w', encoding='utf-8') as fh:
+            fh.write(json.dumps({'__resume__': want}) + '\n')
+            for r in keep:
+                fh.write(json.dumps(r, ensure_ascii=False) + '\n')
+    print(f'resuming: {len(done)} pair(s) already measured in {path}'
+          + (f', {retried} failed pair(s) will be retried' if retried else ''))
+    return done, keep
+
+
+def checkpoint(args, log_path, rows):
+    """Append one finished pair's rows to the partial file, header first.
+
+    Written after every pair rather than at the end, because the whole point is
+    to survive the interruption that never reaches the end.
+    """
+    if not args.resume or not rows:
+        return
+    path = resume_path(log_path)
+    with path.open('a', encoding='utf-8') as fh:
+        if path.stat().st_size == 0:
+            fh.write(json.dumps({'__resume__': resume_signature(args, args.model)}) + '\n')
+        for r in rows:
+            fh.write(json.dumps(r, ensure_ascii=False) + '\n')
 
 
 # --------------------------------------------------------------------------- sweep
 
 
 def run(args, model, data, table, providers, log_path):
-    """Shuffle every valid (format, precision) pair over `--repeat` passes.
+    """Run every valid (format, precision) pair once, in shuffled order.
 
-    Returns one raw row per pair per repeat. Order is randomised per repeat and
-    `pass_index` is recorded, so the position-in-sweep effect that produced the
-    archived Pi INT8 column can be measured rather than mistaken for a result.
+    Returns one raw row per pair per repeat. The repeats happen inside the worker
+    on a single export (see revalidate), so this loop launches one process per
+    pair and `pass_index` records that pair's position in the sweep -- the
+    position-in-sweep effect that produced the archived Pi INT8 column stays
+    measurable rather than being mistaken for a result.
     """
     wanted = list(args.formats) if args.formats else list(table)
     pairs = []
@@ -1232,78 +1723,88 @@ def run(args, model, data, table, providers, log_path):
                     f'--no-precision-filter to sweep anyway and rely on the artifact '
                     f'hash to catch a flag that did nothing.')
 
-    total = len(pairs) * args.repeat
-    print(f'\n{len(pairs)} pair(s) x {args.repeat} repeat(s) = {total} worker run(s)',
-          flush=True)
+    # One shuffle over pairs, not one per repeat: repeats now happen inside the
+    # worker on a single export (see revalidate), so there is one process per pair
+    # and `pass_index` is that pair's position in the sweep. The shuffle still
+    # exists for the reason it always did -- it keeps position-in-sweep from being
+    # read as a quantization result, which is what put the archived Pi INT8 column
+    # 30 to 55 percent ahead of a byte-identical FP32 artifact.
+    order = list(pairs)
+    random.Random(args.seed).shuffle(order)
 
-    rows, index, dead = [], 0, {}
-    log = log_path.open('w', encoding='utf-8')
+    done, resumed = resume_state(args, log_path, model)
+    if resumed:
+        order = [(a, b) for a, b in order if (a, label(b)) not in done]
+
+    total = len(order)
+    print(f'\n{total} pair(s) x {args.repeat} repeat(s), one export each '
+          f'= {total} worker run(s)', flush=True)
+
+    # Continue the numbering the interrupted sweep stopped at rather than
+    # restarting at 1. `pass_index` is a position in the sweep, and two pairs
+    # sharing position 1 would make the drift it exists to expose unreadable.
+    rows = list(resumed)
+    index = max((r.get('pass_index') or 0 for r in rows), default=0)
+    first = index
+    log = log_path.open('a' if resumed else 'w', encoding='utf-8')
     try:
-        for rep in range(args.repeat):
-            order = list(pairs)
-            random.Random(args.seed + rep).shuffle(order)
-            for arg, bits in order:
-                entry = table[arg]
-                # A pair whose export or inference is unsupported on this board
-                # fails identically every repeat. Repeating it costs minutes per
-                # pass and adds nothing: roughly half the formats in the table
-                # cannot run on a Pi or a Jetson at all.
-                if (arg, bits) in dead and not args.retry_failed:
-                    print(f'  skip {entry["name"]} {label(bits)} rep {rep + 1}: '
-                          f'failed in an earlier repeat ({dead[(arg, bits)]})',
-                          flush=True)
-                    continue
-                index += 1
-                device = worker_device(entry, args.device)
-                head = (f'[{index}/{total}] {entry["name"]} {label(bits)} '
-                        f'rep {rep + 1}')
-                print(f'\n=== {head} | imgsz={args.imgsz} | device={device} '
-                      f'| split={args.split} ===', flush=True)
-                log.write(f'\n===== {head} (device={device}) =====\n')
-                started = time.time()
-                argv = [sys.executable, str(Path(__file__).resolve()),
-                        '--worker-format', arg, '--worker-precision', str(bits),
-                        '--model', str(model), '--data', str(data),
-                        '--imgsz', str(args.imgsz), '--device', device,
-                        '--calib-split', args.calib_split,
-                        '--calib-fraction', str(args.calib_fraction),
-                        '--power-seconds', str(args.power_seconds)]
-                timed_out = False
-                try:
-                    proc = subprocess.run(argv, capture_output=True, text=True,
-                                          cwd=str(log_path.parent),
-                                          timeout=args.timeout)
-                    stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
-                except subprocess.TimeoutExpired as e:
-                    # Without this a TensorRT INT8 build that wedges takes the whole
-                    # sweep with it, hours after the operator stopped watching.
-                    # TimeoutExpired carries bytes even when run() was given text=True,
-                    # so what the worker had printed before the kill has to be decoded
-                    # here or the handler dies on the pass it was meant to rescue.
-                    timed_out = True
-                    def _text(raw):
-                        if isinstance(raw, bytes):
-                            return raw.decode('utf-8', 'replace')
-                        return raw or ''
-                    stdout = _text(e.stdout)
-                    stderr = _text(e.stderr) + f'\nTIMEOUT after {args.timeout}s\n'
-                    code = None
-                log.write(stdout)
-                log.write(stderr)
-                log.flush()
+        for arg, bits in order:
+            entry = table[arg]
+            index += 1
+            device = worker_device(entry, args.device)
+            head = f'[{index - first}/{total}] {entry["name"]} {label(bits)}'
+            print(f'\n=== {head} | imgsz={args.imgsz} | device={device} '
+                  f'| split={args.split} | x{args.repeat} ===', flush=True)
+            log.write(f'\n===== {head} (device={device}) =====\n')
+            started = time.time()
+            argv = [sys.executable, str(Path(__file__).resolve()),
+                    '--worker-format', arg, '--worker-precision', str(bits),
+                    '--worker-repeat', str(args.repeat),
+                    '--model', str(model), '--data', str(data),
+                    '--imgsz', str(args.imgsz), '--device', device,
+                    '--calib-split', args.calib_split,
+                    '--calib-fraction', str(args.calib_fraction),
+                    '--power-seconds', str(args.power_seconds)]
+            timed_out = False
+            try:
+                proc = subprocess.run(argv, capture_output=True, text=True,
+                                      cwd=str(log_path.parent),
+                                      timeout=args.timeout)
+                stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
+            except subprocess.TimeoutExpired as e:
+                # Without this a TensorRT INT8 build that wedges takes the whole
+                # sweep with it, hours after the operator stopped watching.
+                # TimeoutExpired carries bytes even when run() was given text=True,
+                # so what the worker had printed before the kill has to be decoded
+                # here or the handler dies on the pass it was meant to rescue.
+                timed_out = True
+                def _text(raw):
+                    if isinstance(raw, bytes):
+                        return raw.decode('utf-8', 'replace')
+                    return raw or ''
+                stdout = _text(e.stdout)
+                stderr = _text(e.stderr) + f'\nTIMEOUT after {args.timeout}s\n'
+                code = None
+            log.write(stdout)
+            log.write(stderr)
+            log.flush()
 
-                row = None
-                for line in stdout.splitlines():
-                    if line.startswith(ROW_MARKER):
-                        row = json.loads(line[len(ROW_MARKER):])
-                if row is None:
-                    # No marker means the worker died before it could report, which
-                    # is the segfault case the old in-process sweep could not survive.
-                    reason = (f'worker timed out after {args.timeout}s' if timed_out
-                              else f'worker exited {code} with no row')
-                    row = {'Format': entry['name'], 'Status❔': '❌',
-                           'precision_requested': label(bits), 'precision_applied': '',
-                           'artifact_sha': '', 'error': reason}
+            # Every marker line, not the last one: the worker now prints one row
+            # per repeat. Taking only the last would silently report a three-repeat
+            # pair as a single measurement.
+            found = [json.loads(line[len(ROW_MARKER):]) for line in stdout.splitlines()
+                     if line.startswith(ROW_MARKER)]
+            if not found:
+                # No marker means the worker died before it could report, which
+                # is the segfault case the old in-process sweep could not survive.
+                reason = (f'worker timed out after {args.timeout}s' if timed_out
+                          else f'worker exited {code} with no row')
+                found = [{'Format': entry['name'], 'Status❔': '❌',
+                          'precision_requested': label(bits), 'precision_applied': '',
+                          'artifact_sha': '', 'error': reason, 'repeat': 1}]
+            wall = round(time.time() - started, 1)
+            produced = []
+            for row in found:
                 if row.get('schema_error'):
                     # Every status and latency downstream keys off benchmark()'s exact
                     # column names, so a renamed column empties the table instead of
@@ -1311,27 +1812,32 @@ def run(args, model, data, table, providers, log_path):
                     raise SystemExit(row['schema_error'])
                 row.update({
                     'format_arg': arg,
-                    'repeat': rep + 1,
+                    'repeat': row.get('repeat', 1),
                     'pass_index': index,
                     'device_requested': args.device,
                     'device': device,
                     'backend_device': backend_device(arg, device, providers),
                     'imgsz': args.imgsz,
                     'split': args.split,
-                    'wall_s': round(time.time() - started, 1),
+                    # Wall time is the whole worker -- one export plus every
+                    # repeat -- so it is recorded once, on the pass that paid for
+                    # the export, and left empty on the repeats that did not.
+                    'wall_s': wall if row.get('repeat') == 1 else '',
                 })
                 status = str(row.get('Status❔', ''))
-                if '✅' not in status:
-                    dead[(arg, bits)] = (row.get('error') or 'no result')[:60]
                 extra = (f' | {row["sustained_fps"]} FPS end-to-end'
                          if row.get('sustained_fps') else '')
                 extra += (f' | {row["power_w_mean"]} W'
                           if row.get('power_w_mean') else '')
-                print(f'  {status} {row.get("Inference time (ms/im)", "-")} ms/im '
-                      f'({row["wall_s"]}s){extra}', flush=True)
+                print(f'  rep {row.get("repeat", 1)} {status} '
+                      f'{row.get("Inference time (ms/im)", "-")} ms/im{extra}',
+                      flush=True)
                 if row.get('error'):
                     print(f'  reason: {row["error"][:160]}', flush=True)
-                rows.append(row)
+                produced.append(row)
+            print(f'  pair done in {wall}s', flush=True)
+            rows.extend(produced)
+            checkpoint(args, log_path, produced)
     finally:
         log.close()
     return rows
@@ -1510,13 +2016,21 @@ def sweep_warnings(before, after, rows, args):
             'No power figure: this board exposes no INA rail under /sys, so '
             '`power_w_mean` and `mj_per_frame` are empty. A Raspberry Pi needs an '
             'external meter for this number.')
-    failed = sorted({r.get('Format') for r in rows
-                     if '✅' not in str(r.get('Status❔', ''))})
+    # Keyed on the (format, precision) PAIR, not the format. Keyed on the format,
+    # the 2026-09-18 Orin NX report announced that TensorRT and TensorFlow
+    # SavedModel "produced no usable row" while both sat in its results table with
+    # three good FP32 rows each -- and the thing that had actually failed, TensorRT
+    # FP16 and INT8, was not nameable in the sentence at all.
+    good = {(r.get('Format'), r.get('precision_requested')) for r in rows
+            if '✅' in str(r.get('Status❔', ''))}
+    failed = sorted({f'{r.get("Format")} {r.get("precision_requested")}' for r in rows
+                     if '✅' not in str(r.get('Status❔', ''))
+                     and (r.get('Format'), r.get('precision_requested')) not in good})
     if failed:
         warnings.append(
-            f'{len(failed)} format(s) produced no usable row: {", ".join(failed)}. '
-            f'Each row carries its own `error`; most are formats this board cannot '
-            f'run rather than defects in the export.')
+            f'{len(failed)} format/precision pair(s) produced no usable row: '
+            f'{", ".join(failed)}. Each row carries its own `error`; most are pairs '
+            f'this board cannot run rather than defects in the export.')
     return warnings, blocking
 
 
@@ -1596,6 +2110,13 @@ def write_outputs(raw, summary, suppressed, warnings, out_dir, board, model, dat
             'skipped': list(args.skip),
             'retry_failed': args.retry_failed,
             'precision_filter': args.precision_filter,
+            # A reader comparing two reports needs to know whether the repeats
+            # behind `spread_x` shared an export or each built their own.
+            'exports_per_pair': 1,
+            'repeats_share_export': True,
+            'preflight': args.preflight,
+            'smoke': args.smoke,
+            'resume': args.resume,
         },
         'device_state': {'before': before, 'after': after},
         'software': stack,
@@ -1668,6 +2189,14 @@ def write_outputs(raw, summary, suppressed, warnings, out_dir, board, model, dat
            'Inference time is model inference only: pre/postprocessing excluded. '
            '`backend_device` is where the row actually ran, which is not always the '
            'device that was requested.', '',
+           f'Each pair was exported once and then measured {args.repeat} time'
+           f'{"s" if args.repeat != 1 else ""} on that one artifact, because what '
+           f'this table is for is inference and the builder is not part of it. '
+           f'`ms_min`, `ms_max` and `spread_x` therefore describe inference variance '
+           f'on a fixed export; they do not carry export-to-export variance, and a '
+           f'report that re-exported per repeat is not directly comparable on those '
+           f'three columns. `settings.repeats_share_export` in the JSON says which '
+           f'protocol produced a given file.', '',
            '## Results (median of '
            f'{args.repeat} repeat{"s" if args.repeat != 1 else ""})', '']
     md += _table(summary, ['Format', 'precision', 'precision_applied', 'backend_device',
@@ -1723,9 +2252,11 @@ def main():
                     help='output dir; files are named after the detected board')
     ap.add_argument('--repeat', type=int, default=3,
                     help='timed passes per (format, precision); the table reports the '
-                         'median. One pass cannot separate a result from noise.')
+                         'median. One pass cannot separate a result from noise. The '
+                         'pair is exported ONCE and validated this many times on that '
+                         'artifact: the repeats measure inference, not the builder.')
     ap.add_argument('--seed', type=int, default=0,
-                    help='seed for the per-repeat shuffle of pair order')
+                    help='seed for the shuffle of pair order')
     ap.add_argument('--warmup-seconds', type=int, default=30,
                     help='run the checkpoint this long before timing, so the clock '
                          'ramp does not land on whichever format went first')
@@ -1736,9 +2267,22 @@ def main():
     ap.add_argument('--timeout', type=int, default=1800,
                     help='seconds before a single pass is killed; an INT8 TensorRT '
                          'build that wedges would otherwise take the sweep with it')
+    ap.add_argument('--no-resume', dest='resume', action='store_false',
+                    help='start the sweep from scratch instead of continuing the '
+                         'partial run beside the log. Resume is on by default; the '
+                         'partial file is deleted when a sweep completes, and is '
+                         'archived rather than reused when the model, split, imgsz, '
+                         'device, precisions or repeat count differ')
+    ap.add_argument('--no-preflight', dest='preflight', action='store_false',
+                    help='skip the package and environment checks. They cost seconds '
+                         'and catch the two failures that cost the 2026-09-18 Orin NX '
+                         'sweep its TensorRT and ONNX rows')
+    ap.add_argument('--no-smoke', dest='smoke', action='store_false',
+                    help='skip the smoke pass. It runs one cheap pair end to end '
+                         'before the sweep commits hours to the full pair list')
     ap.add_argument('--retry-failed', action='store_true',
-                    help='re-run a pair in later repeats even after it failed once; '
-                         'by default a format this board cannot run is attempted once')
+                    help='on resume, attempt pairs that failed in the interrupted '
+                         'sweep again instead of carrying their failure forward')
     ap.add_argument('--require-power-mode', default='',
                     help='abort unless `nvpmodel -q` reports this mode; the one check '
                          'that would have caught the archived Orin NX run')
@@ -1752,6 +2296,7 @@ def main():
                          'it in valid_args; for reproducing the archived behaviour')
     ap.add_argument('--worker-format', default='', help=argparse.SUPPRESS)
     ap.add_argument('--worker-precision', type=int, default=0, help=argparse.SUPPRESS)
+    ap.add_argument('--worker-repeat', type=int, default=1, help=argparse.SUPPRESS)
     ap.add_argument('--worker-warmup', action='store_true', help=argparse.SUPPRESS)
     args = ap.parse_args()
     if args.calib_split == args.split:
@@ -1799,6 +2344,9 @@ def main():
           f'| repeats: {args.repeat} | seed: {args.seed}')
     print(f'Formats: {" ".join(args.formats) or "all"} | precisions: {args.precisions} '
           f'| timeout: {args.timeout}s | power window: {args.power_seconds}s')
+    print(f'Guards:  preflight {"on" if args.preflight else "OFF"} | smoke '
+          f'{"on" if args.smoke else "OFF"} | resume {"on" if args.resume else "OFF"} '
+          f'| one export per pair, {args.repeat} timed repeat(s)')
 
     if args.require_power_mode:
         detected = (before.get('power_mode') or '').split(' (')[0]
@@ -1826,6 +2374,13 @@ def main():
     if unknown:
         raise SystemExit(f'unknown format(s) {unknown}; known: {sorted(table)}')
 
+    if args.preflight:
+        run_preflight(args, table, stack)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if args.smoke:
+        smoke_test(args, args.model, eval_data, table, out_dir)
+
     if args.warmup_seconds:
         subprocess.run([sys.executable, str(Path(__file__).resolve()), '--worker-warmup',
                         '--model', str(args.model), '--data', str(eval_data),
@@ -1834,8 +2389,10 @@ def main():
                        cwd=str(out_dir))
 
     log_path = out_dir / f'{slug}.log'
-    out_dir.mkdir(parents=True, exist_ok=True)
-    _archive(log_path)
+    # A resume appends to the log it is continuing, so the archive only happens
+    # when this sweep is actually starting over.
+    if not (args.resume and resume_path(log_path).exists()):
+        _archive(log_path)
     raw = run(args, args.model, eval_data, table, providers, log_path)
     if not raw:
         raise SystemExit('no results produced')
@@ -1847,6 +2404,10 @@ def main():
     json_path, md_path, archived = write_outputs(
         raw, summary, suppressed, warnings, out_dir, board, args.model, args.data,
         args, slug, before, after, stack, providers)
+
+    # The sweep finished and its rows are in the JSON, so the checkpoint has done
+    # its job. Leaving it would make the next run resume into a completed sweep.
+    resume_path(log_path).unlink(missing_ok=True)
 
     if archived:
         print(f'\nprevious run archived to {archived}')

@@ -219,8 +219,8 @@ Each control closes a specific defect above.
    which is the only place the precision actually built is stated. Where no such
    line exists, the artifact hash is the evidence, and a precision with neither
    is recorded as `FP16?` rather than `FP16`.
-7. **Pair order is shuffled per repeat** and `pass_index` is recorded, so a
-   residual position-in-sweep effect is measurable instead of being read as a
+7. **Pair order is shuffled** and `pass_index` is recorded, so a residual
+   position-in-sweep effect is measurable instead of being read as a
    quantization result. Closes §2.3.
 8. **Each (format, precision) pair runs in its own subprocess.** This is what
    makes shuffling safe: TensorFlow, MNN and PaddlePaddle contend over protobuf
@@ -230,7 +230,14 @@ Each control closes a specific defect above.
    sweep.
 9. **`--repeat` defaults to 3** and the report gives median with min, max and
    spread. One pass from this harness cannot separate a result from noise, per
-   the NCNN figures in §2.1.
+   the NCNN figures in §2.1. **Each pair is exported once and validated
+   `--repeat` times on that one artifact.** The table is about inference and the
+   builder is not part of it, so a three-repeat TensorRT INT8 pair no longer
+   spends three builder runs to produce three latency numbers. The consequence to
+   read the table with: `ms_min`, `ms_max` and `spread_x` describe inference
+   variance on a fixed export and do not carry export-to-export variance. The
+   JSON records which protocol produced a file in
+   `settings.repeats_share_export`.
 10. **`--warmup-seconds` runs the checkpoint before timing**, so a DVFS ramp does
     not land on whichever format happened to go first.
 11. **`backend_device` records where a row actually ran.** `--device cuda:0` is
@@ -259,6 +266,13 @@ Each control closes a specific defect above.
     over real frames for `--power-seconds`, which gives `sustained_fps` beside
     board watts, millijoules per frame and resident memory. Power is read from
     the board's INA rails and is absent, not estimated, where there are none.
+    `sustained_frames_real` on each row counts the real frames used, because
+    "real frames" was not true before 2026-09-18: `sample_images()` resolved a
+    split path without the `../` retry Ultralytics applies, so on a Roboflow
+    layout it silently returned nothing and the loop ran on a blank `np.zeros`
+    array with no detections in it. Every `sustained_fps`, `power_w_mean` and
+    `mj_per_frame` measured before that fix excluded the postprocessing the
+    column exists to capture, and read roughly a third high.
 15. **The operating state is checked, not only recorded.**
     `--require-locked-clocks` refuses a board whose min and max frequencies
     differ: MAXN with unlocked clocks is what the archived NX ran, at 306 of 918
@@ -274,6 +288,26 @@ Each control closes a specific defect above.
     so no hash can describe a file an earlier pass produced — which also fixes
     `<stem>.tflite`, a path that never existed, having been hashed in place of
     the real `<stem>_saved_model/<stem>_float32.tflite`.
+17. **The packages a sweep needs are asserted before it starts.** `--no-preflight`
+    turns it off. It checks what each requested pair actually depends on: that
+    `nvidia-modelopt` is present when a quantized TensorRT engine is wanted, that
+    a listed `CUDAExecutionProvider` can execute a node on this GPU rather than
+    merely being listed, that the `--calib-split` resolves to images, and that the
+    scored split does too. The 2026-09-18 Orin NX sweep is the case for it: two
+    hours of measurement that lost TensorRT FP16, TensorRT INT8 and all three
+    ONNX precisions to a missing package and a wheel with no SM 8.7 kernels, both
+    knowable in the first second.
+18. **A smoke pass runs before the sweep commits.** `--no-smoke` turns it off. It
+    drives the one export-free pair through the real worker, the real subprocess
+    plumbing and the rewritten data yaml, so a broken split path, an unloadable
+    checkpoint or a wrong device string costs a minute instead of an hour.
+19. **A sweep resumes where it stopped.** `--no-resume` turns it off. Finished
+    pairs are appended to `result/<board>.partial.jsonl` as they complete, and a
+    re-run continues from there; the file carries a signature covering weights,
+    imgsz, split, device, precisions and repeat, and a run that does not match it
+    is archived rather than merged, because two experiments in one table is a
+    worse outcome than a lost partial. It is deleted once a sweep writes its
+    report, so a completed run never resumes into the next one.
 
 ---
 
@@ -323,8 +357,12 @@ capped the clock at some point during the run. The archived Pi sweep ended at
 non-zero exit code rather than sitting in a table cell.
 
 A full three-precision sweep is 40-odd pairs. Formats the board cannot run are
-attempted once and then dropped, so the cost is roughly one hour on a Jetson and
-two on a Pi; `--formats` cuts it to the backends the paper actually reports.
+attempted once and then dropped, and each surviving pair is exported once and
+then validated `--repeat` times on that artifact, so the cost is well under an
+hour on a Jetson; `--formats` cuts it further to the backends the paper actually
+reports. An interrupted sweep can simply be re-run: it resumes from
+`result/<board>.partial.jsonl` and re-measures only the pairs that had not
+finished.
 
 ```bash
 python bench.py --format engine        # one format only
@@ -366,7 +404,10 @@ device where only `bench/` was copied.
 - **`--repeat` bounds noise, it does not remove drift.** Shuffling makes a
   position effect measurable through `pass_index`; it does not correct one. A
   sweep whose thermal reading moved materially between `before` and `after`
-  should be rerun with better cooling, not averaged.
+  should be rerun with better cooling, not averaged. Repeats of one pair now run
+  back to back in one process, so they bound inference noise more tightly and
+  say nothing about export reproducibility; `artifact_sha` is what speaks to
+  that, and it is identical across a pair's repeats by construction.
 - **The mAP column stays a `benchmark()` validation**, not a full test
   evaluation, for the reason in §1. It is fit for comparing formats and unfit
   for the paper's accuracy claims.
