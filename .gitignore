@@ -95,3 +95,4 @@ graphify-out/cache/
 # TensorBoard event streams written by the Ray Tune driver
 **/events.out.tfevents.*
 codebase/bench/best_int8_openvino_model/best.xml
+codebase/bench/best_int8_openvino_model/metadata.yaml
