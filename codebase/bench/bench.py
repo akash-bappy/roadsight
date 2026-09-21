@@ -3,16 +3,40 @@
 
 Run this ON the target board (Raspberry Pi 5, Jetson Orin Nano/NX), not on the
 training machine. It wraps Ultralytics' stock benchmark mode --
-https://docs.ultralytics.com/modes/benchmark -- and writes one JSON and one
-Markdown report per board.
+https://docs.ultralytics.com/modes/benchmark -- for export and accuracy, and adds
+its own deployment-latency and energy harness on top. One JSON and one Markdown
+report are written per board.
 
     python bench.py                              # FP32 + FP16 + INT8, all formats
     python bench.py --precisions 32              # FP32 only
     python bench.py --formats engine onnx        # a chosen subset
+    python bench.py --repeats 5 --latency-frames 128
 
-The measurement is benchmark()'s own: one export, one validation, no repeats and
-no warmup, on the board in whatever power state it is in. Everything this file
-adds is something benchmark() cannot do for itself:
+WHAT IS MEASURED, AND WHY IT IS NOT JUST benchmark()
+
+benchmark() reports one number per format: `results.speed["inference"]`, which is
+the validation pass's mean *inference* time per image. Three things are wrong with
+that number as a deployment claim, and all three are fixed here:
+
+  * IT EXCLUDES PRE- AND POST-PROCESSING. The validator also times letterboxing
+    and NMS and then throws both away. At the conf=0.001 the mAP protocol forces,
+    NMS is not a rounding error on a CPU board. A pipeline that reports inference
+    alone reports an FPS the board cannot actually deliver, so the headline
+    latency here is END TO END: preprocess + inference + NMS, wall-clocked around
+    each call, with the components recorded beside it.
+  * IT IS ONE PASS AND ONE MEAN. A mean over 229 images in a single pass has no
+    dispersion attached, so two formats 0.2 ms apart cannot be told from noise --
+    which is exactly how an earlier sweep had INT8 beating FP16 on one board and
+    losing to it on another. Latency is now measured over --repeats independent
+    passes and reported as mean, standard deviation and p50/p90/p95, after a real
+    --warmup (benchmark()'s own warmup is a single predict on bus.jpg).
+  * IT IGNORES ENERGY. A 25 W board and a 40 W board are only comparable per
+    watt. Jetson carries an INA3221 on the module, so power is sampled through
+    /sys/class/hwmon during each timed pass and integrated into mJ per frame. A
+    board without rails (the Pi) records why the column is empty rather than
+    leaving it silently blank.
+
+Everything else this file adds is something benchmark() cannot do for itself:
 
   * SCORE ON THE TEST SPLIT. benchmark() has no split argument -- its val() call
     is a fixed argument list -- so it always scores `val:`. The paper reports the
@@ -20,6 +44,15 @@ adds is something benchmark() cannot do for itself:
   * DON'T CALIBRATE INT8 ON THE SCORED IMAGES. The exporter draws calibration
     images from the same yaml, which after the rewrite is the test split, so
     `--calib-split` (default train) names the calibration set explicitly.
+  * FINGERPRINT THE DATA, NOT JUST THE MODEL. Three boards hold three copies of
+    the dataset at three paths. Hashing the weights while trusting the path is
+    how three boards can report three different mAPs for one checkpoint and have
+    nothing in the report contradict it, so the scored split is hashed too and
+    the digest goes in every record.
+  * PIN THE STACK ACROSS BOARDS. Ultralytics, torch and numpy all move mAP and
+    latency. `--stack-lock` writes the versions on the first board and refuses to
+    run on the next one if they differ, because a comparison whose software
+    varies alongside its hardware is not a hardware comparison.
   * ONE PAIR PER SUBPROCESS. TensorFlow, MNN and PaddlePaddle fight over protobuf
     and thread pools in a shared interpreter, and a segfault in one export would
     otherwise lose the whole sweep instead of one row. It also gives each pair a
@@ -30,6 +63,10 @@ adds is something benchmark() cannot do for itself:
   * RUN CPU-ONLY FORMATS ON THE CPU. benchmark() asserts a format's capability
     flag against the device it is given, so --device cuda:0 makes it refuse
     OpenVINO and ExecuTorch outright rather than running them where they belong.
+  * COOL DOWN BETWEEN PAIRS. A sweep run back to back measures its later formats
+    on a hotter board than its earlier ones, and the order is deterministic, so
+    the bias is systematic. Each pair waits for the board to fall back under
+    --cooldown-temp before it starts.
   * RECORD THE BOARD AND THE STACK. Power mode, clocks and temperatures before
     and after, plus the library versions. Two boards on different TensorRT builds
     are not comparable, and a latency attributed to the wrong power mode is worse
@@ -37,6 +74,9 @@ adds is something benchmark() cannot do for itself:
 
 Results are named after the board (`result/orin-nx.json`), so a re-run replaces
 that board's report rather than accumulating directories nobody prunes.
+
+See research.md in this directory for the measurement protocol this implements
+and the literature it follows.
 """
 
 import argparse
@@ -49,6 +89,7 @@ import platform
 import re
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -57,6 +98,7 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_MODEL = HERE / 'best.pt'
 DEFAULT_DATA = HERE.parent / 'data' / 'data.yaml'
 ROW_MARKER = '@@BENCH_ROW@@'
+IMAGE_SUFFIXES = {'.jpg', '.jpeg', '.png', '.bmp', '.webp', '.tif', '.tiff'}
 # The only place TensorRT states the precision it actually built, which is the
 # difference between a reported FP16 row and an observed one.
 TRT_PRECISION_RE = re.compile(r'building (INT8|FP16|FP32) engine')
@@ -70,6 +112,16 @@ BENCH_FAIL_RE = re.compile(r'Benchmark failure for [^:]+: (.+)')
 VAL_SUMMARY_RE = re.compile(
     r'^\s*all\s+\d+\s+\d+\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)', re.M)
 
+
+# Which NMS ran, which is not a detail: `best.pt` is an end2end model, so every
+# format that CAN export the in-graph NMS branch does, and every format that
+# cannot (NCNN, ExecuTorch) falls back to the raw head scored with Ultralytics'
+# own NMS at conf=0.001. The two paths are not the same experiment -- the in-graph
+# NMS truncates low-confidence boxes and costs ~0.035 recall and ~0.022 mAP50-95 --
+# and until this was recorded, a table could silently mix them. It is what made
+# the Jetsons report 0.4298 where the Pi reported 0.4520 for one checkpoint.
+END2END_OFF_RE = re.compile(r'does not support end2end models, disabling end2end')
+OUT_SHAPE_RE = re.compile(r'output shape\(s\)\s+(\([^)]*\))')
 
 ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
 
@@ -118,12 +170,18 @@ def board_slug(board):
     return ''.join(c if c.isalnum() else '-' for c in v)[:24].strip('-') or 'unknown'
 
 
+# The versions that decide whether two boards ran the same experiment. Everything
+# else in software() is context; a difference in one of these invalidates a
+# cross-board comparison outright, so --stack-lock compares only these.
+PINNED = ('ultralytics', 'torch', 'torchvision', 'tensorrt', 'onnxruntime',
+          'openvino', 'MNN', 'ncnn', 'tensorflow', 'numpy')
+
+
 def software():
     """Versions of everything that can move a latency number."""
     from importlib.metadata import PackageNotFoundError, version
     out = {'python': platform.python_version()}
-    for name in ('ultralytics', 'torch', 'torchvision', 'tensorrt', 'onnxruntime',
-                 'onnxruntime-gpu', 'openvino', 'MNN', 'ncnn', 'tensorflow', 'numpy'):
+    for name in PINNED + ('onnxruntime-gpu',):
         try:
             out[name] = version(name)
         except PackageNotFoundError:
@@ -135,6 +193,42 @@ def software():
     except Exception:
         pass
     return out
+
+
+def check_stack_lock(path, stack, allow_drift):
+    """Refuse to add a board to the comparison on a different software stack.
+
+    The three boards in the paper ran Ultralytics 8.4.126, 8.4.129 and 8.4.145,
+    and the FP32 mAP they report splits along exactly that line. Recording a
+    confound is not controlling it: the first board to run writes the lock, and
+    every later board either matches it or says why it did not.
+    """
+    if not path:
+        return None
+    path = Path(path)
+    mine = {k: stack.get(k) for k in PINNED if k in stack}
+    mine['python'] = stack.get('python')
+    if not path.exists():
+        path.write_text(json.dumps(mine, indent=2), encoding='utf-8')
+        print(f'Stack:   lock written to {path.name} (first board in this comparison)')
+        return {'lockfile': str(path), 'status': 'written', 'drift': {}}
+    locked = json.loads(path.read_text(encoding='utf-8'))
+    drift = {k: {'locked': locked.get(k), 'here': mine.get(k)}
+             for k in sorted(set(locked) | set(mine)) if locked.get(k) != mine.get(k)}
+    if not drift:
+        print(f'Stack:   matches {path.name}')
+        return {'lockfile': str(path), 'status': 'match', 'drift': {}}
+    lines = [f'  {k}: locked {v["locked"]} != here {v["here"]}' for k, v in drift.items()]
+    if not allow_drift:
+        raise SystemExit(
+            f'stack does not match {path}:\n' + '\n'.join(lines) +
+            '\n\nThe boards in a comparison must share a stack, or the hardware is not '
+            'the only thing that varies. Align the versions, or re-run with '
+            '--allow-stack-drift to record the difference and continue anyway.')
+    print(f'Stack:   DRIFT against {path.name} (allowed by --allow-stack-drift)')
+    for line in lines:
+        print(line)
+    return {'lockfile': str(path), 'status': 'drift-allowed', 'drift': drift}
 
 
 def device_state():
@@ -163,6 +257,190 @@ def device_state():
     if temps:
         st['thermal'] = '; '.join(temps)
     return st
+
+
+# ------------------------------------------------------------------- temperature
+
+
+def hottest_c():
+    """The hottest thermal zone in degrees C, or None if the board exposes none.
+
+    The maximum rather than a named zone: `tj-thermal` is the junction temperature
+    that matters on Tegra, but the Pi only publishes `cpu-thermal`, and taking the
+    maximum gives one number that means the same thing on both.
+    """
+    vals = []
+    for zone in sorted(Path('/sys/class/thermal').glob('thermal_zone*')):
+        milli = read(zone / 'temp')
+        if milli:
+            try:
+                vals.append(int(milli) / 1000)
+            except ValueError:
+                pass
+    return max(vals) if vals else None
+
+
+def resolve_cooldown(spec, margin):
+    """Turn --cooldown-temp into a number this board can actually reach.
+
+    A fixed threshold is not portable. An Orin NX idles near 57 C, so a 52 C gate
+    can never be satisfied: every pair waits out the full timeout and then runs
+    hot anyway, which is worse than not waiting -- it costs an hour a sweep and
+    buys nothing. `auto` reads the board's idle temperature before any load and
+    adds a margin, so the gate means "back to roughly where this board started"
+    on every board in the comparison.
+    """
+    if str(spec).lower() == 'auto':
+        idle = hottest_c()
+        if idle is None:
+            return 0.0, 'no thermal zones; cooldown disabled'
+        return round(idle + margin, 1), f'auto: idle {idle:.1f}C + {margin}C margin'
+    try:
+        value = float(spec)
+    except ValueError:
+        raise SystemExit(f'--cooldown-temp wants a number or "auto"; got {spec!r}')
+    if value <= 0:
+        return 0.0, 'disabled'
+    idle = hottest_c()
+    if idle is not None and value < idle:
+        print(f'  warning: --cooldown-temp {value}C is below this board\'s idle '
+              f'{idle:.1f}C; every pair will wait out --cooldown-max and run anyway')
+    return value, f'fixed {value}C'
+
+
+def cooldown(limit_c, max_wait_s, quiet=False):
+    """Block until the board is under `limit_c`, or until `max_wait_s` runs out.
+
+    Thermal state is the one board property that carries from one pair to the
+    next, and the pair order is fixed, so an uncontrolled sweep gives its later
+    formats a systematically hotter board. Benoit-Cattin et al. (2020) measured up
+    to 27.7% throughput spread on a Pi 4B from ambient alone; waiting is cheaper
+    than explaining that away in review.
+    """
+    if not limit_c:
+        return {'waited_s': 0, 'entry_c': hottest_c(), 'reached_limit': None}
+    start, first = time.time(), hottest_c()
+    if first is None:
+        return {'waited_s': 0, 'entry_c': None, 'reached_limit': None,
+                'note': 'board exposes no thermal zones'}
+    while True:
+        now = hottest_c()
+        waited = time.time() - start
+        if now is None or now <= limit_c:
+            return {'waited_s': round(waited, 1), 'entry_c': round(now or first, 1),
+                    'reached_limit': True}
+        if waited >= max_wait_s:
+            return {'waited_s': round(waited, 1), 'entry_c': round(now, 1),
+                    'reached_limit': False,
+                    'note': f'still {now:.1f}C after {max_wait_s}s; ran anyway'}
+        if not quiet and waited < 1:
+            print(f'  cooling: {now:.1f}C, waiting for <={limit_c}C', flush=True)
+        time.sleep(2)
+
+
+# ------------------------------------------------------------------------- power
+
+
+def find_power_rails():
+    """[(rail name, volt file, curr file)] from the module's INA3221, or [].
+
+    Jetson publishes its own rails through hwmon, so energy needs no external
+    meter: VDD_IN is the whole module, VDD_CPU_GPU_CV and VDD_SOC split it. A Pi
+    has no equivalent and returns [], which the report records as a reason rather
+    than an empty column.
+    """
+    rails = []
+    for hw in sorted(Path('/sys/class/hwmon').glob('hwmon*')):
+        for label_path in sorted(hw.glob('in*_label')):
+            name = read(label_path)
+            # "sum of shunt voltages" is a derived channel with no current beside
+            # it; the real rails are the ones the module names.
+            if not name.upper().startswith(('VDD', 'POM', 'NV')):
+                continue
+            idx = label_path.name[2:-len('_label')]
+            volt, curr = hw / f'in{idx}_input', hw / f'curr{idx}_input'
+            if volt.exists() and curr.exists():
+                rails.append((name, volt, curr))
+    return rails
+
+
+class PowerSampler:
+    """Integrate rail power over a timed window, in a background thread.
+
+    Sampling is rectangular over the real interval between reads rather than the
+    nominal period, because a sysfs read on a loaded board is not punctual and
+    assuming it was would quietly bias the energy. A window that collects fewer
+    than two samples reports nothing instead of a number derived from one point.
+    """
+
+    def __init__(self, rails, period=0.05):
+        self.rails, self.period = rails, period
+        self._stop = threading.Event()
+        self._samples = []          # (t, {rail: watts})
+        self._thread = None
+
+    def _run(self):
+        while not self._stop.is_set():
+            row = {}
+            for name, volt, curr in self.rails:
+                mv, ma = read(volt), read(curr)
+                if mv and ma:
+                    try:
+                        row[name] = (int(mv) / 1000) * (int(ma) / 1000)
+                    except ValueError:
+                        pass
+            if row:
+                self._samples.append((time.perf_counter(), row))
+            self._stop.wait(self.period)
+
+    def __enter__(self):
+        if self.rails:
+            self._thread = threading.Thread(target=self._run, daemon=True)
+            self._thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=5)
+        return False
+
+    def result(self, frames):
+        """{rail: mean W} plus energy per frame, or a reason there is none."""
+        if not self.rails:
+            return {'available': False,
+                    'reason': 'no INA3221 rails under /sys/class/hwmon; this board '
+                              'needs an external meter for energy'}
+        if len(self._samples) < 2:
+            return {'available': False,
+                    'reason': f'only {len(self._samples)} power sample(s) in the '
+                              f'window; pass was too short to integrate'}
+        names = sorted(self._samples[0][1])
+        span = self._samples[-1][0] - self._samples[0][0]
+        energy_j, mean_w = {}, {}
+        for name in names:
+            joules = 0.0
+            for (t0, a), (t1, _) in zip(self._samples, self._samples[1:]):
+                joules += a.get(name, 0.0) * (t1 - t0)
+            energy_j[name] = joules
+            mean_w[name] = joules / span if span > 0 else 0.0
+        return {'available': True, 'samples': len(self._samples),
+                'window_s': round(span, 3),
+                'mean_w': {k: round(v, 3) for k, v in mean_w.items()},
+                'energy_j': {k: round(v, 4) for k, v in energy_j.items()},
+                'mj_per_frame': {k: round(v * 1000 / frames, 2)
+                                 for k, v in energy_j.items()} if frames else {}}
+
+
+def main_rail(power):
+    """The rail that stands for the whole board, for the one-number columns."""
+    if not power.get('available'):
+        return None, None, None
+    for pref in ('VDD_IN', 'POM_5V_IN', 'VDD_GPU_SOC'):
+        if pref in power['mean_w']:
+            return pref, power['mean_w'][pref], power['mj_per_frame'].get(pref)
+    name = max(power['mean_w'], key=power['mean_w'].get)
+    return name, power['mean_w'][name], power['mj_per_frame'].get(name)
 
 
 # ------------------------------------------------------------------ formats/data
@@ -242,6 +520,75 @@ def backend_device(arg, device, cuda_onnx):
     return 'cpu'
 
 
+def split_dir(data, split):
+    """The image directory a yaml's `split` key resolves to.
+
+    Resolved the way Ultralytics resolves it, including the `../` fallback:
+    check_det_dataset() retries `path/foo` when `path/../foo` does not exist,
+    which is the only reason a Roboflow export written as `../test/images` finds
+    its images at all. Resolving it any other way here would fingerprint a
+    different directory than the one that was scored -- which is exactly the class
+    of silent mismatch this function exists to catch.
+    """
+    import yaml
+    cfg = yaml.safe_load(Path(data).read_text(encoding='utf-8'))
+    if split not in cfg:
+        raise SystemExit(f'{data} has no `{split}:` key (has {sorted(cfg)})')
+    entry = cfg[split]
+    if isinstance(entry, (list, tuple)):
+        raise SystemExit(f'{data} `{split}:` is a list; this harness times one '
+                         f'directory, not a concatenation')
+    root = Path(cfg.get('path') or Path(data).parent)
+    here = (root / entry).resolve()
+    if not here.exists() and str(entry).startswith('../'):
+        here = (root / str(entry)[3:]).resolve()
+    if not here.exists():
+        raise SystemExit(f'{data} `{split}: {entry}` resolves to {here}, which does '
+                         f'not exist')
+    return here
+
+
+def split_images(data, split, limit=0):
+    """Sorted image paths for a split; `limit` takes an evenly spread subset.
+
+    Evenly spread rather than the first N: the images are named in capture order,
+    so the first N of a road dataset can be one scene in one light.
+    """
+    d = split_dir(data, split)
+    files = sorted(p for p in d.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES)
+    if not files:
+        raise SystemExit(f'no images under {d}')
+    if limit and limit < len(files):
+        step = len(files) / limit
+        files = [files[int(i * step)] for i in range(limit)]
+    return files
+
+
+def dataset_fingerprint(data, split):
+    """A digest of the images and labels a split actually contains.
+
+    signature() hashes the weights so a re-exported best.pt is not mistaken for
+    the same model. The dataset had no such check, and the three boards hold three
+    copies of it at three different paths -- so three boards could report three
+    mAPs for one checkpoint with nothing in the report to contradict it. Content,
+    not paths: the paths differ by design.
+    """
+    d = split_dir(data, split)
+    h, n_img, n_lbl = hashlib.sha256(), 0, 0
+    for p in sorted(d.iterdir()):
+        if p.suffix.lower() not in IMAGE_SUFFIXES:
+            continue
+        h.update(p.name.encode())
+        h.update(p.read_bytes())
+        n_img += 1
+        lbl = Path(str(d).replace('/images', '/labels')) / (p.stem + '.txt')
+        if lbl.exists():
+            h.update(lbl.read_bytes())
+            n_lbl += 1
+    return {'sha256': h.hexdigest(), 'images': n_img, 'labels': n_lbl,
+            'dir': str(d)}
+
+
 def data_for_split(data, split, out_dir, slug):
     """A yaml whose `val:` key points at `split`, since benchmark() only scores val."""
     if split == 'val':
@@ -258,6 +605,153 @@ def data_for_split(data, split, out_dir, slug):
     return out
 
 
+# --------------------------------------------------------------------- latency
+
+
+def percentile(values, q):
+    """Linear-interpolated percentile of an unsorted list.
+
+    Written out rather than taken from numpy because the boards disagree on the
+    numpy major version, and a percentile is not worth a behavioural difference
+    between them.
+    """
+    if not values:
+        return None
+    s = sorted(values)
+    if len(s) == 1:
+        return s[0]
+    pos = (len(s) - 1) * q / 100
+    lo = int(pos)
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (pos - lo)
+
+
+def stats(values):
+    """mean / sd / min / p50 / p90 / p95 / max, all in the input's units."""
+    if not values:
+        return {}
+    n = len(values)
+    mean = sum(values) / n
+    var = sum((v - mean) ** 2 for v in values) / (n - 1) if n > 1 else 0.0
+    return {'n': n, 'mean': round(mean, 3), 'sd': round(var ** 0.5, 3),
+            'min': round(min(values), 3), 'p50': round(percentile(values, 50), 3),
+            'p90': round(percentile(values, 90), 3),
+            'p95': round(percentile(values, 95), 3), 'max': round(max(values), 3)}
+
+
+def load_frames(paths):
+    """Decode the timing frames into memory once.
+
+    The timed loop runs on decoded arrays, not file paths, so the number it
+    produces is the inference pipeline and not the board's storage: a Pi reading
+    from an SD card and a Jetson reading from NVMe would otherwise be compared on
+    their disks. Frame decode is a real cost in deployment, but it is a *camera*
+    cost, and it is not what this table is about.
+    """
+    import cv2
+    frames = []
+    for p in paths:
+        im = cv2.imread(str(p))
+        if im is not None:
+            frames.append(im)
+    if not frames:
+        raise RuntimeError('no timing frames could be decoded')
+    return frames
+
+
+def timed_pass(model, frames, imgsz, device, pk, conf):
+    """One pass over the frames: end-to-end ms per frame, plus the components.
+
+    Wall clock around the whole predict call is the deployment number -- what the
+    board takes from frame in hand to boxes out. Ultralytics' own per-call speed
+    dict is read back beside it so the same row can say how that time divided
+    between letterboxing, the network and NMS.
+    """
+    e2e, pre, inf, post = [], [], [], []
+    for frame in frames:
+        t0 = time.perf_counter()
+        r = model.predict(frame, imgsz=imgsz, device=device, conf=conf,
+                          verbose=False, **pk)
+        e2e.append((time.perf_counter() - t0) * 1000)
+        sp = getattr(r[0], 'speed', None) or {}
+        pre.append(sp.get('preprocess') or 0.0)
+        inf.append(sp.get('inference') or 0.0)
+        post.append(sp.get('postprocess') or 0.0)
+    return e2e, pre, inf, post
+
+
+def measure_latency(model, frames, imgsz, device, pk, conf, warmup, repeats,
+                    rails, cool_c, cool_max):
+    """Warm up, then `repeats` independent timed passes with power sampled.
+
+    The passes are independent so the spread between them can be reported: a mean
+    with no dispersion cannot separate a real 0.2 ms difference between two
+    formats from the noise of a single run, which is how one archived sweep had
+    INT8 beating FP16 on one board and losing on the other. Each pass gets its own
+    cooldown so pass 3 is not simply the hottest.
+    """
+    # A real warmup. benchmark() predicts one image before validating, which is
+    # not enough to ramp DVFS clocks or fill an inference cache on any of these
+    # boards -- and the first call also builds the predictor.
+    for i in range(warmup):
+        model.predict(frames[i % len(frames)], imgsz=imgsz, device=device,
+                      conf=conf, verbose=False, **pk)
+
+    passes, thermal = [], []
+    for rep in range(repeats):
+        cool = cooldown(cool_c, cool_max, quiet=True) if rep else {}
+        with PowerSampler(rails) as sampler:
+            e2e, pre, inf, post = timed_pass(model, frames, imgsz, device, pk, conf)
+        passes.append({
+            'pass': rep + 1,
+            'frames': len(e2e),
+            'end_to_end_ms': stats(e2e),
+            'preprocess_ms': stats(pre),
+            'inference_ms': stats(inf),
+            'nms_ms': stats(post),
+            'power': sampler.result(len(e2e)),
+            'entry_c': cool.get('entry_c', hottest_c()),
+        })
+        thermal.append(hottest_c())
+
+    # Across-pass figures. The within-pass percentiles come from the pooled
+    # frames, because a percentile of three pass-means is meaningless; the
+    # standard deviation that matters for "is this difference real" is the one
+    # BETWEEN pass means, so both are reported and named for what they are.
+    pass_means = [p['end_to_end_ms']['mean'] for p in passes]
+    n = len(pass_means)
+    mean = sum(pass_means) / n
+    sd = (sum((v - mean) ** 2 for v in pass_means) / (n - 1)) ** 0.5 if n > 1 else 0.0
+    watts = [main_rail(p['power'])[1] for p in passes]
+    mjs = [main_rail(p['power'])[2] for p in passes]
+    watts = [w for w in watts if w is not None]
+    mjs = [m for m in mjs if m is not None]
+    rail = main_rail(passes[0]['power'])[0]
+    return {
+        'repeats': n,
+        'conf': conf,
+        'frames_per_pass': passes[0]['frames'],
+        'warmup_frames': warmup,
+        'end_to_end_ms_mean': round(mean, 3),
+        'end_to_end_ms_sd_between_passes': round(sd, 3),
+        'end_to_end_p50_ms': round(sum(p['end_to_end_ms']['p50'] for p in passes) / n, 3),
+        'end_to_end_p90_ms': round(max(p['end_to_end_ms']['p90'] for p in passes), 3),
+        'end_to_end_p95_ms': round(max(p['end_to_end_ms']['p95'] for p in passes), 3),
+        'preprocess_ms_mean': round(sum(p['preprocess_ms']['mean'] for p in passes) / n, 3),
+        'inference_ms_mean': round(sum(p['inference_ms']['mean'] for p in passes) / n, 3),
+        'nms_ms_mean': round(sum(p['nms_ms']['mean'] for p in passes) / n, 3),
+        'fps_end_to_end': round(1000 / mean, 2) if mean else None,
+        'power_rail': rail,
+        'power_w_mean': round(sum(watts) / len(watts), 3) if watts else None,
+        'mj_per_frame': round(sum(mjs) / len(mjs), 2) if mjs else None,
+        'fps_per_watt': (round((1000 / mean) / (sum(watts) / len(watts)), 3)
+                         if watts and mean else None),
+        'power_note': passes[0]['power'].get('reason', ''),
+        'temp_c_after_pass': [t for t in thermal if t is not None],
+        'passes': passes,
+    }
+
+
 # ------------------------------------------------------------------------ worker
 
 
@@ -265,26 +759,44 @@ def worker(args):
     """Benchmark one (format, precision) pair and print one JSON row."""
     from ultralytics.utils import LOGGER
     from ultralytics.utils.benchmarks import benchmark
+    from ultralytics.engine.model import Model
 
     bits = args.worker_precision
+    pk = precision_kwargs(bits)
     # INT8 calibration images come from the exporter's own split selector, which
     # reaches it through benchmark's **kwargs. Without this it would calibrate on
     # the very images the mAP is then measured on.
     extra = {'split': args.calib_split} if bits == 8 else {}
+
+    # benchmark() is the only code that knows how to export each of these formats
+    # correctly -- the per-format assertions alone run to forty lines -- so it
+    # keeps the export and the accuracy pass. What it does NOT do is hand back the
+    # exported model or the full speed breakdown; it returns a mAP and one mean.
+    # This hook keeps the two objects it drops on the floor, so the latency
+    # harness below can run against the very model that was just scored.
+    caught = {}
+    original_val = Model.val
+
+    def capturing_val(self, *a, **kw):
+        res = original_val(self, *a, **kw)
+        caught['model'], caught['results'] = self, res
+        return res
+
+    Model.val = capturing_val
 
     tap = io.StringIO()
     handler = logging.StreamHandler(tap)
     LOGGER.addHandler(handler)
     try:
         df = benchmark(model=Path(args.model), data=str(args.data), imgsz=args.imgsz,
-                       device=args.device, format=args.worker_format,
-                       **precision_kwargs(bits), **extra)
+                       device=args.device, format=args.worker_format, **pk, **extra)
         rows = df.to_dicts()
         row = rows[0] if rows else {}
         row.pop(' ', None)
     except Exception as e:
         row = {'Status❔': '❌', 'error': f'{type(e).__name__}: {e}'}
     finally:
+        Model.val = original_val
         LOGGER.removeHandler(handler)
 
     logged = tap.getvalue()
@@ -301,6 +813,19 @@ def worker(args):
         prec, rec, map50, _ = summary[-1]
         row['precision(B)'], row['recall(B)'] = prec, rec
         row['metrics/mAP50(B)'] = map50
+    # Which NMS produced the mAP beside it. Derived from the exporter's own words
+    # rather than guessed from the score, so a row states its path even when the
+    # score looks ordinary.
+    plain = strip_ansi(logged)
+    shape = OUT_SHAPE_RE.search(plain)
+    row['output_shape'] = shape.group(1) if shape else ''
+    if END2END_OFF_RE.search(plain):
+        row['nms_path'] = 'raw head + ultralytics NMS (end2end unsupported by format)'
+    elif shape and shape.group(1).count(',') == 2 and '300' in shape.group(1):
+        row['nms_path'] = 'in-graph end2end NMS'
+    else:
+        row['nms_path'] = 'raw head + ultralytics NMS'
+
     applied = TRT_PRECISION_RE.search(logged)
     row['precision_requested'] = label(bits)
     row['precision_applied'] = applied.group(1) if applied else ''
@@ -310,10 +835,61 @@ def worker(args):
         failed = BENCH_FAIL_RE.search(logged)
         if failed:
             row['error'] = failed.group(1).strip()[:300]
+
+    # The validator's own breakdown of the pass that produced the mAP. Kept
+    # alongside the dedicated harness because they answer different questions:
+    # this is the cost over all 229 scored images, the harness below is the
+    # deployment latency measured properly.
+    res = caught.get('results')
+    if res is not None and getattr(res, 'speed', None):
+        row['val_speed_ms'] = {k: round(v, 3) for k, v in res.speed.items()}
+
+    # ---- deployment latency, energy and dispersion -------------------------
+    model = caught.get('model')
+    if model is not None and not row.get('error') and args.repeats > 0:
+        try:
+            frames = load_frames(split_images(args.data, 'val', args.latency_frames))
+            row['latency'] = measure_latency(
+                model, frames, args.imgsz, args.device, pk, args.conf,
+                warmup=args.warmup, repeats=args.repeats,
+                rails=([] if args.no_power else find_power_rails()),
+                cool_c=args.cooldown_temp, cool_max=args.cooldown_max)
+        except Exception as e:
+            row['latency_error'] = f'{type(e).__name__}: {e}'
+    elif model is None and not row.get('error'):
+        row['latency_error'] = 'benchmark() never reached val(); no model to time'
+
     print(ROW_MARKER + json.dumps(row), flush=True)
 
 
 # ------------------------------------------------------------------------ report
+
+
+def flatten(row):
+    """Lift the headline latency and power figures to top-level row keys.
+
+    The nested per-pass record stays in the JSON for anyone checking the work; the
+    table needs flat columns.
+    """
+    lat = row.get('latency') or {}
+    out = dict(row)
+    out.pop('latency', None)
+    for src, dst in (('end_to_end_ms_mean', 'e2e_ms'),
+                     ('end_to_end_ms_sd_between_passes', 'e2e_sd'),
+                     ('end_to_end_p50_ms', 'e2e_p50'),
+                     ('end_to_end_p90_ms', 'e2e_p90'),
+                     ('end_to_end_p95_ms', 'e2e_p95'),
+                     ('preprocess_ms_mean', 'pre_ms'),
+                     ('inference_ms_mean', 'infer_ms'),
+                     ('nms_ms_mean', 'nms_ms'),
+                     ('fps_end_to_end', 'fps_e2e'),
+                     ('power_w_mean', 'power_w'),
+                     ('mj_per_frame', 'mJ/frame'),
+                     ('fps_per_watt', 'FPS/W'),
+                     ('repeats', 'n_passes')):
+        if lat.get(src) is not None:
+            out[dst] = lat[src]
+    return out
 
 
 def md_table(rows, columns):
@@ -323,20 +899,24 @@ def md_table(rows, columns):
     return out
 
 
-def signature(args, model):
+def signature(args, model, fingerprint):
     """What makes two runs the same experiment.
 
     A partial file that does not match this is a different sweep, and merging it
     would put two experiments in one table -- worse than losing the partial. The
     weights are hashed rather than named: a re-exported best.pt at the same path
-    is not the same model.
+    is not the same model. The dataset is hashed for the same reason, and because
+    three boards hold three copies of it.
     """
     return {'model_md5': hashlib.md5(Path(model).read_bytes()).hexdigest(),
+            'data_sha256': fingerprint['sha256'],
             'imgsz': args.imgsz, 'split': args.split,
             'calib_split': args.calib_split, 'device': args.device,
             'precisions': sorted(args.precisions),
             'formats': sorted(args.formats), 'skip': sorted(args.skip),
-            'skip_pairs': sorted(args.skip_pair)}
+            'skip_pairs': sorted(args.skip_pair),
+            'repeats': args.repeats, 'warmup': args.warmup,
+            'latency_frames': args.latency_frames, 'conf': args.conf}
 
 
 def load_partial(path, sig):
@@ -363,18 +943,18 @@ def load_partial(path, sig):
     if head != sig:
         stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')
         path.rename(path.with_suffix(f'.{stamp}.jsonl'))
-        print(f'  previous partial was a different sweep; archived it and starting over')
+        print('  previous partial was a different sweep; archived it and starting over')
         return []
     return rows
 
 
 def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
-                 data, excluded=()):
+                 data, fingerprint, lock, cool_why='', excluded=()):
     stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
     record = {
         'board': board, 'slug': slug, 'date': stamp,
         'model': str(model), 'model_md5': hashlib.md5(Path(model).read_bytes()).hexdigest(),
-        'data': str(data),
+        'data': str(data), 'dataset': fingerprint,
         'settings': {'imgsz': args.imgsz, 'split': args.split,
                      'calibration_split': args.calib_split,
                      'device_requested': args.device,
@@ -382,43 +962,91 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
                      'formats': list(args.formats) or 'all',
                      'skipped': list(args.skip), 'timeout_s': args.timeout,
                      'excluded_pairs': list(excluded),
-                     'protocol': 'ultralytics benchmark(), one pass per pair',
+                     'repeats': args.repeats, 'warmup_frames': args.warmup,
+                     'latency_frames': args.latency_frames,
+                     'latency_conf': args.conf,
+                     'cooldown_temp_c': args.cooldown_temp,
+                     'cooldown_basis': cool_why,
+                     'cooldown_max_s': args.cooldown_max,
+                     'power_sampling': 'disabled' if args.no_power else 'INA3221 via hwmon',
+                     'protocol': 'export+accuracy via ultralytics benchmark(); latency '
+                                 'end-to-end (preprocess+inference+NMS) over --repeats '
+                                 'independent passes after --warmup, batch 1, '
+                                 f'in-memory frames, conf={args.conf}',
                      'autoinstall': 'disabled (YOLO_AUTOINSTALL=false) so the sweep '
                                     'cannot change its own dependencies mid-run'},
-        'software': stack,
+        'software': stack, 'stack_lock': lock,
         'device_state': {'before': before, 'after': after},
         'rows': rows,
     }
     json_path = out_dir / f'{slug}.json'
     json_path.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding='utf-8')
 
-    ok = [r for r in rows if '✅' in str(r.get('Status❔', ''))]
-    bad = [r for r in rows if r not in ok]
+    flat = [flatten(r) for r in rows]
+    ok = [r for r in flat if '✅' in str(r.get('Status❔', ''))]
+    bad = [r for r in flat if r not in ok]
     md = [f'# Edge benchmark: {board}', '', f'- Date: {stamp}',
           f'- Model: `{Path(model).name}` (md5 {record["model_md5"][:12]})',
+          f'- Dataset: {fingerprint["images"]} images / {fingerprint["labels"]} labels, '
+          f'sha256 {fingerprint["sha256"][:12]}',
           f'- imgsz {args.imgsz} | mAP split: {args.split} | INT8 calibration: '
           f'{args.calib_split} | device: {args.device}',
-          f'- Protocol: Ultralytics `benchmark()`, one export and one validation '
-          f'per pair, no repeats and no warmup',
+          f'- Protocol: accuracy from one Ultralytics `benchmark()` validation pass; '
+          f'latency end-to-end (preprocess + inference + NMS) at batch 1 over '
+          f'{args.repeats} independent pass(es) of {args.latency_frames} in-memory '
+          f'frames after {args.warmup} warmup frames, at conf={args.conf} '
+          f'(accuracy scored separately at conf=0.001)',
+          f'- Power: ' + ('disabled' if args.no_power else
+                          'INA3221 module rails sampled during each timed pass'),
+          (f'- Cooldown: board held under {args.cooldown_temp}C ({cool_why}) before '
+           f'each pair and each pass, max {args.cooldown_max}s wait'
+           if args.cooldown_temp else f'- Cooldown: disabled ({cool_why})'),
+          *([f'- Stack lock: {lock["status"]} ({Path(lock["lockfile"]).name})']
+            if lock else []),
           *([f'- Excluded by request: {", ".join(excluded)}. Not a board limit: '
              f'left out so every board in the comparison reports the same pairs.']
             if excluded else []),
-          f'- Stack: ' + ' | '.join(f'{k} {v}' for k, v in stack.items()
-                                    if k in ('ultralytics', 'torch', 'tensorrt',
-                                             'onnxruntime', 'cuda')),
+          '- Stack: ' + ' | '.join(f'{k} {v}' for k, v in stack.items()
+                                   if k in ('ultralytics', 'torch', 'tensorrt',
+                                            'onnxruntime', 'cuda')),
           '', '## Board state', '',
           *md_table([{'field': k, 'before': before.get(k, ''), 'after': after.get(k, '')}
                      for k in sorted(set(before) | set(after))],
                     ['field', 'before', 'after']),
-          '', '## Results', '']
-    md += md_table(sorted(ok, key=lambda r: float(r.get('Inference time (ms/im)') or 1e9)),
+          '', '## Deployment results', '',
+          'Latency is end to end at batch 1: preprocess + inference + NMS. `e2e_sd` is',
+          'the spread BETWEEN pass means -- two formats closer together than that are',
+          'not distinguishable by this run. `p90` follows the MLPerf single-stream',
+          'convention and is the worst pass\'s p90.', '']
+    md += md_table(sorted(ok, key=lambda r: float(r.get('e2e_ms') or r.get(
+                       'Inference time (ms/im)') or 1e9)),
                    ['Format', 'precision_requested', 'precision_applied',
-                    'backend_device', 'Size (MB)', 'peak_rss_mb', 'precision(B)',
-                    'recall(B)', 'metrics/mAP50(B)', 'metrics/mAP50-95(B)',
-                    'Inference time (ms/im)', 'FPS'])
+                    'backend_device', 'Size (MB)', 'peak_rss_mb',
+                    'metrics/mAP50(B)', 'metrics/mAP50-95(B)', 'nms_path',
+                    'pre_ms', 'infer_ms', 'nms_ms',
+                    'e2e_ms', 'e2e_sd', 'e2e_p90', 'fps_e2e',
+                    'power_w', 'mJ/frame', 'FPS/W', 'n_passes'])
+    md += ['', '### Accuracy detail', '',
+           'A row\'s mAP is only comparable to another row with the SAME `nms_path`.',
+           'This checkpoint is an end2end model, so formats that can export the',
+           'in-graph NMS branch do, and formats that cannot fall back to the raw head',
+           'scored at conf=0.001 -- which keeps low-confidence boxes the in-graph NMS',
+           'discards, and scores roughly 0.022 mAP50-95 higher for that reason alone.',
+           '',
+           *md_table(ok, ['Format', 'precision_requested', 'nms_path', 'output_shape',
+                          'precision(B)', 'recall(B)', 'metrics/mAP50(B)',
+                          'metrics/mAP50-95(B)', 'calibration_split']),
+           '', '### Ultralytics-reported inference time (for comparison)', '',
+           'The single-pass mean over the scored split that `benchmark()` returns, kept',
+           'so this table can be lined up against the older reports. It excludes',
+           'preprocessing and NMS and carries no dispersion; `e2e_ms` above is the',
+           'number to quote.', '',
+           *md_table(ok, ['Format', 'precision_requested',
+                          'Inference time (ms/im)', 'FPS', 'e2e_ms', 'fps_e2e'])]
     if bad:
         md += ['', '## Pairs that produced no row', '',
-               *md_table(bad, ['Format', 'precision_requested', 'backend_device', 'error'])]
+               *md_table(bad, ['Format', 'precision_requested', 'backend_device',
+                               'error', 'latency_error'])]
     md_path = out_dir / f'{slug}.md'
     md_path.write_text('\n'.join(md) + '\n', encoding='utf-8')
     return json_path, md_path
@@ -454,8 +1082,49 @@ def main():
     ap.add_argument('--calib-split', default='train', choices=['train', 'val', 'test'],
                     help='split INT8 calibration images come from; must not be --split')
     ap.add_argument('--out', default=str(HERE / 'result'))
-    ap.add_argument('--timeout', type=int, default=1800,
+    ap.add_argument('--timeout', type=int, default=3600,
                     help='seconds before one pair is killed')
+
+    lat = ap.add_argument_group('deployment latency')
+    lat.add_argument('--repeats', type=int, default=3,
+                     help='independent timed passes per pair; the spread between them '
+                          'is what says whether two formats really differ. 0 skips the '
+                          'latency harness and leaves only benchmark()\'s own mean')
+    lat.add_argument('--warmup', type=int, default=50,
+                     help='frames pushed through and discarded before timing, to ramp '
+                          'clocks and build the predictor. benchmark() does one')
+    lat.add_argument('--latency-frames', type=int, default=64,
+                     help='frames per timed pass, taken evenly across the scored split '
+                          'and held decoded in memory. 64 x 3 passes puts p90 on solid '
+                          'ground; raising it costs RAM on the smaller boards')
+    lat.add_argument('--conf', type=float, default=0.25,
+                     help='confidence threshold the TIMED passes run at, i.e. the '
+                          'deployment operating point. Accuracy is scored separately '
+                          'at conf=0.001 because that is what the mAP protocol fixes; '
+                          'timing at 0.001 would charge deployment for an NMS no '
+                          'deployment performs')
+    lat.add_argument('--no-power', action='store_true',
+                     help='skip INA3221 sampling even on a board that has rails')
+    lat.add_argument('--cooldown-temp', default='auto',
+                     help='wait for the hottest zone to fall to this (degrees C) before '
+                          'each pair and each pass; 0 disables. Default "auto" reads the '
+                          'board\'s idle temperature at startup and adds --cooldown-'
+                          'margin, because a fixed number that sits below one board\'s '
+                          'idle can never be reached. A back-to-back sweep measures its '
+                          'later formats on a hotter board, and the order is fixed')
+    lat.add_argument('--cooldown-margin', type=float, default=3.0,
+                     help='degrees above idle that "auto" settles on')
+    lat.add_argument('--cooldown-max', type=int, default=180,
+                     help='give up waiting after this many seconds and run anyway')
+
+    rep = ap.add_argument_group('cross-board integrity')
+    rep.add_argument('--stack-lock', default=str(HERE / 'result' / 'stack.lock.json'),
+                     help='versions the boards in this comparison must share. Written '
+                          'by the first board, checked by the rest. Empty string to '
+                          'disable')
+    rep.add_argument('--allow-stack-drift', action='store_true',
+                     help='record a stack mismatch and continue instead of stopping')
+
     ap.add_argument('--worker-format', default='', help=argparse.SUPPRESS)
     ap.add_argument('--worker-precision', type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument('--backend-device', default='', help=argparse.SUPPRESS)
@@ -468,6 +1137,8 @@ def main():
         if not Path(path).is_file():
             raise SystemExit(f'not found: {path}')
     if args.worker_format:
+        args.cooldown_temp, _ = resolve_cooldown(args.cooldown_temp,
+                                                 args.cooldown_margin)
         return worker(args)
 
     board = board_name()
@@ -482,13 +1153,29 @@ def main():
         raise SystemExit(f'unknown format(s) {unknown}; known: {sorted(table)}')
 
     stack, before = software(), device_state()
+    # Resolved before any work heats the board, so "idle" means idle.
+    args.cooldown_temp, cool_why = resolve_cooldown(args.cooldown_temp,
+                                                    args.cooldown_margin)
+    lock = check_stack_lock(args.stack_lock, stack, args.allow_stack_drift)
     print(f'Board:   {board} ({slug})')
     print(f'Device:  {args.device} | imgsz {args.imgsz} | mAP split {args.split} '
           f'| INT8 calibration {args.calib_split}')
     print(f'Power:   {before.get("power_mode", "unknown")} | GPU {before.get("gpu_mhz", "?")} MHz '
           f'| CPU {before.get("cpu_mhz", "?")} MHz')
-    print(f'Stack:   ' + ' | '.join(f'{k} {stack.get(k, "absent")}' for k in
-                                    ('ultralytics', 'torch', 'tensorrt', 'onnxruntime', 'cuda')))
+    print('Stack:   ' + ' | '.join(f'{k} {stack.get(k, "absent")}' for k in
+                                   ('ultralytics', 'torch', 'tensorrt', 'onnxruntime', 'cuda')))
+
+    print('Hashing the scored split...', end=' ', flush=True)
+    fingerprint = dataset_fingerprint(data, 'val')
+    print(f'{fingerprint["images"]} images, sha256 {fingerprint["sha256"][:12]}')
+    rails = [] if args.no_power else find_power_rails()
+    print(f'Energy:  ' + (', '.join(n for n, _, _ in rails) if rails else
+                          'no module rails; this board needs an external meter'))
+    print(f'Latency: {args.repeats} pass(es) x {args.latency_frames} frames, '
+          f'{args.warmup} warmup, end to end at batch 1, conf {args.conf}')
+    print(f'Cooling: ' + (f'hold under {args.cooldown_temp}C ({cool_why}), '
+                          f'max {args.cooldown_max}s' if args.cooldown_temp
+                          else f'disabled ({cool_why})'))
     print(f'Output:  {out_dir}/{slug}.json')
 
     cuda_onnx = onnx_cuda()
@@ -510,7 +1197,7 @@ def main():
     # OOM on one greedy export, or by the terminal it was launched from -- carries
     # on from where it stopped instead of starting over.
     part_path = out_dir / f'{slug}.partial.jsonl'
-    sig = signature(args, args.model)
+    sig = signature(args, args.model, fingerprint)
     done_rows = load_partial(part_path, sig) if args.resume else []
     done = {(r.get('format_arg'), r.get('precision_bits')) for r in done_rows}
     if done_rows:
@@ -530,13 +1217,24 @@ def main():
             head = f'[{i}/{len(todo)}] {entry["name"]} {label(bits)} (runs on {real})'
             print(f'=== {head} ===', flush=True)
             log.write(f'\n===== {head} =====\n')
+            cool = cooldown(args.cooldown_temp, args.cooldown_max)
+            if cool.get('waited_s'):
+                print(f'  cooled {cool["waited_s"]}s to {cool["entry_c"]}C', flush=True)
             started = time.time()
             argv = [sys.executable, str(Path(__file__).resolve()),
                     '--worker-format', arg, '--worker-precision', str(bits),
                     '--model', str(args.model), '--data', str(data),
                     '--imgsz', str(args.imgsz), '--device', device,
                     '--backend-device', real,
-                    '--calib-split', args.calib_split]
+                    '--calib-split', args.calib_split,
+                    '--repeats', str(args.repeats), '--warmup', str(args.warmup),
+                    '--latency-frames', str(args.latency_frames),
+                    '--conf', str(args.conf),
+                    '--cooldown-temp', str(args.cooldown_temp),
+                    '--cooldown-max', str(args.cooldown_max),
+                    '--stack-lock', '']
+            if args.no_power:
+                argv.append('--no-power')
             # YOLO_AUTOINSTALL=false: Ultralytics pip-installs a missing
             # requirement mid-export by default, and a sweep that rewrites its own
             # environment while running is not one experiment. The 2026-09-18 run
@@ -579,15 +1277,31 @@ def main():
             # Tag the row with the pair that produced it, so a resume knows what
             # is already done without re-deriving it from the display name.
             row['format_arg'], row['precision_bits'] = arg, bits
+            row['cooldown'] = cool
             rows.append(row)
             with part_path.open('a', encoding='utf-8') as part:
                 part.write(json.dumps(row, ensure_ascii=False) + '\n')
-            status = row.get('Inference time (ms/im)') or row.get('error', '')
+            lat = row.get('latency') or {}
+            if row.get('latency_error') and not row.get('error'):
+                row['Status❔'] = '⚠️'
+            if lat.get('end_to_end_ms_mean') is not None:
+                status = (f'{lat["end_to_end_ms_mean"]} +/- {lat["end_to_end_ms_sd_between_passes"]} ms '
+                          f'e2e, p90 {lat["end_to_end_p90_ms"]} ms')
+                if lat.get('mj_per_frame'):
+                    status += f', {lat["mj_per_frame"]} mJ/frame'
+            elif row.get('metrics/mAP50-95(B)') is not None and not row.get('error'):
+                # --repeats 0 skips the timing harness, so the accuracy is the
+                # only thing this pair produced; saying nothing looked like a hang.
+                status = (f'mAP50-95 {row["metrics/mAP50-95(B)"]} '
+                          f'({row.get("nms_path", "?")})')
+            else:
+                status = row.get('error') or row.get('latency_error') or ''
             print(f'  {row.get("Status❔", "❌")} {status}  ({time.time() - started:.0f}s)\n',
                   flush=True)
 
     json_path, md_path = write_report(args, out_dir, slug, board, rows, before,
                                       device_state(), stack, args.model, data,
+                                      fingerprint, lock, cool_why,
                                       [f'{table[a]["name"]} {label(b)}'
                                        for a, b in sorted(excluded)])
     part_path.unlink(missing_ok=True)      # the sweep completed; nothing to resume

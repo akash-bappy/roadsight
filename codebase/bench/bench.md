@@ -14,6 +14,21 @@ each of them either impossible or loud.
 > acceptance criteria this document set in advance, including the two it does
 > not fully meet.
 
+> **Harness rebuilt 2026-09-21.** `bench.py` now measures **end-to-end** latency
+> (preprocess + inference + NMS) over repeated passes, with between-pass
+> dispersion, tail percentiles, a real warmup, energy from the module rails, a
+> thermal gate, a dataset fingerprint and a cross-board stack lock. The protocol
+> and the literature behind each control are in [`research.md`](research.md);
+> §4 and §5 below are the operating instructions for the harness as it now is.
+>
+> **The three 2026-09-18/19 reports predate it.** Their latency column is
+> inference-only, single-pass and carries no dispersion -- measured against the
+> current harness on the same board, that column understates end-to-end cost by
+> 27% (ONNX, 78.4 ms reported against 107.2 ms) to 46% (TorchScript, 18.6 against
+> 27.1 ms). They also mix two NMS paths in one mAP column (§6). They remain the
+> source of record for *accuracy* and for the precision axis; **no latency,
+> throughput or energy figure from them is quotable** until the boards are re-run.
+
 > **What this document is not.** It is not a results section. No latency figure
 > *in this document* is quotable, including the ones in the evidence tables:
 > they are printed to show why they cannot be trusted. Quotable numbers live in
@@ -321,7 +336,7 @@ Each control closes a specific defect above.
 ## 4. Output
 
 Three files per board, named after the detected board rather than timestamped, so
-one stem is one device. A previous set is moved to `result/archive/` first.
+one stem is one device.
 
 ```
 result/<board>.json    source of record
@@ -329,18 +344,39 @@ result/<board>.md      the same content laid out to be read
 result/<board>.log     every worker's Ultralytics output, verbatim
 ```
 
-The JSON top level is `board`, `slug`, `date`, `platform`, `machine`, `model`,
-`model_md5`, `data`, `settings`, `device_state` (`before` / `after`), `software`,
-`onnx_providers`, `suppressed`, `warnings`, `summary` and `runs`.
+The JSON top level is `board`, `slug`, `date`, `model`, `model_md5`, `data`,
+`dataset`, `settings`, `software`, `stack_lock`, `device_state` (`before` /
+`after`) and `rows`.
 
-`summary` holds one entry per reportable (format, precision) cell with
-`ms_median`, `ms_min`, `ms_max`, `spread_x`, `FPS_median`, `sustained_fps`,
-`power_w_mean`, `mj_per_frame`, `rss_mb`, `peak_rss_mb` and `n`. `runs` holds
-every individual pass with its `pass_index`, `repeat`, `artifact_sha`,
-`precision_requested`, `precision_applied` and `precision_effective`, so a later
-question about dispersion or pass order does not require re-running the sweep.
-Suppressed rows stay in `runs` and are absent from `summary`: the evidence is
-kept, the number is not reportable.
+`dataset` carries the SHA-256 of every image and label in the scored split with
+their counts, so two boards can be *shown* to have measured the same data rather
+than assumed to have. `stack_lock` records whether this board matched the pinned
+versions, and the drift if it did not.
+
+`rows` holds one entry per (format, precision) pair. Beyond the columns
+`benchmark()` returns, each row carries:
+
+| Key | What it is |
+|---|---|
+| `nms_path`, `output_shape` | which NMS produced the mAP beside it -- see §6 |
+| `latency` | the whole timing record: every pass, plus the aggregates |
+| `val_speed_ms` | the validator's own preprocess / inference / postprocess split |
+| `precision_requested`, `precision_applied` | what was asked for, and what TensorRT actually built |
+| `backend_device` | where the row really executed |
+| `peak_rss_mb` | peak RSS of the worker and anything it forked |
+| `cooldown` | entry temperature, and how long the pair waited for it |
+
+`latency` holds `end_to_end_ms_mean`, `end_to_end_ms_sd_between_passes`,
+`end_to_end_p50_ms` / `_p90_ms` / `_p95_ms`, the `preprocess` / `inference` /
+`nms` component means, `fps_end_to_end`, `power_rail`, `power_w_mean`,
+`mj_per_frame`, `fps_per_watt`, `temp_c_after_pass`, and a `passes` list holding
+each pass individually -- so a later question about dispersion or pass order does
+not require re-running the sweep.
+
+The Markdown report lays the same content out as three tables: deployment
+results, accuracy detail (carrying the `nms_path` warning), and the
+Ultralytics-reported inference time kept only so the new reports can be lined up
+against the archived ones.
 
 ---
 
@@ -353,31 +389,46 @@ multi-device table has to run in the same mode.
 sudo nvpmodel -m 0          # MAXN / MAXN SUPER; confirm with `nvpmodel -q`
 sudo jetson_clocks          # lock clocks so DVFS does not ramp mid-sweep
 # let the board sit until temperatures settle, then:
-cd bench && python bench.py --require-power-mode MAXN --require-locked-clocks
+cd bench && python bench.py --repeats 3
 ```
 
-The Pi 5 has no `nvpmodel` equivalent. Give it active cooling, put it on the
-`performance` governor so `--require-locked-clocks` is satisfiable, and check
-`pi_throttled` in the report afterwards; a non-zero bitfield means the firmware
-capped the clock at some point during the run. The archived Pi sweep ended at
-`0xe0000` after rising from 47 °C to 80 °C, which now raises a warning and a
-non-zero exit code rather than sitting in a table cell.
+`bench.py` **records** the power mode, governors and clocks it finds; it does not
+enforce them. Read `device_state.before` in the report and re-run if the board was
+not where you meant it to be. The Orin Nano's CPU fell from 1728 to 806 MHz
+between the before and after readings of the 2026-09-18 sweep, which is visible in
+that report and was not caught while it ran.
 
-A full three-precision sweep is 40-odd pairs. Formats the board cannot run are
-attempted once and then dropped, and each surviving pair is exported once and
-then validated `--repeat` times on that artifact, so the cost is well under an
-hour on a Jetson; `--formats` cuts it further to the backends the paper actually
-reports. An interrupted sweep can simply be re-run: it resumes from
-`result/<board>.partial.jsonl` and re-measures only the pairs that had not
-finished.
+The Pi 5 has no `nvpmodel` equivalent. Give it active cooling and put it on the
+`performance` governor, so it is not being compared against the Jetsons while on
+`ondemand`. The 2026-09-19 Pi sweep rose from 56.2 to 72.7 C with no cooldown
+between pairs; that is what `--cooldown-temp` now gates.
+
+**Pin the stack across boards.** The first board to run writes
+`result/stack.lock.json`. Copy that file to the other two before they run. They
+will refuse to start unless their ultralytics / torch / numpy / python versions
+match it. This is the control that would have caught the 8.4.126 (Nano) /
+8.4.129 (NX) / 8.4.145 (Pi) split, which is the difference that made the Pi export
+no end2end branch and so score 0.452 where the Jetsons scored 0.4298.
 
 ```bash
-python bench.py --format engine        # one format only
-python bench.py --precisions 32 16     # skip INT8
-python bench.py --repeat 5 --seed 7    # more passes, different shuffle
-python bench.py --warmup-seconds 60    # longer ramp before timing
-python bench.py --no-precision-filter  # reproduce the archived behaviour
+python bench.py --formats engine onnx         # a chosen subset
+python bench.py --precisions 32 16            # skip INT8
+python bench.py --repeats 5                   # more passes; use this for CPU backends
+python bench.py --repeats 0                   # accuracy only, skip the timing harness
+python bench.py --warmup 100 --latency-frames 128
+python bench.py --conf 0.25                   # deployment operating point for timing
+python bench.py --cooldown-temp 0             # disable the thermal gate
+python bench.py --allow-stack-drift           # record a version mismatch and continue
+python bench.py --skip-pair saved_model:8     # leave out a pair no board can run
+python bench.py --out result/diag             # write somewhere other than result/
 ```
+
+A full three-precision sweep is 30-odd pairs and takes 2 to 4 hours on a Jetson at
+the defaults, dominated by TensorRT engine builds and the cooldown waits.
+`--formats` cuts it to the backends the paper actually reports. An interrupted
+sweep can simply be re-run: it resumes from `result/<board>.partial.jsonl` and
+re-measures only the pairs that had not finished. The partial is archived rather
+than reused when the model, dataset, device or pair list differ.
 
 `bench/` is self-contained and is what gets copied to the device: `bench.py`,
 `best.pt`, and `result/`. It imports nothing from the rest of the repo, so the
@@ -385,20 +436,34 @@ board needs only that folder plus the dataset. `--data` defaults to
 `../data/data.yaml`, which resolves inside the checkout; point it elsewhere on a
 device where only `bench/` was copied.
 
-**What the re-run has to demonstrate** before its numbers are quotable:
+The measurement protocol these commands implement, its threats-to-validity table
+and the literature behind each control are in [`research.md`](research.md).
 
-1. Both Jetsons report the same power mode and locked clocks in `device_state`,
-   and the same TensorRT version in `software`.
-2. TensorRT FP16 shows a distinct `artifact_sha`, a smaller engine and
-   `precision_applied: FP16` sourced from the builder log. If FP16 still matches
-   FP32 byte for byte, the run fails rather than emitting two rows.
-3. `suppressed` is either empty or contains only pairs that are then absent from
-   the paper's table.
-4. `spread_x` is small enough that the differences being reported exceed it.
+**What a re-run has to demonstrate** before its numbers are quotable:
+
+1. All three boards report `stack_lock.status: match`, and `dataset.sha256` is
+   identical across the three reports.
+2. Both Jetsons report a locked power mode held across the sweep and the same
+   TensorRT version in `software`. If the modes differ, say which question is
+   being asked before quoting a cross-board delta.
+3. TensorRT FP16 shows `precision_applied: FP16` and a smaller engine than its
+   FP32 row.
+4. `e2e_sd` is small enough that the differences being reported exceed it. Any
+   ordering claim closer together than the spread is not supported by the run.
+5. Every mAP comparison is made within one `nms_path`. Two rows on different
+   paths differ by roughly 0.022 for that reason alone -- see §6.
+6. Pairs that produced no row carry a reason, and each is a platform limitation
+   rather than a measurement failure.
 
 ### 5.1 How the 2026-09-18/19 sweep scored
 
-Against the four criteria above, as run:
+A historical record, kept as written. It scores that sweep against the four
+criteria **as they stood in 2026-09**, some of which named fields (`spread_x`,
+`suppressed`, `artifact_sha`) that the harness of the day did not in fact emit;
+the criteria in §5 above supersede them. Read this as the account of a sweep, not
+as a check anyone can re-run.
+
+Against the four criteria as they then stood, as run:
 
 1. **Partially met.** Both Jetsons report a locked power mode held across the
    sweep and the same TensorRT (10.16.2.10), but the modes are *not* the same:
@@ -441,32 +506,50 @@ ms, and the `saved_model:8` OOM kill.
   precision. Only TensorRT states its precision in a log. For other formats a
   differing hash plus a plausible size change is the strongest available
   evidence.
-- **`--repeat` bounds noise, it does not remove drift.** Shuffling makes a
-  position effect measurable through `pass_index`; it does not correct one. A
-  sweep whose thermal reading moved materially between `before` and `after`
-  should be rerun with better cooling, not averaged. Repeats of one pair now run
-  back to back in one process, so they bound inference noise more tightly and
-  say nothing about export reproducibility; `artifact_sha` is what speaks to
-  that, and it is identical across a pair's repeats by construction.
+- **`--repeats` bounds noise, it does not remove drift.** A sweep whose thermal
+  reading moved materially between `before` and `after` should be rerun with
+  better cooling, not averaged. `--cooldown-temp` gates each pass on the board
+  returning to idle, and `temp_c_after_pass` records where each one ended, but a
+  board that cannot reach its gate within `--cooldown-max` runs hot and says so
+  rather than refusing. Repeats measure inference noise only: the export happens
+  once per pair, so they say nothing about export reproducibility.
 - **The mAP column stays a `benchmark()` validation**, not a full test
   evaluation, for the reason in §1. It is fit for comparing formats and unfit
   for the paper's accuracy claims.
-- **The mAP column is the NMS-free head.** `benchmark()` scores through whichever
-  head the export baked in, and for YOLO26 that is one2one. Measured on the
-  current checkpoint 2026-09-16: the PyTorch row reads 0.4289, its one2one test
-  score to four decimals, where the same weights give 0.45227 through the
-  one2many/NMS head that `train.py` and the k-fold headline report. Quoting an
-  edge row beside the accuracy table without naming the head understates the
-  model by ~0.023.
-- **`sustained_fps` is single-stream and batch=1.** It is `predict()` in a loop
+- **The mAP column is scored through whichever head the export baked in, and
+  that is not the same head for every format.** This checkpoint is an end2end
+  model (`model.end2end is True`), so a format that can compile the NMS into its
+  graph does, and a format that cannot falls back to the raw one2many head, which
+  Ultralytics then post-processes itself at conf=0.001. The two paths do not
+  score the same:
+
+  | Path | Output shape | Recall | mAP50-95 | Postprocess |
+  |---|---|---|---|---|
+  | In-graph end2end NMS | `(1, 300, 6)` | 0.717-0.721 | 0.4298 | ~0.4 ms |
+  | Raw head + Ultralytics NMS | `(1, 7, 8400)` | 0.748-0.754 | 0.4520 | ~1.4 ms |
+
+  The in-graph NMS truncates low-confidence detections the mAP protocol wants
+  kept, costing ~0.035 recall and ~0.022 mAP50-95 -- which is the ~0.023 gap
+  against the k-fold headline, now attributable to a mechanism rather than to the
+  head alone. **It varies by format and by board.** On both Jetsons, NCNN and
+  ExecuTorch log `does not support end2end models, disabling end2end branch` and
+  land on the raw head while every other format takes the in-graph path; on the
+  Pi 5, *no* format took the in-graph path, which is why every Pi row reads ~0.452
+  and the Jetsons read ~0.4298 for one checkpoint on one split. Each row now
+  records `nms_path` and `output_shape`, and **a mAP is comparable only to another
+  mAP on the same path.** In-graph NMS is also a genuine deployment trade-off --
+  3.5x faster postprocessing for 0.035 recall -- and worth reporting as one.
+- **`fps_end_to_end` is single-stream and batch=1.** It is `predict()` in a loop
   on one process, which is the shape of the deployed pipeline here. It is not a
   claim about batched or multi-stream throughput, and it includes Python-side
-  preprocessing that a C++ deployment would not pay.
-- **`power_w_mean` is board power, not model power.** It is the INA rail during
-  the inference loop, so it includes the idle draw of everything else on the
-  board. Compare rows within a board; `board_watts` in `device_state` gives the
-  idle figure to subtract if a marginal number is wanted. A Pi exposes no rail at
-  all and those columns stay empty.
+  preprocessing that a C++ deployment would not pay. It is measured on frames
+  already decoded in memory, so it excludes image decode and camera capture.
+- **`power_w_mean` is board power, not model power.** It is the `VDD_IN` module
+  rail sampled during the timed passes, so it includes the idle draw of everything
+  else on the board. Compare rows within a board. A Pi exposes no rail at all, and
+  `latency.power_note` records that as the reason those columns are empty rather
+  than leaving them silently blank -- which also means **there is no cross-board
+  energy comparison** until the Pi is instrumented with an external meter.
 - **`backend_device` is inferred for TensorFlow.** SavedModel and GraphDef are
   recorded as CPU rows because the Jetson TF wheels benchmarked here have no GPU
   delegate; TF chooses its own placement regardless of what `device=` said.

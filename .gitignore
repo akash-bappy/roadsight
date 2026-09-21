@@ -55,10 +55,9 @@ calibration_image_sample_data_20x128x128x3_float32.npy
 *.bin
 **/best_openvino_model/
 **/best_executorch_model/
-
-#CV
-codebase/yolo26n_ncnn_model
-codebase/yolo26n_saved_model
+**/best_int8_openvino_model/
+**/yolo26n_ncnn_model
+**/yolo26n_saved_model
 
 # Ultralytics `cache: disk` writes one .npy beside every image (2.3 GB for this
 # dataset). Derived data, rebuilt on demand, and it lands inside data/*/images/
