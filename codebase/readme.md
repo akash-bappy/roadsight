@@ -424,3 +424,16 @@ Recommended approach:
 3. Run sweep tuning with tune/tune.py if further optimization is needed.
 4. Run k-fold training to put error bars on the tuned result before reporting it.
 5. Run cross-season validation to check no season is being hidden by the average.
+
+## License
+
+The code in this folder is **AGPL-3.0** ([../LICENSE](../LICENSE)). It imports
+Ultralytics directly, including internal modules, and Ultralytics is AGPL-3.0, so a
+combined work inherits that licence.
+
+The dataset under [data/](data/) is **CC BY 4.0**
+([../LICENSE-DATASET](../LICENSE-DATASET)) — separate terms, because it is data rather
+than a derivative of any AGPL software. GPS coordinates are withheld by design; only
+the clustered site id is released.
+
+Attribution and the citation entry are in the root [README](../README.md).

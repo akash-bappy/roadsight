@@ -16,12 +16,15 @@ The work is part of a thesis; the manuscript itself lives in a separate reposito
 
 ```
 roadsight/
-├── codebase/          all dataset, training, evaluation and benchmark code
-├── index.html         project page (GitHub Pages)
-├── static/            assets for the project page
-├── .github/workflows/ Pages deployment — publishes only index.html + static/
-├── graphify-out/      generated knowledge graph of the codebase
-└── todo.md            dataset restructuring log and the annotation policy
+├── codebase/            all dataset, training, evaluation and benchmark code
+├── index.html           project page (GitHub Pages)
+├── static/              assets for the project page
+├── .github/workflows/   Pages deployment — publishes only index.html + static/
+├── graphify-out/        generated knowledge graph of the codebase
+├── todo.md              dataset restructuring log and the annotation policy
+<!-- ├── publication_plan.md  target venues, their rules, and the route to submission -->
+├── LICENSE              AGPL-3.0 — the code
+└── LICENSE-DATASET      CC BY 4.0 — the imagery, annotations and metadata
 ```
 
 Everything operational is under [codebase/](codebase/) and documented in
@@ -90,12 +93,23 @@ images, LOSO loses **.081 to .318 mAP50-95** depending on the held-out season, w
 winter. Season generalisation, not pooled accuracy, is the open problem in this dataset.
 → [codebase/loso/result_loso/table_loso_results.md](codebase/loso/result_loso/table_loso_results.md)
 
-**Edge benchmark — currently superseded.** The Pi 5 / Orin Nano / Orin NX tables in
-`codebase/bench/result/` were withdrawn on 2026-09-16: a `valid_args` parse bug silently
-skipped every FP16 and INT8 pair, and `--device cuda:0` refused CPU-only formats rather
-than running them. Both are fixed in `bench.py`; the boards have not been re-run. Do not
-cite those numbers. [codebase/bench/bench.md](codebase/bench/bench.md) documents the
-protocol and what a re-run has to demonstrate first.
+**Edge benchmark.** All three boards were re-run on 2026-09-18/19 against one checkpoint
+(`best.pt`, md5 `7dc03b7fa9b5`), 640x640, batch 1, scored on the held-out test split, each
+board locked to a known power mode with its state recorded before and after. TensorRT on
+the Orin NX reaches **3.7 ms/im (270 FPS) at FP16** with no accuracy cost (mAP50-95 .4299
+vs .4297 at FP32); the Orin Nano reaches 4.69 ms (213 FPS) on the same pair. The Pi 5 has
+no GPU path — its best is **NCNN FP32 at 65.6 ms (15.3 FPS)**. INT8 is not worth it here: it
+saves 0.4 ms on the NX and is 0.2 ms *slower* than FP16 on the Nano, while costing
+.049 and .040 mAP50-95 respectively.
+→ [codebase/bench/result/](codebase/bench/result/) for the per-board tables,
+[codebase/bench/bench.md](codebase/bench/bench.md) for the protocol.
+
+Each board ran at its own maximum power mode (NX 40W, Nano 25W), so those two numbers
+answer "what does this board deliver", not "which silicon is faster". Every figure is a
+single export-and-validate per pair: no warmup, no repeats, so no variance. Treat the
+ordering as sound and any individual millisecond as approximate.
+The 2026-08-24 and 08-25/26 sweeps remain withdrawn and must not be quoted;
+[codebase/bench/result/README.md](codebase/bench/result/README.md) records why.
 
 ## Getting started
 
@@ -132,9 +146,55 @@ locked to a known power mode first — see the benchmark section of
   gitignored. Rebuild them; do not commit them.
 - `codebase/bench/best.pt` is the one checkpoint the repo tracks, because `bench/` is
   copied to the board as a unit. All other weights are ignored.
+<!-- - **Where this is going.** [publication_plan.md](publication_plan.md) holds the venue
+  rules (IEEE IV 2027 and T-ITS), what each one allows for supplementary material and
+  code release, and the work still outstanding before either submission. -->
 - `tune/` is empty in the current tree. The hyperparameter search described in
   [codebase/readme.md](codebase/readme.md) and in the Roihu Slurm scripts is not checked
   in yet.
+
+## License
+
+This repository is **dual-licensed**, because the code and the data carry different
+obligations.
+
+| | Licence | Covers |
+|---|---|---|
+| **Code** | [AGPL-3.0](LICENSE) | everything under `codebase/` |
+| **Dataset** | [CC BY 4.0](LICENSE-DATASET) | the imagery, annotations, season/site metadata and split definitions under `codebase/data/` |
+| **Project page** | CC BY-SA 4.0 | `index.html` and `static/`, as declared on the page itself |
+
+**Why AGPL for the code.** The training, evaluation and benchmark scripts import
+[Ultralytics](https://github.com/ultralytics/ultralytics) directly — including internal
+modules such as `ultralytics.engine.exporter` and `ultralytics.utils.benchmarks` — and
+Ultralytics is AGPL-3.0. A combined work inherits that licence, so a permissive licence
+here would not be ours to grant. If you hold an Ultralytics Enterprise licence, your
+terms with them govern your use of their code; this repository's own contribution
+remains AGPL-3.0.
+
+**The dataset is not encumbered by that.** It is data, not a derivative of any AGPL
+software, and is released under CC BY 4.0 so it can be used freely — including
+commercially — with attribution. GPS coordinates are withheld by design; see
+[LICENSE-DATASET](LICENSE-DATASET).
+
+## Citation
+
+If you use the dataset or the code, please cite:
+
+```bibtex
+@misc{bappy2026roadsight,
+  title        = {RoadSight: A Multi-Season UAV Dataset for Real-Time Road
+                  Intersection Detection on Edge Devices},
+  author       = {Bappy, Akash Shingha and Ariram, Siva and
+                  M{\"a}enp{\"a}{\"a}, Timo and R{\"o}ning, Juha},
+  year         = {2026},
+  howpublished = {\url{https://github.com/akashshingha850/roadsight}},
+  note         = {Dataset and code. Accompanying paper in preparation.}
+}
+```
+
+Replace this entry with the published paper once one exists — see
+[publication_plan.md](publication_plan.md) for the target venues.
 
 ## Acknowledgments
 

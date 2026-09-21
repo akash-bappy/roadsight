@@ -277,9 +277,14 @@ body {
 
 .results-carousel .item img,
 .results-carousel video {
-  margin: 0;
+  margin: 0 auto;
   border-radius: var(--border-radius);
-  width: 100%;
+  /* These are single-column figures: cap the height and let width follow, or
+     the carousel stretches a narrow plot across the whole viewport. */
+  display: block;
+  max-width: 100%;
+  width: auto;
+  max-height: 420px;
   height: auto;
 }
 

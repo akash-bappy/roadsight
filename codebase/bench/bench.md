@@ -7,10 +7,17 @@ FP32 / FP16 / INT8 axis never took effect on any of the three boards. Both
 defects reached the paper. `bench.py` has been rebuilt around controls that make
 each of them either impossible or loud.
 
+> **The replacement sweep has since been run** -- Orin NX 2026-09-18, Orin Nano
+> 2026-09-18, Raspberry Pi 5 2026-09-19, all from checkpoint
+> `model_md5 7dc03b7f...`. Those three reports are the source of record.
+> [§5.1](#51-how-the-2026-09-18-19-sweep-scored) checks them against the
+> acceptance criteria this document set in advance, including the two it does
+> not fully meet.
+
 > **What this document is not.** It is not a results section. No latency figure
-> here is quotable, including the ones in the evidence tables: they are printed
-> to show why they cannot be trusted. Quotable numbers require the re-run
-> described in [§5](#5-reproducing).
+> *in this document* is quotable, including the ones in the evidence tables:
+> they are printed to show why they cannot be trusted. Quotable numbers live in
+> the three board reports under `result/`.
 
 Source of record: `bench/result/orin-nano.md`, `orin-nx.md` and
 `raspberry-pi-5.md`, produced 2026-08-24, all three from checkpoint md5
@@ -388,6 +395,39 @@ device where only `bench/` was copied.
 3. `suppressed` is either empty or contains only pairs that are then absent from
    the paper's table.
 4. `spread_x` is small enough that the differences being reported exceed it.
+
+### 5.1 How the 2026-09-18/19 sweep scored
+
+Against the four criteria above, as run:
+
+1. **Partially met.** Both Jetsons report a locked power mode held across the
+   sweep and the same TensorRT (10.16.2.10), but the modes are *not* the same:
+   the Orin NX ran at 40W, the Orin Nano at 25W. Each board is at its own
+   maximum, which is the right choice for a deployment question and the wrong
+   one for a like-for-like silicon comparison. Say which is being asked before
+   quoting a cross-board delta.
+   One further wrinkle: the Nano's `cpu_mhz` fell from 1728 to 806 between the
+   before and after readings, under the `schedutil` governor. Its GPU stayed
+   pinned at 1020 MHz, so the TensorRT and TorchScript rows are unaffected, but
+   its CPU-backend rows (NCNN, ONNX, OpenVINO, MNN, TensorFlow) were measured
+   across a falling clock and should not be compared with the NX's, which held
+   1497 MHz throughout.
+2. **Met.** TensorRT FP16 carries `precision_applied: FP16` and a smaller engine
+   on both Jetsons (7.7 vs 11.2 MB on the Nano, 7.5 vs 11.2 MB on the NX).
+3. **Met.** `suppressed` is empty on all three boards. The pairs that produced
+   no row are listed in each report with the reason, and all are platform
+   limitations (CoreML on aarch64, Edge TPU, LiteRT, IMX, Paddle) except
+   `saved_model:8` on the Nano, killed by the OOM killer.
+4. **Not met.** `repeat` is unset on all three boards: one export and one
+   validation per pair, no warmup, so there is no `spread_x` and no latency
+   figure has a variance. This is the one acceptance criterion the sweep does
+   not satisfy. A repeated sweep is required before any close-run cross-board
+   or cross-format ordering is asserted -- see the NCNN instability in
+   `result/README.md`, which is precisely the failure mode repeats detect.
+
+Two rows also want a sentence in any write-up rather than silence: OpenVINO INT8
+on the Nano at 347.63 ms, a five-fold regression against its own FP32 at 71.75
+ms, and the `saved_model:8` OOM kill.
 
 ---
 

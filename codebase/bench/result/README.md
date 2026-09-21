@@ -1,4 +1,10 @@
-# Superseded results
+# Provenance of the withdrawn 2026-08 sweeps
+
+**Status.** The current source of record is the 2026-09-18/19 sweep:
+`orin-nano.*`, `orin-nx.*` and `raspberry-pi-5.*`, all three from checkpoint
+`model_md5 7dc03b7f...` under the fixed protocol. Quote those. This document
+explains why the earlier files in this directory were withdrawn, and is kept so
+the withdrawal stays auditable rather than silent.
 
 Every file in this directory dated 2026-08-24 was produced by the previous
 version of `bench.py` and must not be quoted. Two defects, neither visible in the
@@ -47,18 +53,20 @@ cover, and both are now fixed in `bench.py`:
    successfully. The NX and Pi tables therefore cover different sets of
    backends. Each pair now runs on the device its format can actually use.
 
-So the precision axis of the paper's edge table is still unmeasured on every
-board, and the Orin Nano has never been run under the fixed protocol at all.
-All three boards need one more sweep before the table is complete.
+So as of 2026-09-16 the precision axis of the paper's edge table was unmeasured
+on every board, and the Orin Nano had never been run under the fixed protocol at
+all. That sweep was carried out on 2026-09-18/19 and its reports replace
+everything described here.
 
 **Added 2026-09-16: the 2026-08-25 and 2026-08-26 re-runs are superseded too.**
 `orin-nx.json` and `raspberry-pi-5.json` were produced by the fixed protocol but still
 carry two defects of their own, and both are visible in the files: every row is FP32
 because `export_table()` mis-read `valid_args` and silently dropped all 20-odd FP16 and
 INT8 pairs, and the Jetson sweep never attempted OpenVINO, LiteRT or ExecuTorch because
-`--device cuda:0` makes `benchmark()` refuse CPU-only formats outright. `orin-nano.md` is
-still the withdrawn 2026-08-24 single-pass file and has no JSON at all. All three boards
-need one more run under the current script before any of this is quotable.
+`--device cuda:0` makes `benchmark()` refuse CPU-only formats outright. At the time of writing `orin-nano.md` was
+still the withdrawn 2026-08-24 single-pass file with no JSON at all. All three boards
+were re-run under the current script on 2026-09-18/19; those reports, not these, are
+quotable.
 
 **The checkpoint changed too.** Every file here carries `model_md5 c9048a71...`, which is
 `run/tune/`'s trial 27 -- a tuned checkpoint from the genetic search, outside the chain
@@ -72,6 +80,17 @@ The current `bench.py` records the board state, refuses a precision the exporter
 did not apply, hashes each export to catch a flag that applied and changed
 nothing, isolates every pair in its own process, and shuffles pair order across
 `--repeat` passes. It writes `<board>.json` and `<board>.md`; the JSON is the
-source of record and keeps every individual pass beside the summary. Re-run each
-board under a fixed power mode with settled clocks and take the paper's numbers
-from those reports, not from the files listed above.
+source of record and keeps every individual pass beside the summary.
+
+Each board was then re-run under a fixed power mode with settled clocks:
+Orin NX 2026-09-18 20:53 UTC, Orin Nano 2026-09-18 22:33 UTC, Raspberry Pi 5
+2026-09-19 00:42 UTC. Take the paper's numbers from those three reports, not from
+the files described above.
+
+**One limitation carries into the new sweep.** All three ran one export and one
+validation per pair -- no warmup, no repeats -- so no latency figure has a
+variance. `--repeat` exists and shuffles pair order across passes; it was not
+used. The NCNN instability documented above (214.79, 67.03 and 252.78 ms for a
+byte-identical model) is exactly what repeats would catch, so treat the ordering
+as sound and any individual millisecond as approximate until a repeated sweep
+says otherwise.
