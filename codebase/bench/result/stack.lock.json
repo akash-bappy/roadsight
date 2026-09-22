@@ -1,0 +1,13 @@
+{
+  "ultralytics": "8.4.126",
+  "torch": "2.13.0",
+  "torchvision": "0.28.0",
+  "tensorrt": "10.16.2.10",
+  "onnxruntime": "1.30.0",
+  "openvino": "2026.3.0",
+  "MNN": "3.6.1",
+  "ncnn": "1.0.20260526",
+  "tensorflow": "2.19.0",
+  "numpy": "1.26.4",
+  "python": "3.12.3"
+}
