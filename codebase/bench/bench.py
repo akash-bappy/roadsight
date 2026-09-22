@@ -11,6 +11,7 @@ report are written per board.
     python bench.py --precisions 32              # FP32 only
     python bench.py --formats engine onnx        # a chosen subset
     python bench.py --repeats 5 --latency-frames 128
+    python bench.py --no-pin-clocks              # measure the board as it idles
 
 WHAT IS MEASURED, AND WHY IT IS NOT JUST benchmark()
 
@@ -75,6 +76,22 @@ Everything else this file adds is something benchmark() cannot do for itself:
     and after, plus the library versions. Two boards on different TensorRT builds
     are not comparable, and a latency attributed to the wrong power mode is worse
     than no latency at all.
+  * PIN THE CLOCKS, AND PROVE THEY ARE PINNED. A Jetson left on its default
+    governor railgates the GPU down to its floor during each cooldown and ramps
+    back up over the first frames of the pass that follows, which turns one pass
+    in three into a different measurement and buries the difference in e2e_sd.
+    jetson_clocks is run for you (sudo will ask for your password once), and the
+    result is verified as min_freq == max_freq on the rails -- not by reading the
+    governor's name, which does not change when the rail is pinned. A cuda sweep
+    on loose clocks refuses to start. --no-pin-clocks measures the board as the
+    OS runs it, and says so in the report.
+  * MEASURE ON A QUIET BOARD. Pinned rails are not the same as idle ones. A CPU
+    format runs a thread per core and barrier-syncs every layer, so one worker
+    descheduled by a desktop session stalls the whole iteration and the slowdown
+    far exceeds the CPU actually stolen. Idle load is checked before the sweep
+    starts (--max-idle-load, default 10%), and the CPU taken by other processes
+    during each timed pass is recorded as `foreign_cpu_pct` beside the number it
+    distorts, so a contaminated row cannot pass for a clean one.
 
 Results are named after the board (`result/orin-nx.json`), so a re-run replaces
 that board's report rather than accumulating directories nobody prunes.
@@ -216,6 +233,9 @@ def device_state():
     if (cpu / 'scaling_cur_freq').exists():
         st['cpu_mhz'] = str(int(read(cpu / 'scaling_cur_freq')) // 1000)
         st['cpu_governor'] = read(cpu / 'scaling_governor')
+    # Recorded next to the governor names because on a Jetson those names say
+    # nothing about whether the rails were free to move. See clock_lock().
+    st['clocks'] = clock_lock()['summary']
     temps = []
     for zone in sorted(Path('/sys/class/thermal').glob('thermal_zone*')):
         kind, milli = read(zone / 'type'), read(zone / 'temp')
@@ -223,6 +243,307 @@ def device_state():
             temps.append(f'{kind} {int(milli) / 1000:.1f}C')
     if temps:
         st['thermal'] = '; '.join(temps)
+    return st
+
+
+# ----------------------------------------------------------------------- clocks
+
+# THE GOVERNOR NAME IS NOT THE THING TO CHECK. jetson_clocks pins a rail by
+# writing min_freq = max_freq onto its devfreq node and leaves the governor
+# string alone, so an Orin NX reads `nvhost_podgov` both when it is free-running
+# between 306 and 1173 MHz and when it is nailed to 1173. Believing the name is
+# how the 2026-09-22 NX sweep ran unpinned: the GPU railgated to 306 MHz during
+# every cooldown wait and ramped back over the first frames of the pass after
+# it, so pass 1 came out clean (TensorRT FP16: 12.77 ms, sd 0.245) and passes 2
+# and 3 came out bimodal (16.5 ms, sd 5.9, max 34.6 against a 12.4 ms min). The
+# difference between passes then landed in e2e_sd, where it reads as measurement
+# noise rather than as the board changing speed underneath the measurement, and
+# the finished table had the 40 W NX losing to the 25 W Nano on every GPU row.
+# So pinning is verified by frequency, never by name, and a cuda sweep refuses
+# to start without it.
+
+JETSON_CLOCKS = '/usr/bin/jetson_clocks'
+
+
+def gpu_devfreq():
+    """The GPU's devfreq node, or None on a board with no such rail."""
+    for node in sorted(Path('/sys/class/devfreq').glob('*gpu*')):
+        if (node / 'cur_freq').exists():
+            return node
+    return None
+
+
+def clock_lock():
+    """Which rails are actually pinned. `loose` names each one that is not."""
+    mhz = lambda v, d=1_000_000: int(v) // d
+    st = {'loose': []}
+    gpu = gpu_devfreq()
+    if gpu is not None:
+        lo, hi, cur = (read(gpu / k) for k in ('min_freq', 'max_freq', 'cur_freq'))
+        if lo and hi and cur:
+            st['gpu_pinned'] = lo == hi
+            st['gpu'] = (f'{mhz(cur)} of {mhz(hi)} max'
+                         if lo == hi else
+                         f'{mhz(cur)} MHz, free between {mhz(lo)} and {mhz(hi)}')
+            if lo != hi:
+                st['loose'].append(f'GPU floats {mhz(lo)}-{mhz(hi)} MHz')
+        rail = next(Path('/sys/devices/platform').glob(f'*/{gpu.name}/railgate_enable'),
+                    None)
+        if rail is not None:
+            st['railgate'] = read(rail) == '1'
+            if st['railgate']:
+                st['loose'].append('GPU railgating is on, so the rail powers down '
+                                   'during each cooldown and ramps back up inside '
+                                   'the pass that follows it')
+    cpus = sorted(Path('/sys/devices/system/cpu').glob('cpu[0-9]*/cpufreq'))
+    lows = [read(c / 'scaling_min_freq') for c in cpus]
+    highs = [read(c / 'scaling_max_freq') for c in cpus]
+    if cpus and all(lows) and all(highs):
+        st['cpu_pinned'] = all(a == b for a, b in zip(lows, highs))
+        lo, hi = min(map(int, lows)), max(map(int, highs))
+        st['cpu'] = (f'{mhz(hi, 1000)} MHz on {len(cpus)} core(s)'
+                     if st['cpu_pinned'] else
+                     f'{mhz(read(cpus[0] / "scaling_cur_freq"), 1000)} MHz, free '
+                     f'between {mhz(lo, 1000)} and {mhz(hi, 1000)}')
+        if not st['cpu_pinned']:
+            st['loose'].append(f'CPU floats {mhz(lo, 1000)}-{mhz(hi, 1000)} MHz')
+    st['pinned'] = not st['loose']
+    st['summary'] = clock_summary(st)
+    return st
+
+
+def clock_summary(st):
+    bits = [f'{k.upper()} {st[k]}' for k in ('gpu', 'cpu') if k in st]
+    if st.get('railgate') is not None:
+        bits.append('railgate ' + ('ON' if st['railgate'] else 'off'))
+    if not bits:
+        return 'no scalable rails found'
+    return ('pinned -- ' if st['pinned'] else 'NOT PINNED -- ') + '; '.join(bits)
+
+
+def sudo_ready():
+    """True when sudo will run without asking: a cached credential, or NOPASSWD."""
+    try:
+        return subprocess.run(['sudo', '-n', 'true'], capture_output=True,
+                              timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def sudo_run(argv, timeout=300):
+    """One privileged command with this terminal left attached to it.
+
+    Output is deliberately NOT captured. sudo writes its password prompt to the
+    tty, and a captured prompt is a script that looks hung. The password is typed
+    by whoever is running the sweep; it is never read, stored, echoed or passed
+    on by this script, and nothing here reads it out of a file or an env var.
+    """
+    try:
+        return subprocess.run(['sudo'] + argv, timeout=timeout).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def pin_clocks():
+    """jetson_clocks under sudo. Returns (actions, error).
+
+    The power mode is not set here. This board is left in MAXN_SUPER, and the
+    mode it was actually in is read back into the report by device_state(), so a
+    sweep that ran on a capped board says so instead of being silently corrected.
+    """
+    done = []
+    if not Path(JETSON_CLOCKS).exists():
+        return done, f'{JETSON_CLOCKS} is not installed on this board'
+    if not sudo_ready():
+        if not sys.stdin.isatty():
+            return done, ('root is needed and there is no terminal to ask on. Run '
+                          'the sweep from a terminal, or pin the board yourself '
+                          'with `sudo jetson_clocks` and pass --no-pin-clocks')
+        print('         these need root -- sudo will ask for your password now',
+              flush=True)
+    if not sudo_run([JETSON_CLOCKS]):
+        return done, 'jetson_clocks failed (wrong password, or sudo refused)'
+    done.append('jetson_clocks')
+    return done, ''
+
+
+def is_jetson(slug):
+    return Path('/etc/nv_tegra_release').exists() or slug.startswith(('orin', 'jetson'))
+
+
+def ensure_clocks(args, slug):
+    """Pin the board before anything is measured, and refuse a GPU sweep that
+    would otherwise be timed on rails free to move underneath it."""
+    jetson = is_jetson(slug)
+    st = clock_lock()
+    if not jetson:
+        # No jetson_clocks here and no equivalent, so there is nothing to enforce.
+        # The state still goes in the report: a Pi timed under `ondemand` is a
+        # different measurement from a Pi timed under `performance`.
+        st['policy'] = 'not a Jetson; clocks left to the OS governor'
+        print(f'Clocks:  {st["summary"]} ({st["policy"]})')
+        return st
+    if args.no_pin_clocks:
+        st['policy'] = 'left alone by request (--no-pin-clocks)'
+    elif st['pinned']:
+        st['policy'] = 'already pinned before the sweep started'
+    else:
+        print('Clocks:  ' + st['summary'], flush=True)
+        done, why = pin_clocks()
+        st = clock_lock()
+        st['policy'] = ('applied ' + ' + '.join(done) if done
+                        else 'could not be applied')
+        if why:
+            st['policy'] += f' -- {why}'
+        st['applied'] = done
+    print(f'Clocks:  {st["summary"]} ({st["policy"]})')
+    if st['loose'] and not args.no_pin_clocks:
+        raise SystemExit(
+            '\nRefusing to start: ' + '; '.join(st['loose']) + '.\n'
+            'A sweep timed on rails that move between passes reports the board\'s\n'
+            'DVFS behaviour as if it were the format\'s latency, and the damage\n'
+            'hides in e2e_sd rather than showing up as an obvious failure.\n\n'
+            'Fix it with:\n'
+            f'    sudo {JETSON_CLOCKS}\n'
+            'and check that min_freq == max_freq on /sys/class/devfreq/*gpu*.\n'
+            'The governor name stays `nvhost_podgov` either way -- that is expected,\n'
+            'and is not what decides this.\n\n'
+            'To measure the board unpinned on purpose, pass --no-pin-clocks; the\n'
+            'report will then say so on its Clocks line.')
+    return st
+
+
+# ------------------------------------------------------------------- contention
+
+# A PINNED BOARD IS NOT THE SAME AS A QUIET ONE. The clock check above proves the
+# rails cannot move; it says nothing about who else is running on them. The
+# 2026-09-22 NX sweeps were taken on a board also running a GUI desktop, VS Code,
+# a VNC server and four jtop instances, and the formats that manage their own
+# thread pool -- NCNN, ONNX Runtime, OpenVINO -- came out 40-110% slower than the
+# same board had measured hours earlier, while MNN (2.5% stable) and every cuda
+# row were untouched. An 8-thread pool that barrier-syncs every layer is gated by
+# its slowest thread, so one descheduled worker stalls the whole iteration: the
+# damage is amplified far past the CPU percentage actually stolen, and it lands
+# in p90 and in the run-to-run spread rather than anywhere obvious. Repeat
+# measurements of one identical configuration spanned 14% that way, which is
+# wider than most of the differences such a table is built to resolve.
+#
+# So the board is measured, not assumed: idle load is checked before the sweep
+# starts, and the CPU actually stolen by other processes is recorded during every
+# timed pass, next to the number it distorts.
+
+
+def cpu_times():
+    """(total, idle) jiffies across all cores, from /proc/stat."""
+    for line in Path('/proc/stat').read_text().splitlines():
+        if line.startswith('cpu '):
+            v = [int(x) for x in line.split()[1:]]
+            return sum(v), v[3] + (v[4] if len(v) > 4 else 0)
+    return 0, 0
+
+
+def self_cpu_jiffies():
+    """This process's own user+system jiffies, including reaped children."""
+    try:
+        f = Path('/proc/self/stat').read_text().rsplit(')', 1)[1].split()
+        return sum(int(f[i]) for i in (11, 12, 13, 14))
+    except (OSError, IndexError, ValueError):
+        return 0
+
+
+class CpuWitness:
+    """How busy the board was, and how much of that was somebody else.
+
+    `foreign_pct` is the figure that matters: CPU consumed by everything other
+    than this process while a pass was being timed. On a board that should be
+    idle it is near zero, and anything else is contention competing with the
+    thread pool whose latency is being recorded.
+    """
+
+    def __enter__(self):
+        self.t0, self.i0 = cpu_times()
+        self.s0 = self_cpu_jiffies()
+        return self
+
+    def __exit__(self, *exc):
+        self.t1, self.i1 = cpu_times()
+        self.s1 = self_cpu_jiffies()
+        return False
+
+    def result(self):
+        total = self.t1 - self.t0
+        if total <= 0:
+            return {}
+        busy = (total - (self.i1 - self.i0))
+        foreign = max(0, busy - (self.s1 - self.s0))
+        return {'system_busy_pct': round(100 * busy / total, 1),
+                'foreign_pct': round(100 * foreign / total, 1)}
+
+
+def proc_cpu():
+    """{pid: (name, jiffies)} for every process, sampled from /proc."""
+    out = {}
+    for d in Path('/proc').iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            head, _, tail = d.joinpath('stat').read_text().partition(') ')
+            f = tail.split()
+            out[d.name] = (head.partition('(')[2], int(f[11]) + int(f[12]))
+        except (OSError, IndexError, ValueError):
+            continue          # it exited between listing and reading; not our business
+    return out
+
+
+def idle_load(window_s=3.0):
+    """Board-wide CPU use over a short window, plus who is responsible.
+
+    Per-process shares are deltas over the same window, not `ps -eo pcpu`, which
+    reports a lifetime average -- on a long-lived desktop that understates what is
+    burning CPU right now, and it credits the newly spawned `ps` with 100%.
+    """
+    t0, i0 = cpu_times()
+    before = proc_cpu()
+    time.sleep(window_s)
+    t1, i1 = cpu_times()
+    after = proc_cpu()
+    total = max(1, t1 - t0)
+    pct = 100 * ((t1 - t0) - (i1 - i0)) / total
+    grew = []
+    for pid, (name, end) in after.items():
+        start = before.get(pid, (name, end))[1]
+        share = 100 * (end - start) / total
+        if share >= 1.0 and pid != str(os.getpid()):
+            grew.append((share, name))
+    top = [f'{n} {p:.0f}%' for p, n in sorted(grew, reverse=True)[:5]]
+    return {'busy_pct': round(pct, 1), 'window_s': window_s, 'top': top,
+            'loadavg': read('/proc/loadavg').split(' ')[0]}
+
+
+def ensure_quiet(args):
+    """Refuse to time a board that something else is already using."""
+    st = idle_load()
+    who = ('; '.join(st['top'])) or 'nothing above 1%'
+    print(f'Quiet:   {st["busy_pct"]}% of all cores busy at idle, '
+          f'loadavg {st["loadavg"]} ({who})')
+    if args.no_load_check:
+        st['policy'] = 'not enforced by request (--no-load-check)'
+        return st
+    st['policy'] = f'enforced, limit {args.max_idle_load}%'
+    if st['busy_pct'] > args.max_idle_load:
+        raise SystemExit(
+            f'\nRefusing to start: {st["busy_pct"]}% of the board is already busy '
+            f'before the sweep begins\n(limit {args.max_idle_load}%). Busiest: {who}.\n\n'
+            'CPU formats run a thread per core and barrier-sync every layer, so one\n'
+            'descheduled worker stalls the whole iteration -- the slowdown is much\n'
+            'larger than the CPU percentage stolen, and it lands in p90 and in the\n'
+            'run-to-run spread instead of anywhere that looks like a failure.\n\n'
+            'Stop the desktop session and anything watching the board, then re-run\n'
+            'over SSH or a console:\n'
+            '    sudo systemctl isolate multi-user.target   # stops the GUI\n'
+            '    pkill -f jtop ; pkill -f vncserver\n\n'
+            'To measure the board as it is, pass --no-load-check, or raise the bar\n'
+            'with --max-idle-load N; either choice is named in the report.')
     return st
 
 
@@ -667,7 +988,7 @@ def measure_latency(model, frames, imgsz, device, pk, conf, warmup, repeats,
     passes, thermal = [], []
     for rep in range(repeats):
         cool = cooldown(cool_c, cool_max, quiet=True) if rep else {}
-        with PowerSampler(rails) as sampler:
+        with CpuWitness() as witness, PowerSampler(rails) as sampler:
             e2e, pre, inf, post = timed_pass(model, frames, imgsz, device, pk, conf)
         passes.append({
             'pass': rep + 1,
@@ -677,6 +998,7 @@ def measure_latency(model, frames, imgsz, device, pk, conf, warmup, repeats,
             'inference_ms': stats(inf),
             'nms_ms': stats(post),
             'power': sampler.result(len(e2e)),
+            'cpu': witness.result(),
             'entry_c': cool.get('entry_c', hottest_c()),
         })
         thermal.append(hottest_c())
@@ -715,6 +1037,8 @@ def measure_latency(model, frames, imgsz, device, pk, conf, warmup, repeats,
                          if watts and mean else None),
         'power_note': passes[0]['power'].get('reason', ''),
         'temp_c_after_pass': [t for t in thermal if t is not None],
+        'foreign_cpu_pct_max': max((p['cpu'].get('foreign_pct', 0) for p in passes),
+                                   default=None),
         'passes': passes,
     }
 
@@ -853,6 +1177,7 @@ def flatten(row):
                      ('power_w_mean', 'power_w'),
                      ('mj_per_frame', 'mJ/frame'),
                      ('fps_per_watt', 'FPS/W'),
+                     ('foreign_cpu_pct_max', 'foreign_cpu_pct'),
                      ('repeats', 'n_passes')):
         if lat.get(src) is not None:
             out[dst] = lat[src]
@@ -916,7 +1241,8 @@ def load_partial(path, sig):
 
 
 def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
-                 data, fingerprint, cool_why='', excluded=()):
+                 data, fingerprint, cool_why='', excluded=(), clocks=None,
+                 quiet=None):
     stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
     record = {
         'board': board, 'slug': slug, 'date': stamp,
@@ -943,6 +1269,8 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
                      'autoinstall': 'disabled (YOLO_AUTOINSTALL=false) so the sweep '
                                     'cannot change its own dependencies mid-run'},
         'software': stack,
+        'clocks': clocks or {},
+        'idle_load': quiet or {},
         'device_state': {'before': before, 'after': after},
         'rows': rows,
     }
@@ -965,6 +1293,12 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
           f'(accuracy scored separately at conf=0.001)',
           f'- Power: ' + ('disabled' if args.no_power else
                           'INA3221 module rails sampled during each timed pass'),
+          f'- Clocks: {(clocks or {}).get("summary", "not recorded")}'
+          + (f' ({clocks["policy"]})' if (clocks or {}).get('policy') else ''),
+          (f'- Board idle: {quiet["busy_pct"]}% of all cores busy before the sweep, '
+           f'loadavg {quiet["loadavg"]} ({quiet.get("policy", "")}). CPU-format rows '
+           f'carry `foreign_cpu_pct`, the CPU other processes took during their '
+           f'worst timed pass.' if quiet else '- Board idle: not recorded'),
           (f'- Cooldown: board held under {args.cooldown_temp}C ({cool_why}) before '
            f'each pair and each pass, max {args.cooldown_max}s wait'
            if args.cooldown_temp else f'- Cooldown: disabled ({cool_why})'),
@@ -982,7 +1316,10 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
           'Latency is end to end at batch 1: preprocess + inference + NMS. `e2e_sd` is',
           'the spread BETWEEN pass means -- two formats closer together than that are',
           'not distinguishable by this run. `p90` follows the MLPerf single-stream',
-          'convention and is the worst pass\'s p90.', '']
+          'convention and is the worst pass\'s p90. `foreign_cpu_pct` is how much of',
+          'the board other processes took during the worst timed pass -- on a quiet',
+          'board it is near zero, and a CPU row measured beside real load is not',
+          'comparable to one that was not.', '']
     md += md_table(sorted(ok, key=lambda r: float(r.get('e2e_ms') or r.get(
                        'Inference time (ms/im)') or 1e9)),
                    ['Format', 'precision_requested', 'precision_applied',
@@ -990,7 +1327,7 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
                     'metrics/mAP50(B)', 'metrics/mAP50-95(B)', 'nms_path',
                     'pre_ms', 'infer_ms', 'nms_ms',
                     'e2e_ms', 'e2e_sd', 'e2e_p90', 'fps_e2e',
-                    'power_w', 'mJ/frame', 'FPS/W', 'n_passes'])
+                    'power_w', 'mJ/frame', 'FPS/W', 'foreign_cpu_pct', 'n_passes'])
     md += ['', '### Accuracy detail', '',
            'A row\'s mAP is only comparable to another row with the SAME `nms_path`.',
            'This checkpoint is an end2end model, so formats that can export the',
@@ -1026,6 +1363,15 @@ def main():
     ap.add_argument('--data', default=str(DEFAULT_DATA))
     ap.add_argument('--imgsz', type=int, default=640)
     ap.add_argument('--device', default=None, help='default: cuda:0 on Jetson, else cpu')
+    ap.add_argument('--no-pin-clocks', action='store_true',
+                    help='do not run jetson_clocks, and do not refuse to start on a '
+                         'board whose clocks are free to move during the sweep')
+    ap.add_argument('--no-load-check', action='store_true',
+                    help='do not refuse to start on a board that something else is '
+                         'already using; the report says the check was skipped')
+    ap.add_argument('--max-idle-load', type=float, default=10.0, metavar='PCT',
+                    help='most of the board, in percent of all cores, that may be '
+                         'busy before the sweep starts (default 10)')
     ap.add_argument('--precisions', nargs='+', type=int, default=[32, 16, 8],
                     choices=[32, 16, 8])
     ap.add_argument('--formats', nargs='+', default=[], metavar='FMT')
@@ -1109,13 +1455,18 @@ def main():
     if unknown:
         raise SystemExit(f'unknown format(s) {unknown}; known: {sorted(table)}')
 
+    print(f'Board:   {board} ({slug})')
+    print(f'Device:  {args.device} | imgsz {args.imgsz} | mAP split {args.split} '
+          f'| INT8 calibration {args.calib_split}')
+    # Pinned before anything else is read: jetson_clocks holds the rails high,
+    # which lifts the idle temperature that the cooldown threshold is derived
+    # from and changes the clocks the "before" board state is meant to describe.
+    clocks = ensure_clocks(args, slug)
+    quiet = ensure_quiet(args)
     stack, before = software(), device_state()
     # Resolved before any work heats the board, so "idle" means idle.
     args.cooldown_temp, cool_why = resolve_cooldown(args.cooldown_temp,
                                                     args.cooldown_margin)
-    print(f'Board:   {board} ({slug})')
-    print(f'Device:  {args.device} | imgsz {args.imgsz} | mAP split {args.split} '
-          f'| INT8 calibration {args.calib_split}')
     print(f'Power:   {before.get("power_mode", "unknown")} | GPU {before.get("gpu_mhz", "?")} MHz '
           f'| CPU {before.get("cpu_mhz", "?")} MHz')
     print('Stack:   ' + ' | '.join(f'{k} {stack.get(k, "absent")}' for k in
@@ -1258,7 +1609,7 @@ def main():
                                       device_state(), stack, args.model, data,
                                       fingerprint, cool_why,
                                       [f'{table[a]["name"]} {label(b)}'
-                                       for a, b in sorted(excluded)])
+                                       for a, b in sorted(excluded)], clocks, quiet)
     part_path.unlink(missing_ok=True)      # the sweep completed; nothing to resume
     ok = sum(1 for r in rows if '✅' in str(r.get('Status❔', '')))
     print(f'{len(rows)} row(s), {ok} successful')
