@@ -45,7 +45,7 @@ be wrong, and the specific mechanism in `bench.py` that closes it.
 | 5 | Thermal drift biases later formats in a fixed sweep order | `--cooldown-temp` gate (default `auto` = idle + 3 °C) before every pair *and* every pass; temperature recorded after each pass |
 | 6 | Power draw differs between boards and is unaccounted | INA3221 module rails sampled during each timed pass, integrated to mJ/frame and FPS/W |
 | 7 | The three boards may not hold the same dataset | SHA-256 over every image and label of the scored split, recorded in each report |
-| 8 | The three boards may not run the same software | `--stack-lock`: first board writes the versions, later boards refuse to run on a mismatch |
+| 8 | The three boards may not run the same software, and cannot be made to (a Jetson's stack comes from JetPack, a Pi's from upstream PyPI) | Every board's exact package versions are recorded in `software` and the report's `Stack:` line, so a difference is named rather than assumed away |
 | 9 | An exporter silently ignores a precision flag | `precision_requested` vs `precision_applied`, the latter read from TensorRT's own build log |
 | 10 | A format is credited to the wrong device | `backend_device()` records where the row really executed, not what was requested |
 | 11 | INT8 calibrated on the images it is then scored on | `--calib-split` (default `train`); hard exit if it equals `--split` |
@@ -161,14 +161,10 @@ where it stopped.
 ### Running the three-board comparison
 
 ```bash
-# Board 1 (writes the lock the others must match)
+# Same command on all three boards. Each runs its own natural stack (a
+# Jetson's from JetPack, a Pi's from upstream PyPI); the report records what
+# that stack was rather than requiring it to match the others.
 python bench.py
-
-# Boards 2 and 3 — same command; they will refuse to run on a different stack
-python bench.py
-
-# If the stacks genuinely cannot be aligned, record the difference explicitly:
-python bench.py --allow-stack-drift
 ```
 
 Before the first board, fix the variables the harness cannot set for you:
@@ -278,8 +274,10 @@ away.
    deployment actually ships. Report both; never average them.
 4. The earlier hypothesis that the Ultralytics version (8.4.126 / 8.4.129 vs
    8.4.145) caused the split is **not the mechanism**, though it remains the
-   likely reason the Pi exported no end2end branch. `--stack-lock` still pins the
-   versions, and should still be used.
+   likely reason the Pi exported no end2end branch. The versions are recorded in
+   every report's `software` field for exactly this reason -- not pinned across
+   boards (§2, threat 8), since a Jetson and a Pi cannot honestly run the same
+   ones.
 
 **Reproduction of the diagnostic.** An FP32-only re-run on the Orin NX on
 21 Sep 2026 reproduced the 18 Sep sweep to four decimal places on all ten
@@ -326,7 +324,7 @@ Write these down rather than waiting for a reviewer to find them:
 ## 8. What the paper reports
 
 - **Table 1 — Platforms.** Board, SoC, RAM, power mode/TDP, cooling, ambient,
-  OS, JetPack/L4T, pinned stack versions.
+  OS, JetPack/L4T, each board's own stack versions.
 - **Table 2 — Main results.** Per (board, format, precision): size, peak RSS,
   mAP50, mAP50-95, mAP retention vs FP32, `pre/infer/nms/e2e` ms, `e2e_sd`,
   p90, FPS, W, mJ/frame, FPS/W, passes.
@@ -334,8 +332,8 @@ Write these down rather than waiting for a reviewer to find them:
   board, shape by precision. The paper's central figure.
 - **Figure 2 — Energy.** mJ/frame by configuration, grouped by board.
 - **Figure 3 — Thermal trace.** Temperature across the sweep, per board.
-- **Reproducibility appendix.** Model MD5, dataset SHA-256, stack lock contents,
-  power modes, governors, and the exact command lines.
+- **Reproducibility appendix.** Model MD5, dataset SHA-256, each board's
+  recorded software stack, power modes, governors, and the exact command lines.
 
 For IEEE IV's double-blind requirement, note that the JSON reports embed
 absolute home-directory paths (`/home/jetson/…`, `/home/pi/…`). Strip or
@@ -348,7 +346,7 @@ anonymise them before any supplementary upload.
 - [ ] All three boards at maximum power mode, mode recorded
 - [ ] CPU governor fixed to the same value on all three
 - [ ] Ambient temperature and cooling recorded
-- [ ] `stack.lock.json` written once and matched by boards 2 and 3
+- [ ] Each board's `software` field recorded and compared by eye across reports
 - [ ] Dataset SHA-256 identical across the three reports
 - [ ] Model MD5 identical across the three reports
 - [ ] Every mAP comparison made within one `nms_path`, never across (§6)

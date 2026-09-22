@@ -1,0 +1,2609 @@
+{
+  "board": "Raspberry Pi 5 Model B Rev 1.0",
+  "slug": "raspberry-pi-5",
+  "date": "2026-09-22 15:00 UTC",
+  "model": "/home/pi/roadsight/codebase/bench/best.pt",
+  "model_md5": "7dc03b7fa9b596d0c6936d2975d515ad",
+  "data": "/home/pi/roadsight/codebase/bench/result/raspberry-pi-5.data-test.yaml",
+  "dataset": {
+    "sha256": "4ae892273aaef5adfeac3bb85a60e9ff8d2efc80723faa6d31f97747a1a21dd7",
+    "images": 229,
+    "labels": 229,
+    "dir": "/home/pi/roadsight/codebase/data/test/images"
+  },
+  "settings": {
+    "imgsz": 640,
+    "split": "test",
+    "calibration_split": "train",
+    "device_requested": "cpu",
+    "precisions": [
+      "FP32",
+      "FP16",
+      "INT8"
+    ],
+    "formats": "all",
+    "skipped": [],
+    "timeout_s": 3600,
+    "excluded_pairs": [],
+    "repeats": 3,
+    "warmup_frames": 50,
+    "latency_frames": 64,
+    "latency_conf": 0.25,
+    "cooldown_temp_c": 55.9,
+    "cooldown_basis": "auto: idle 52.9C + 3.0C margin",
+    "cooldown_max_s": 180,
+    "power_sampling": "INA3221 via hwmon",
+    "protocol": "export+accuracy via ultralytics benchmark(); latency end-to-end (preprocess+inference+NMS) over --repeats independent passes after --warmup, batch 1, in-memory frames, conf=0.25",
+    "autoinstall": "disabled (YOLO_AUTOINSTALL=false) so the sweep cannot change its own dependencies mid-run"
+  },
+  "software": {
+    "python": "3.13.5",
+    "ultralytics": "8.4.145",
+    "torch": "2.14.0",
+    "torchvision": "0.29.0",
+    "onnxruntime": "1.30.0",
+    "openvino": "2026.4.0",
+    "ncnn": "1.0.20260526",
+    "tensorflow": "2.21.0",
+    "numpy": "2.4.6",
+    "cuda": "13.0",
+    "cuda_available": "False"
+  },
+  "device_state": {
+    "before": {
+      "cpu_mhz": "2400",
+      "cpu_governor": "ondemand",
+      "thermal": "cpu-thermal 52.9C"
+    },
+    "after": {
+      "cpu_mhz": "2400",
+      "cpu_governor": "ondemand",
+      "thermal": "cpu-thermal 59.5C"
+    }
+  },
+  "rows": [
+    {
+      "Format": "PyTorch",
+      "Status❔": "✅",
+      "Size (MB)": "5.1",
+      "metrics/mAP50-95(B)": "0.452",
+      "Inference time (ms/im)": "351.87",
+      "FPS": "2.84",
+      "peak_rss_mb": 886.1,
+      "precision(B)": "0.87",
+      "recall(B)": "0.748",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 2.251,
+        "inference": 351.872,
+        "loss": 0.002,
+        "postprocess": 0.74
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 249.989,
+        "end_to_end_ms_sd_between_passes": 0.108,
+        "end_to_end_p50_ms": 249.811,
+        "end_to_end_p90_ms": 253.114,
+        "end_to_end_p95_ms": 255.016,
+        "preprocess_ms_mean": 2.976,
+        "inference_ms_mean": 245.645,
+        "nms_ms_mean": 0.798,
+        "fps_end_to_end": 4.0,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          74.9,
+          71.6,
+          68.85
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 250.067,
+              "sd": 2.007,
+              "min": 246.644,
+              "p50": 249.87,
+              "p90": 252.747,
+              "p95": 254.271,
+              "max": 254.404
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 2.971,
+              "sd": 0.051,
+              "min": 2.896,
+              "p50": 2.96,
+              "p90": 3.046,
+              "p95": 3.079,
+              "max": 3.102
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 245.745,
+              "sd": 1.856,
+              "min": 242.474,
+              "p50": 245.493,
+              "p90": 248.214,
+              "p95": 249.658,
+              "max": 250.069
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 0.799,
+              "sd": 0.136,
+              "min": 0.523,
+              "p50": 0.858,
+              "p90": 0.899,
+              "p95": 0.907,
+              "max": 0.918
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 74.9
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 250.033,
+              "sd": 3.074,
+              "min": 246.607,
+              "p50": 250.037,
+              "p90": 252.402,
+              "p95": 253.745,
+              "max": 268.087
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 2.979,
+              "sd": 0.141,
+              "min": 2.901,
+              "p50": 2.959,
+              "p90": 3.013,
+              "p95": 3.034,
+              "max": 4.058
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 245.737,
+              "sd": 2.951,
+              "min": 242.007,
+              "p50": 245.638,
+              "p90": 248.282,
+              "p95": 249.329,
+              "max": 262.054
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 0.798,
+              "sd": 0.14,
+              "min": 0.522,
+              "p50": 0.86,
+              "p90": 0.901,
+              "p95": 0.906,
+              "max": 0.921
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 249.866,
+              "sd": 3.271,
+              "min": 245.765,
+              "p50": 249.526,
+              "p90": 253.114,
+              "p95": 255.016,
+              "max": 266.952
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 2.977,
+              "sd": 0.141,
+              "min": 2.899,
+              "p50": 2.953,
+              "p90": 3.016,
+              "p95": 3.05,
+              "max": 4.046
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 245.452,
+              "sd": 3.175,
+              "min": 241.1,
+              "p50": 244.767,
+              "p90": 248.721,
+              "p95": 250.9,
+              "max": 260.469
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 0.797,
+              "sd": 0.138,
+              "min": 0.526,
+              "p50": 0.859,
+              "p90": 0.889,
+              "p95": 0.906,
+              "max": 0.928
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          }
+        ]
+      },
+      "format_arg": "-",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 0.0,
+        "entry_c": 51.8,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "Core AI",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 679.0,
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "Core AI export requires macOS>=26 on Apple silicon; coreai-core publishes macosx_26_0_arm64 wheels only.",
+      "format_arg": "coreai",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 12.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "Core AI",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 678.8,
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP16",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "Core AI export requires macOS>=26 on Apple silicon; coreai-core publishes macosx_26_0_arm64 wheels only.",
+      "format_arg": "coreai",
+      "precision_bits": 16,
+      "cooldown": {
+        "waited_s": 8.0,
+        "entry_c": 54.5,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "CoreML",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 600.9,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "CoreML export only supported on macOS and non-aarch64 Linux",
+      "format_arg": "coreml",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 8.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "CoreML",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.7,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP16",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "CoreML export only supported on macOS and non-aarch64 Linux",
+      "format_arg": "coreml",
+      "precision_bits": 16,
+      "cooldown": {
+        "waited_s": 4.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "CoreML",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.2,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "INT8",
+      "precision_applied": "",
+      "calibration_split": "train",
+      "backend_device": "cpu",
+      "error": "CoreML export only supported on macOS and non-aarch64 Linux",
+      "format_arg": "coreml",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 4.0,
+        "entry_c": 54.5,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "TensorFlow Edge TPU",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 600.5,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "Edge TPU export only supported on non-aarch64 Linux",
+      "format_arg": "edgetpu",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 2.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "TensorFlow Edge TPU",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 600.7,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "INT8",
+      "precision_applied": "",
+      "calibration_split": "train",
+      "backend_device": "cpu",
+      "error": "Edge TPU export only supported on non-aarch64 Linux",
+      "format_arg": "edgetpu",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 4.0,
+        "entry_c": 54.5,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "TensorRT",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.3,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "inference not supported on CPU",
+      "format_arg": "engine",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 2.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "TensorRT",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.2,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP16",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "inference not supported on CPU",
+      "format_arg": "engine",
+      "precision_bits": 16,
+      "cooldown": {
+        "waited_s": 2.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "TensorRT",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.2,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "INT8",
+      "precision_applied": "",
+      "calibration_split": "train",
+      "backend_device": "cpu",
+      "error": "inference not supported on CPU",
+      "format_arg": "engine",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 4.0,
+        "entry_c": 52.9,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "ExecuTorch",
+      "Status❔": "✅",
+      "Size (MB)": "9.3",
+      "metrics/mAP50-95(B)": "0.452",
+      "Inference time (ms/im)": "131.2",
+      "FPS": "7.62",
+      "peak_rss_mb": 1044.8,
+      "precision(B)": "0.87",
+      "recall(B)": "0.748",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 2.251,
+        "inference": 131.204,
+        "loss": 0.002,
+        "postprocess": 0.958
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 134.172,
+        "end_to_end_ms_sd_between_passes": 5.683,
+        "end_to_end_p50_ms": 132.393,
+        "end_to_end_p90_ms": 150.639,
+        "end_to_end_p95_ms": 153.819,
+        "preprocess_ms_mean": 4.159,
+        "inference_ms_mean": 128.546,
+        "nms_ms_mean": 1.088,
+        "fps_end_to_end": 7.45,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          84.8,
+          78.2,
+          77.1
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 140.724,
+              "sd": 7.188,
+              "min": 130.259,
+              "p50": 140.731,
+              "p90": 150.639,
+              "p95": 153.819,
+              "max": 156.138
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.456,
+              "sd": 0.57,
+              "min": 3.854,
+              "p50": 4.092,
+              "p90": 5.128,
+              "p95": 5.238,
+              "max": 5.983
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 134.73,
+              "sd": 7.212,
+              "min": 124.337,
+              "p50": 134.99,
+              "p90": 145.011,
+              "p95": 148.218,
+              "max": 150.187
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.165,
+              "sd": 0.223,
+              "min": 0.732,
+              "p50": 1.135,
+              "p90": 1.464,
+              "p95": 1.496,
+              "max": 1.618
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 84.8
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 130.584,
+              "sd": 5.039,
+              "min": 127.047,
+              "p50": 128.072,
+              "p90": 136.762,
+              "p95": 138.049,
+              "max": 155.711
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.045,
+              "sd": 0.706,
+              "min": 3.858,
+              "p50": 3.93,
+              "p90": 4.001,
+              "p95": 4.129,
+              "max": 9.428
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 125.089,
+              "sd": 4.781,
+              "min": 121.759,
+              "p50": 122.745,
+              "p90": 131.411,
+              "p95": 132.118,
+              "max": 148.185
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.068,
+              "sd": 0.321,
+              "min": 0.728,
+              "p50": 1.079,
+              "p90": 1.131,
+              "p95": 1.243,
+              "max": 3.27
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.1
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 131.208,
+              "sd": 5.032,
+              "min": 127.313,
+              "p50": 128.376,
+              "p90": 138.631,
+              "p95": 139.999,
+              "max": 144.436
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 3.975,
+              "sd": 0.228,
+              "min": 3.848,
+              "p50": 3.925,
+              "p90": 3.988,
+              "p95": 4.103,
+              "max": 5.171
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 125.82,
+              "sd": 4.922,
+              "min": 122.074,
+              "p50": 122.954,
+              "p90": 133.244,
+              "p95": 134.679,
+              "max": 138.745
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.032,
+              "sd": 0.166,
+              "min": 0.723,
+              "p50": 1.075,
+              "p90": 1.12,
+              "p95": 1.232,
+              "max": 1.574
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          }
+        ]
+      },
+      "format_arg": "executorch",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 0.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "IMX",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.4,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "IMX only supported for YOLOv8n and YOLO11n",
+      "format_arg": "imx",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 18.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "IMX",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.0,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "INT8",
+      "precision_applied": "",
+      "calibration_split": "train",
+      "backend_device": "cpu",
+      "error": "IMX only supported for YOLOv8n and YOLO11n",
+      "format_arg": "imx",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 6.0,
+        "entry_c": 54.5,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "LiteRT",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.5,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "LiteRT benchmark only supported on Linux x86 and macOS",
+      "format_arg": "litert",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 4.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "LiteRT",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 600.5,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "INT8",
+      "precision_applied": "",
+      "calibration_split": "train",
+      "backend_device": "cpu",
+      "error": "LiteRT benchmark only supported on Linux x86 and macOS",
+      "format_arg": "litert",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 6.0,
+        "entry_c": 54.0,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "MNN",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.1,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "MNN not benchmarked on Python>=3.13 (protobuf ABI conflict with TensorFlow)",
+      "format_arg": "mnn",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 4.0,
+        "entry_c": 54.5,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "MNN",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.0,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP16",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "MNN not benchmarked on Python>=3.13 (protobuf ABI conflict with TensorFlow)",
+      "format_arg": "mnn",
+      "precision_bits": 16,
+      "cooldown": {
+        "waited_s": 4.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "MNN",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 600.0,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "INT8",
+      "precision_applied": "",
+      "calibration_split": "train",
+      "backend_device": "cpu",
+      "error": "MNN not benchmarked on Python>=3.13 (protobuf ABI conflict with TensorFlow)",
+      "format_arg": "mnn",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 4.0,
+        "entry_c": 54.5,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "NCNN",
+      "Status❔": "✅",
+      "Size (MB)": "9.3",
+      "metrics/mAP50-95(B)": "0.4518",
+      "Inference time (ms/im)": "60.84",
+      "FPS": "16.44",
+      "peak_rss_mb": 995.0,
+      "precision(B)": "0.854",
+      "recall(B)": "0.754",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 2.449,
+        "inference": 60.839,
+        "loss": 0.001,
+        "postprocess": 1.041
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 67.831,
+        "end_to_end_ms_sd_between_passes": 0.162,
+        "end_to_end_p50_ms": 64.962,
+        "end_to_end_p90_ms": 79.664,
+        "end_to_end_p95_ms": 85.065,
+        "preprocess_ms_mean": 4.443,
+        "inference_ms_mean": 61.783,
+        "nms_ms_mean": 1.058,
+        "fps_end_to_end": 14.74,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          83.7,
+          71.6,
+          70.5
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 67.936,
+              "sd": 8.296,
+              "min": 64.116,
+              "p50": 65.206,
+              "p90": 78.758,
+              "p95": 83.174,
+              "max": 116.556
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.454,
+              "sd": 0.302,
+              "min": 4.278,
+              "p50": 4.392,
+              "p90": 4.51,
+              "p95": 4.531,
+              "max": 6.149
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 61.833,
+              "sd": 8.24,
+              "min": 58.418,
+              "p50": 59.087,
+              "p90": 72.302,
+              "p95": 76.683,
+              "max": 110.437
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.083,
+              "sd": 0.241,
+              "min": 0.747,
+              "p50": 1.099,
+              "p90": 1.144,
+              "p95": 1.23,
+              "max": 2.146
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 83.7
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 67.645,
+              "sd": 6.891,
+              "min": 64.175,
+              "p50": 64.745,
+              "p90": 79.664,
+              "p95": 85.065,
+              "max": 91.566
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.433,
+              "sd": 0.444,
+              "min": 4.288,
+              "p50": 4.346,
+              "p90": 4.423,
+              "p95": 4.512,
+              "max": 7.652
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 61.657,
+              "sd": 6.836,
+              "min": 58.39,
+              "p50": 58.851,
+              "p90": 73.806,
+              "p95": 78.72,
+              "max": 85.578
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.049,
+              "sd": 0.183,
+              "min": 0.721,
+              "p50": 1.092,
+              "p90": 1.138,
+              "p95": 1.149,
+              "max": 1.907
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 67.913,
+              "sd": 7.999,
+              "min": 64.097,
+              "p50": 64.936,
+              "p90": 77.114,
+              "p95": 84.578,
+              "max": 103.931
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.442,
+              "sd": 0.267,
+              "min": 4.291,
+              "p50": 4.362,
+              "p90": 4.431,
+              "p95": 5.12,
+              "max": 5.676
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 61.86,
+              "sd": 7.968,
+              "min": 58.402,
+              "p50": 58.842,
+              "p90": 70.289,
+              "p95": 78.613,
+              "max": 98.366
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.043,
+              "sd": 0.152,
+              "min": 0.738,
+              "p50": 1.091,
+              "p90": 1.135,
+              "p95": 1.145,
+              "max": 1.396
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.1
+          }
+        ]
+      },
+      "format_arg": "ncnn",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 2.0,
+        "entry_c": 54.0,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "NCNN",
+      "Status❔": "✅",
+      "Size (MB)": "4.7",
+      "metrics/mAP50-95(B)": "0.4535",
+      "Inference time (ms/im)": "61.14",
+      "FPS": "16.35",
+      "peak_rss_mb": 994.5,
+      "precision(B)": "0.841",
+      "recall(B)": "0.759",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP16",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 2.393,
+        "inference": 61.143,
+        "loss": 0.001,
+        "postprocess": 1.007
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 68.343,
+        "end_to_end_ms_sd_between_passes": 0.976,
+        "end_to_end_p50_ms": 65.004,
+        "end_to_end_p90_ms": 79.356,
+        "end_to_end_p95_ms": 89.465,
+        "preprocess_ms_mean": 4.64,
+        "inference_ms_mean": 62.017,
+        "nms_ms_mean": 1.128,
+        "fps_end_to_end": 14.63,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          83.15,
+          72.15,
+          71.05
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 69.47,
+              "sd": 10.079,
+              "min": 64.453,
+              "p50": 65.906,
+              "p90": 79.356,
+              "p95": 85.856,
+              "max": 127.15
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.599,
+              "sd": 0.491,
+              "min": 4.31,
+              "p50": 4.49,
+              "p90": 4.615,
+              "p95": 5.51,
+              "max": 7.823
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 63.176,
+              "sd": 10.034,
+              "min": 58.45,
+              "p50": 59.708,
+              "p90": 71.569,
+              "p95": 79.743,
+              "max": 121.141
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.099,
+              "sd": 0.198,
+              "min": 0.76,
+              "p50": 1.121,
+              "p90": 1.214,
+              "p95": 1.432,
+              "max": 1.932
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 83.15
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 67.798,
+              "sd": 6.971,
+              "min": 63.871,
+              "p50": 64.699,
+              "p90": 77.467,
+              "p95": 85.449,
+              "max": 97.271
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.899,
+              "sd": 1.131,
+              "min": 4.302,
+              "p50": 4.361,
+              "p90": 7.135,
+              "p95": 7.346,
+              "max": 8.084
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 61.089,
+              "sd": 6.827,
+              "min": 58.05,
+              "p50": 58.585,
+              "p90": 70.879,
+              "p95": 79.277,
+              "max": 91.171
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.243,
+              "sd": 0.674,
+              "min": 0.736,
+              "p50": 1.093,
+              "p90": 1.683,
+              "p95": 1.713,
+              "max": 5.28
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 67.762,
+              "sd": 8.471,
+              "min": 63.736,
+              "p50": 64.406,
+              "p90": 78.754,
+              "p95": 89.465,
+              "max": 102.136
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.422,
+              "sd": 0.248,
+              "min": 4.29,
+              "p50": 4.352,
+              "p90": 4.483,
+              "p95": 4.776,
+              "max": 5.749
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 61.786,
+              "sd": 8.392,
+              "min": 58.069,
+              "p50": 58.509,
+              "p90": 71.797,
+              "p95": 83.481,
+              "max": 96.615
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.041,
+              "sd": 0.145,
+              "min": 0.737,
+              "p50": 1.09,
+              "p90": 1.131,
+              "p95": 1.145,
+              "max": 1.453
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.1
+          }
+        ]
+      },
+      "format_arg": "ncnn",
+      "precision_bits": 16,
+      "cooldown": {
+        "waited_s": 10.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "ONNX",
+      "Status❔": "✅",
+      "Size (MB)": "9.3",
+      "metrics/mAP50-95(B)": "0.452",
+      "Inference time (ms/im)": "130.39",
+      "FPS": "7.67",
+      "peak_rss_mb": 1013.7,
+      "precision(B)": "0.87",
+      "recall(B)": "0.748",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 4.351,
+        "inference": 130.389,
+        "loss": 0.002,
+        "postprocess": 2.071
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 141.967,
+        "end_to_end_ms_sd_between_passes": 11.279,
+        "end_to_end_p50_ms": 140.621,
+        "end_to_end_p90_ms": 166.773,
+        "end_to_end_p95_ms": 168.313,
+        "preprocess_ms_mean": 10.699,
+        "inference_ms_mean": 127.848,
+        "nms_ms_mean": 2.916,
+        "fps_end_to_end": 7.04,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          85.9,
+          80.4,
+          80.95
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 154.989,
+              "sd": 8.608,
+              "min": 136.471,
+              "p50": 154.225,
+              "p90": 166.773,
+              "p95": 168.313,
+              "max": 176.334
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 13.008,
+              "sd": 2.453,
+              "min": 7.375,
+              "p50": 12.102,
+              "p90": 16.065,
+              "p95": 16.333,
+              "max": 19.798
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 138.009,
+              "sd": 9.012,
+              "min": 123.338,
+              "p50": 139.191,
+              "p90": 150.021,
+              "p95": 152.932,
+              "max": 156.2
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 3.448,
+              "sd": 1.123,
+              "min": 1.096,
+              "p50": 3.271,
+              "p90": 4.833,
+              "p95": 4.87,
+              "max": 6.097
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 85.9
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 135.231,
+              "sd": 5.391,
+              "min": 127.493,
+              "p50": 133.68,
+              "p90": 144.058,
+              "p95": 145.307,
+              "max": 146.11
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 9.506,
+              "sd": 2.112,
+              "min": 3.976,
+              "p50": 10.329,
+              "p90": 11.02,
+              "p95": 11.113,
+              "max": 13.294
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 122.67,
+              "sd": 4.797,
+              "min": 118.525,
+              "p50": 119.921,
+              "p90": 130.783,
+              "p95": 131.32,
+              "max": 132.202
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 2.556,
+              "sd": 0.958,
+              "min": 1.064,
+              "p50": 2.945,
+              "p90": 3.219,
+              "p95": 3.791,
+              "max": 6.21
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.1
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 135.682,
+              "sd": 5.135,
+              "min": 126.313,
+              "p50": 133.957,
+              "p90": 144.386,
+              "p95": 144.997,
+              "max": 148.177
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 9.582,
+              "sd": 2.012,
+              "min": 3.973,
+              "p50": 10.239,
+              "p90": 10.991,
+              "p95": 11.176,
+              "max": 14.658
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 122.864,
+              "sd": 4.982,
+              "min": 118.486,
+              "p50": 120.175,
+              "p90": 130.389,
+              "p95": 131.404,
+              "max": 139.039
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 2.745,
+              "sd": 1.333,
+              "min": 1.042,
+              "p50": 2.426,
+              "p90": 5.09,
+              "p95": 5.291,
+              "max": 6.382
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.1
+          }
+        ]
+      },
+      "format_arg": "onnx",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 14.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "ONNX",
+      "Status❔": "✅",
+      "Size (MB)": "4.7",
+      "metrics/mAP50-95(B)": "0.4508",
+      "Inference time (ms/im)": "165.67",
+      "FPS": "6.04",
+      "peak_rss_mb": 1000.5,
+      "precision(B)": "0.866",
+      "recall(B)": "0.747",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP16",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 4.28,
+        "inference": 165.67,
+        "loss": 0.001,
+        "postprocess": 2.048
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 178.548,
+        "end_to_end_ms_sd_between_passes": 13.717,
+        "end_to_end_p50_ms": 177.406,
+        "end_to_end_p90_ms": 207.58,
+        "end_to_end_p95_ms": 209.881,
+        "preprocess_ms_mean": 10.859,
+        "inference_ms_mean": 164.239,
+        "nms_ms_mean": 2.888,
+        "fps_end_to_end": 5.6,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          84.8,
+          81.5,
+          80.4
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 194.387,
+              "sd": 9.615,
+              "min": 171.523,
+              "p50": 195.135,
+              "p90": 207.58,
+              "p95": 209.881,
+              "max": 214.224
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 11.623,
+              "sd": 3.027,
+              "min": 4.052,
+              "p50": 11.169,
+              "p90": 15.625,
+              "p95": 16.336,
+              "max": 19.118
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 179.098,
+              "sd": 10.253,
+              "min": 157.286,
+              "p50": 180.601,
+              "p90": 193.374,
+              "p95": 194.854,
+              "max": 197.72
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 3.117,
+              "sd": 1.294,
+              "min": 1.128,
+              "p50": 3.164,
+              "p90": 4.461,
+              "p95": 4.928,
+              "max": 6.95
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 84.8
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 170.652,
+              "sd": 4.583,
+              "min": 163.836,
+              "p50": 168.503,
+              "p90": 178.387,
+              "p95": 179.481,
+              "max": 185.283
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 10.438,
+              "sd": 1.195,
+              "min": 4.946,
+              "p50": 10.611,
+              "p90": 11.411,
+              "p95": 11.661,
+              "max": 14.635
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 156.91,
+              "sd": 4.403,
+              "min": 153.484,
+              "p50": 154.267,
+              "p90": 164.396,
+              "p95": 164.831,
+              "max": 171.768
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 2.759,
+              "sd": 0.926,
+              "min": 1.018,
+              "p50": 2.979,
+              "p90": 3.275,
+              "p95": 4.008,
+              "max": 6.253
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 170.606,
+              "sd": 3.941,
+              "min": 166.276,
+              "p50": 168.58,
+              "p90": 177.525,
+              "p95": 178.452,
+              "max": 180.232
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 10.515,
+              "sd": 0.766,
+              "min": 5.154,
+              "p50": 10.608,
+              "p90": 11.112,
+              "p95": 11.131,
+              "max": 11.276
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 156.71,
+              "sd": 3.839,
+              "min": 153.118,
+              "p50": 154.485,
+              "p90": 163.738,
+              "p95": 164.404,
+              "max": 165.725
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 2.789,
+              "sd": 0.53,
+              "min": 1.585,
+              "p50": 2.975,
+              "p90": 3.241,
+              "p95": 3.256,
+              "max": 3.452
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          }
+        ]
+      },
+      "format_arg": "onnx",
+      "precision_bits": 16,
+      "cooldown": {
+        "waited_s": 18.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "ONNX",
+      "Status❔": "✅",
+      "Size (MB)": "2.8",
+      "metrics/mAP50-95(B)": "0.4402",
+      "Inference time (ms/im)": "139.08",
+      "FPS": "7.19",
+      "peak_rss_mb": 1794.2,
+      "precision(B)": "0.852",
+      "recall(B)": "0.746",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "INT8",
+      "precision_applied": "",
+      "calibration_split": "train",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 5.309,
+        "inference": 139.082,
+        "loss": 0.002,
+        "postprocess": 2.427
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 144.207,
+        "end_to_end_ms_sd_between_passes": 10.535,
+        "end_to_end_p50_ms": 142.325,
+        "end_to_end_p90_ms": 166.538,
+        "end_to_end_p95_ms": 170.7,
+        "preprocess_ms_mean": 10.978,
+        "inference_ms_mean": 129.785,
+        "nms_ms_mean": 2.914,
+        "fps_end_to_end": 6.93,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          83.15,
+          78.2,
+          77.65
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 156.372,
+              "sd": 7.192,
+              "min": 145.003,
+              "p50": 155.035,
+              "p90": 166.538,
+              "p95": 170.7,
+              "max": 173.184
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 12.688,
+              "sd": 2.392,
+              "min": 7.463,
+              "p50": 12.02,
+              "p90": 16.314,
+              "p95": 16.765,
+              "max": 17.262
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 139.742,
+              "sd": 7.239,
+              "min": 129.262,
+              "p50": 139.169,
+              "p90": 149.955,
+              "p95": 152.448,
+              "max": 155.805
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 3.347,
+              "sd": 1.103,
+              "min": 1.115,
+              "p50": 3.231,
+              "p90": 4.454,
+              "p95": 5.098,
+              "max": 6.939
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 83.15
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 138.115,
+              "sd": 4.617,
+              "min": 130.785,
+              "p50": 136.091,
+              "p90": 145.917,
+              "p95": 147.353,
+              "max": 147.627
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 10.032,
+              "sd": 1.28,
+              "min": 4.071,
+              "p50": 10.342,
+              "p90": 11.086,
+              "p95": 11.141,
+              "max": 12.063
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 124.877,
+              "sd": 4.663,
+              "min": 121.493,
+              "p50": 122.221,
+              "p90": 132.352,
+              "p95": 133.354,
+              "max": 136.81
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 2.695,
+              "sd": 1.115,
+              "min": 1.03,
+              "p50": 2.92,
+              "p90": 3.191,
+              "p95": 5.514,
+              "max": 6.233
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 138.134,
+              "sd": 4.453,
+              "min": 132.65,
+              "p50": 135.85,
+              "p90": 146.053,
+              "p95": 146.957,
+              "max": 147.838
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 10.213,
+              "sd": 0.77,
+              "min": 5.259,
+              "p50": 10.309,
+              "p90": 10.787,
+              "p95": 10.868,
+              "max": 11.49
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 124.735,
+              "sd": 4.464,
+              "min": 121.338,
+              "p50": 122.163,
+              "p90": 132.32,
+              "p95": 133.546,
+              "max": 135.352
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 2.699,
+              "sd": 0.738,
+              "min": 1.283,
+              "p50": 2.909,
+              "p90": 3.171,
+              "p95": 3.213,
+              "max": 5.658
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          }
+        ]
+      },
+      "format_arg": "onnx",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 24.0,
+        "entry_c": 54.0,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "OpenVINO",
+      "Status❔": "✅",
+      "Size (MB)": "9.5",
+      "metrics/mAP50-95(B)": "0.452",
+      "Inference time (ms/im)": "95.77",
+      "FPS": "10.44",
+      "peak_rss_mb": 1050.9,
+      "precision(B)": "0.87",
+      "recall(B)": "0.748",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 2.098,
+        "inference": 95.767,
+        "loss": 0.001,
+        "postprocess": 1.05
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 102.398,
+        "end_to_end_ms_sd_between_passes": 9.431,
+        "end_to_end_p50_ms": 101.251,
+        "end_to_end_p90_ms": 124.113,
+        "end_to_end_p95_ms": 129.369,
+        "preprocess_ms_mean": 4.416,
+        "inference_ms_mean": 96.399,
+        "nms_ms_mean": 1.205,
+        "fps_end_to_end": 9.77,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          83.7,
+          79.3,
+          79.3
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 113.288,
+              "sd": 10.856,
+              "min": 94.488,
+              "p50": 114.512,
+              "p90": 124.113,
+              "p95": 129.369,
+              "max": 136.508
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.564,
+              "sd": 0.522,
+              "min": 4.033,
+              "p50": 4.247,
+              "p90": 5.254,
+              "p95": 5.299,
+              "max": 5.743
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 107.111,
+              "sd": 10.883,
+              "min": 88.787,
+              "p50": 108.252,
+              "p90": 118.379,
+              "p95": 123.54,
+              "max": 129.45
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.235,
+              "sd": 0.221,
+              "min": 0.792,
+              "p50": 1.202,
+              "p90": 1.529,
+              "p95": 1.555,
+              "max": 1.664
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 83.7
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 96.927,
+              "sd": 5.675,
+              "min": 93.581,
+              "p50": 94.624,
+              "p90": 104.523,
+              "p95": 105.346,
+              "max": 129.328
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.118,
+              "sd": 0.201,
+              "min": 3.923,
+              "p50": 4.084,
+              "p90": 4.163,
+              "p95": 4.525,
+              "max": 5.239
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 91.291,
+              "sd": 5.452,
+              "min": 88.289,
+              "p50": 88.987,
+              "p90": 98.673,
+              "p95": 99.674,
+              "max": 121.481
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.114,
+              "sd": 0.186,
+              "min": 0.769,
+              "p50": 1.158,
+              "p90": 1.241,
+              "p95": 1.29,
+              "max": 1.749
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 54.5
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 96.979,
+              "sd": 4.438,
+              "min": 93.266,
+              "p50": 94.618,
+              "p90": 104.249,
+              "p95": 104.911,
+              "max": 116.061
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.565,
+              "sd": 1.125,
+              "min": 3.925,
+              "p50": 4.01,
+              "p90": 6.782,
+              "p95": 7.253,
+              "max": 7.913
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 90.795,
+              "sd": 4.341,
+              "min": 88.182,
+              "p50": 88.783,
+              "p90": 98.475,
+              "p95": 99.43,
+              "max": 109.139
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.266,
+              "sd": 0.452,
+              "min": 0.78,
+              "p50": 1.156,
+              "p90": 1.907,
+              "p95": 1.917,
+              "max": 3.807
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          }
+        ]
+      },
+      "format_arg": "openvino",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 24.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "OpenVINO",
+      "Status❔": "✅",
+      "Size (MB)": "5.0",
+      "metrics/mAP50-95(B)": "0.4517",
+      "Inference time (ms/im)": "96.02",
+      "FPS": "10.41",
+      "peak_rss_mb": 1035.9,
+      "precision(B)": "0.872",
+      "recall(B)": "0.749",
+      "metrics/mAP50(B)": "0.798",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP16",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 1.452,
+        "inference": 96.018,
+        "loss": 0.001,
+        "postprocess": 1.17
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 102.881,
+        "end_to_end_ms_sd_between_passes": 9.599,
+        "end_to_end_p50_ms": 101.35,
+        "end_to_end_p90_ms": 124.481,
+        "end_to_end_p95_ms": 128.525,
+        "preprocess_ms_mean": 3.856,
+        "inference_ms_mean": 97.201,
+        "nms_ms_mean": 1.281,
+        "fps_end_to_end": 9.72,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          82.05,
+          80.4,
+          78.2
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 113.964,
+              "sd": 10.031,
+              "min": 96.889,
+              "p50": 114.085,
+              "p90": 124.481,
+              "p95": 128.525,
+              "max": 136.605
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.087,
+              "sd": 0.716,
+              "min": 3.359,
+              "p50": 3.63,
+              "p90": 4.83,
+              "p95": 4.894,
+              "max": 6.847
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 107.977,
+              "sd": 10.01,
+              "min": 90.433,
+              "p50": 107.367,
+              "p90": 119.142,
+              "p95": 123.005,
+              "max": 129.391
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.332,
+              "sd": 0.387,
+              "min": 0.847,
+              "p50": 1.257,
+              "p90": 1.638,
+              "p95": 1.67,
+              "max": 3.745
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 82.05
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 97.483,
+              "sd": 4.527,
+              "min": 94.042,
+              "p50": 95.085,
+              "p90": 104.671,
+              "p95": 106.761,
+              "max": 115.025
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 3.967,
+              "sd": 1.272,
+              "min": 3.323,
+              "p50": 3.434,
+              "p90": 6.279,
+              "p95": 6.907,
+              "max": 9.581
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 91.638,
+              "sd": 4.247,
+              "min": 89.024,
+              "p50": 89.621,
+              "p90": 99.431,
+              "p95": 100.21,
+              "max": 107.817
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.32,
+              "sd": 0.373,
+              "min": 0.785,
+              "p50": 1.248,
+              "p90": 1.98,
+              "p95": 2.055,
+              "max": 2.283
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 97.197,
+              "sd": 4.972,
+              "min": 94.282,
+              "p50": 94.88,
+              "p90": 105.084,
+              "p95": 106.57,
+              "max": 119.727
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 3.515,
+              "sd": 0.364,
+              "min": 3.362,
+              "p50": 3.427,
+              "p90": 3.543,
+              "p95": 3.894,
+              "max": 5.66
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 91.988,
+              "sd": 4.816,
+              "min": 89.041,
+              "p50": 89.694,
+              "p90": 99.906,
+              "p95": 101.378,
+              "max": 112.891
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 1.191,
+              "sd": 0.154,
+              "min": 0.83,
+              "p50": 1.237,
+              "p90": 1.285,
+              "p95": 1.32,
+              "max": 1.403
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          }
+        ]
+      },
+      "format_arg": "openvino",
+      "precision_bits": 16,
+      "cooldown": {
+        "waited_s": 18.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Status❔": "❌",
+      "error": "killed after 3600s",
+      "Format": "OpenVINO",
+      "precision_requested": "INT8",
+      "backend_device": "cpu",
+      "format_arg": "openvino",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 20.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "PaddlePaddle",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 601.4,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "PaddlePaddle not benchmarked on Python>=3.13 (protobuf ABI conflict with TensorFlow)",
+      "format_arg": "paddle",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 52.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Status❔": "❌",
+      "error": "worker killed by signal 11 before producing a row. Almost always the OOM killer on this board: check `journalctl -k | grep -i \"killed process\"`. Exclude the pair with --skip-pair pb:32.",
+      "Format": "TensorFlow GraphDef",
+      "precision_requested": "FP32",
+      "backend_device": "cpu",
+      "format_arg": "pb",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 10.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Status❔": "❌",
+      "error": "worker killed by signal 11 before producing a row. Almost always the OOM killer on this board: check `journalctl -k | grep -i \"killed process\"`. Exclude the pair with --skip-pair saved_model:32.",
+      "Format": "TensorFlow SavedModel",
+      "precision_requested": "FP32",
+      "backend_device": "cpu",
+      "format_arg": "saved_model",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 10.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Status❔": "❌",
+      "error": "worker killed by signal 9 before producing a row. Almost always the OOM killer on this board: check `journalctl -k | grep -i \"killed process\"`. Exclude the pair with --skip-pair saved_model:8.",
+      "Format": "TensorFlow SavedModel",
+      "precision_requested": "INT8",
+      "backend_device": "cpu",
+      "format_arg": "saved_model",
+      "precision_bits": 8,
+      "cooldown": {
+        "waited_s": 10.0,
+        "entry_c": 55.1,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "TorchScript",
+      "Status❔": "✅",
+      "Size (MB)": "9.6",
+      "metrics/mAP50-95(B)": "0.452",
+      "Inference time (ms/im)": "341.92",
+      "FPS": "2.92",
+      "peak_rss_mb": 917.9,
+      "precision(B)": "0.87",
+      "recall(B)": "0.748",
+      "metrics/mAP50(B)": "0.797",
+      "output_shape": "(1, 7, 8400)",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP32",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "val_speed_ms": {
+        "preprocess": 2.23,
+        "inference": 341.919,
+        "loss": 0.002,
+        "postprocess": 0.804
+      },
+      "latency": {
+        "repeats": 3,
+        "conf": 0.25,
+        "frames_per_pass": 64,
+        "warmup_frames": 50,
+        "end_to_end_ms_mean": 344.503,
+        "end_to_end_ms_sd_between_passes": 0.641,
+        "end_to_end_p50_ms": 344.433,
+        "end_to_end_p90_ms": 347.976,
+        "end_to_end_p95_ms": 348.581,
+        "preprocess_ms_mean": 4.029,
+        "inference_ms_mean": 339.174,
+        "nms_ms_mean": 0.907,
+        "fps_end_to_end": 2.9,
+        "power_rail": null,
+        "power_w_mean": null,
+        "mj_per_frame": null,
+        "fps_per_watt": null,
+        "power_note": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy",
+        "temp_c_after_pass": [
+          78.75,
+          72.15,
+          72.15
+        ],
+        "passes": [
+          {
+            "pass": 1,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 343.779,
+              "sd": 2.577,
+              "min": 336.991,
+              "p50": 343.971,
+              "p90": 346.882,
+              "p95": 347.628,
+              "max": 348.841
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.034,
+              "sd": 0.233,
+              "min": 3.836,
+              "p50": 3.98,
+              "p90": 4.094,
+              "p95": 4.172,
+              "max": 5.343
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 338.442,
+              "sd": 2.585,
+              "min": 331.798,
+              "p50": 338.712,
+              "p90": 341.677,
+              "p95": 342.288,
+              "max": 343.602
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 0.914,
+              "sd": 0.185,
+              "min": 0.605,
+              "p50": 0.951,
+              "p90": 0.992,
+              "p95": 1.042,
+              "max": 1.859
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 78.75
+          },
+          {
+            "pass": 2,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 344.996,
+              "sd": 3.587,
+              "min": 339.217,
+              "p50": 345.024,
+              "p90": 347.976,
+              "p95": 348.581,
+              "max": 365.947
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 3.989,
+              "sd": 0.158,
+              "min": 3.832,
+              "p50": 3.968,
+              "p90": 4.068,
+              "p95": 4.106,
+              "max": 5.096
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 339.715,
+              "sd": 3.384,
+              "min": 334.264,
+              "p50": 340.052,
+              "p90": 342.572,
+              "p95": 343.404,
+              "max": 358.795
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 0.905,
+              "sd": 0.151,
+              "min": 0.591,
+              "p50": 0.959,
+              "p90": 1.021,
+              "p95": 1.058,
+              "max": 1.157
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.6
+          },
+          {
+            "pass": 3,
+            "frames": 64,
+            "end_to_end_ms": {
+              "n": 64,
+              "mean": 344.734,
+              "sd": 3.336,
+              "min": 339.874,
+              "p50": 344.304,
+              "p90": 347.064,
+              "p95": 347.908,
+              "max": 363.727
+            },
+            "preprocess_ms": {
+              "n": 64,
+              "mean": 4.065,
+              "sd": 0.37,
+              "min": 3.862,
+              "p50": 3.977,
+              "p90": 4.085,
+              "p95": 4.773,
+              "max": 6.26
+            },
+            "inference_ms": {
+              "n": 64,
+              "mean": 339.364,
+              "sd": 3.185,
+              "min": 334.642,
+              "p50": 338.987,
+              "p90": 341.874,
+              "p95": 342.244,
+              "max": 356.779
+            },
+            "nms_ms": {
+              "n": 64,
+              "mean": 0.903,
+              "sd": 0.137,
+              "min": 0.604,
+              "p50": 0.95,
+              "p90": 1.005,
+              "p95": 1.045,
+              "max": 1.152
+            },
+            "power": {
+              "available": false,
+              "reason": "no INA3221 rails under /sys/class/hwmon; this board needs an external meter for energy"
+            },
+            "entry_c": 55.1
+          }
+        ]
+      },
+      "format_arg": "torchscript",
+      "precision_bits": 32,
+      "cooldown": {
+        "waited_s": 14.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    },
+    {
+      "Format": "TorchScript",
+      "Status❔": "❌",
+      "Size (MB)": "0.0",
+      "metrics/mAP50-95(B)": "-",
+      "Inference time (ms/im)": "-",
+      "FPS": "-",
+      "peak_rss_mb": 612.0,
+      "output_shape": "",
+      "nms_path": "raw head + ultralytics NMS",
+      "precision_requested": "FP16",
+      "precision_applied": "",
+      "calibration_split": "",
+      "backend_device": "cpu",
+      "error": "FP16 TorchScript export is only supported on GPU, i.e. use device=0.",
+      "format_arg": "torchscript",
+      "precision_bits": 16,
+      "cooldown": {
+        "waited_s": 16.0,
+        "entry_c": 55.6,
+        "reached_limit": true
+      }
+    }
+  ]
+}

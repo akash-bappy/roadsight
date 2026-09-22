@@ -17,9 +17,10 @@ each of them either impossible or loud.
 > **Harness rebuilt 2026-09-21.** `bench.py` now measures **end-to-end** latency
 > (preprocess + inference + NMS) over repeated passes, with between-pass
 > dispersion, tail percentiles, a real warmup, energy from the module rails, a
-> thermal gate, a dataset fingerprint and a cross-board stack lock. The protocol
-> and the literature behind each control are in [`research.md`](research.md);
-> §4 and §5 below are the operating instructions for the harness as it now is.
+> thermal gate, a dataset fingerprint and (as of 2026-09-21 only) a cross-board
+> stack lock. The protocol and the literature behind each control are in
+> [`research.md`](research.md); §4 and §5 below are the operating instructions
+> for the harness as it now is.
 >
 > **The three 2026-09-18/19 reports predate it.** Their latency column is
 > inference-only, single-pass and carries no dispersion -- measured against the
@@ -28,6 +29,19 @@ each of them either impossible or loud.
 > 27.1 ms). They also mix two NMS paths in one mAP column (§6). They remain the
 > source of record for *accuracy* and for the precision axis; **no latency,
 > throughput or energy figure from them is quotable** until the boards are re-run.
+
+> **Stack-lock enforcement removed, 2026-09-22.** The 2026-09-21 harness refused
+> to run a board whose package versions did not match the first board's. That
+> assumes the boards in the comparison *can* share a stack; they cannot. A
+> Jetson's torch/torchvision/tensorflow come from NVIDIA's JetPack, version-locked
+> to that JetPack release, while a Pi installs current upstream PyPI wheels --
+> Ultralytics' own Raspberry Pi guide pins no versions and just says
+> `pip install ultralytics`. Forcing one board onto the other's versions would
+> test a configuration neither vendor supports, not close a confound. `bench.py`
+> still records the full stack in every report (`software`, and the `Stack:` line
+> in each board's `.md`) so a version difference is visible and citable; it no
+> longer blocks a run or writes `stack.lock.json`. `--stack-lock` and
+> `--allow-stack-drift` are gone.
 
 > **What this document is not.** It is not a results section. No latency figure
 > *in this document* is quotable, including the ones in the evidence tables:
@@ -345,13 +359,14 @@ result/<board>.log     every worker's Ultralytics output, verbatim
 ```
 
 The JSON top level is `board`, `slug`, `date`, `model`, `model_md5`, `data`,
-`dataset`, `settings`, `software`, `stack_lock`, `device_state` (`before` /
-`after`) and `rows`.
+`dataset`, `settings`, `software`, `device_state` (`before` / `after`) and
+`rows`.
 
 `dataset` carries the SHA-256 of every image and label in the scored split with
 their counts, so two boards can be *shown* to have measured the same data rather
-than assumed to have. `stack_lock` records whether this board matched the pinned
-versions, and the drift if it did not.
+than assumed to have. `software` carries this board's own package versions --
+not compared against another board's, since a Jetson and a Pi cannot honestly
+run the same ones (see the 2026-09-22 note above).
 
 `rows` holds one entry per (format, precision) pair. Beyond the columns
 `benchmark()` returns, each row carries:
@@ -403,12 +418,15 @@ The Pi 5 has no `nvpmodel` equivalent. Give it active cooling and put it on the
 `ondemand`. The 2026-09-19 Pi sweep rose from 56.2 to 72.7 C with no cooldown
 between pairs; that is what `--cooldown-temp` now gates.
 
-**Pin the stack across boards.** The first board to run writes
-`result/stack.lock.json`. Copy that file to the other two before they run. They
-will refuse to start unless their ultralytics / torch / numpy / python versions
-match it. This is the control that would have caught the 8.4.126 (Nano) /
-8.4.129 (NX) / 8.4.145 (Pi) split, which is the difference that made the Pi export
-no end2end branch and so score 0.452 where the Jetsons scored 0.4298.
+**Record the stack per board, don't force it to match.** Each board runs
+whatever ultralytics / torch / numpy versions it naturally installs -- a Jetson's
+from JetPack, a Pi's from upstream PyPI -- and every report's `software` field
+and `Stack:` line say exactly what that was. Read it before comparing boards: it
+is what would have surfaced the 8.4.126 (Nano) / 8.4.129 (NX) / 8.4.145 (Pi)
+split, the difference that made the Pi export no end2end branch and so score
+0.452 where the Jetsons scored 0.4298. A version difference is a fact about the
+comparison to report, not something to paper over by forcing one board onto
+another's versions.
 
 ```bash
 python bench.py --formats engine onnx         # a chosen subset
@@ -418,7 +436,6 @@ python bench.py --repeats 0                   # accuracy only, skip the timing h
 python bench.py --warmup 100 --latency-frames 128
 python bench.py --conf 0.25                   # deployment operating point for timing
 python bench.py --cooldown-temp 0             # disable the thermal gate
-python bench.py --allow-stack-drift           # record a version mismatch and continue
 python bench.py --skip-pair saved_model:8     # leave out a pair no board can run
 python bench.py --out result/diag             # write somewhere other than result/
 ```
@@ -441,8 +458,9 @@ and the literature behind each control are in [`research.md`](research.md).
 
 **What a re-run has to demonstrate** before its numbers are quotable:
 
-1. All three boards report `stack_lock.status: match`, and `dataset.sha256` is
-   identical across the three reports.
+1. `dataset.sha256` is identical across the three reports, and each report's
+   `software` field is checked against the others so a version difference is
+   named rather than assumed away.
 2. Both Jetsons report a locked power mode held across the sweep and the same
    TensorRT version in `software`. If the modes differ, say which question is
    being asked before quoting a cross-board delta.

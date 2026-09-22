@@ -49,10 +49,14 @@ Everything else this file adds is something benchmark() cannot do for itself:
     how three boards can report three different mAPs for one checkpoint and have
     nothing in the report contradict it, so the scored split is hashed too and
     the digest goes in every record.
-  * PIN THE STACK ACROSS BOARDS. Ultralytics, torch and numpy all move mAP and
-    latency. `--stack-lock` writes the versions on the first board and refuses to
-    run on the next one if they differ, because a comparison whose software
-    varies alongside its hardware is not a hardware comparison.
+  * RECORD THE STACK PER BOARD. Ultralytics, torch and numpy all move mAP and
+    latency, so every report states exactly which versions produced it. Boards
+    are not made to match: a Jetson gets torch/torchvision/tensorflow from
+    NVIDIA's JetPack, version-locked to that JetPack release, while the Pi pulls
+    current upstream PyPI wheels -- Ultralytics documents no pinned versions for
+    either. There is no shared stack both could honestly run, so the report
+    names the one each board actually used instead of forcing an artificial
+    match.
   * ONE PAIR PER SUBPROCESS. TensorFlow, MNN and PaddlePaddle fight over protobuf
     and thread pools in a shared interpreter, and a segfault in one export would
     otherwise lose the whole sweep instead of one row. It also gives each pair a
@@ -170,9 +174,8 @@ def board_slug(board):
     return ''.join(c if c.isalnum() else '-' for c in v)[:24].strip('-') or 'unknown'
 
 
-# The versions that decide whether two boards ran the same experiment. Everything
-# else in software() is context; a difference in one of these invalidates a
-# cross-board comparison outright, so --stack-lock compares only these.
+# The versions most likely to move mAP and latency, singled out of software()'s
+# full dump so the report's header can show them without listing everything.
 PINNED = ('ultralytics', 'torch', 'torchvision', 'tensorrt', 'onnxruntime',
           'openvino', 'MNN', 'ncnn', 'tensorflow', 'numpy')
 
@@ -193,42 +196,6 @@ def software():
     except Exception:
         pass
     return out
-
-
-def check_stack_lock(path, stack, allow_drift):
-    """Refuse to add a board to the comparison on a different software stack.
-
-    The three boards in the paper ran Ultralytics 8.4.126, 8.4.129 and 8.4.145,
-    and the FP32 mAP they report splits along exactly that line. Recording a
-    confound is not controlling it: the first board to run writes the lock, and
-    every later board either matches it or says why it did not.
-    """
-    if not path:
-        return None
-    path = Path(path)
-    mine = {k: stack.get(k) for k in PINNED if k in stack}
-    mine['python'] = stack.get('python')
-    if not path.exists():
-        path.write_text(json.dumps(mine, indent=2), encoding='utf-8')
-        print(f'Stack:   lock written to {path.name} (first board in this comparison)')
-        return {'lockfile': str(path), 'status': 'written', 'drift': {}}
-    locked = json.loads(path.read_text(encoding='utf-8'))
-    drift = {k: {'locked': locked.get(k), 'here': mine.get(k)}
-             for k in sorted(set(locked) | set(mine)) if locked.get(k) != mine.get(k)}
-    if not drift:
-        print(f'Stack:   matches {path.name}')
-        return {'lockfile': str(path), 'status': 'match', 'drift': {}}
-    lines = [f'  {k}: locked {v["locked"]} != here {v["here"]}' for k, v in drift.items()]
-    if not allow_drift:
-        raise SystemExit(
-            f'stack does not match {path}:\n' + '\n'.join(lines) +
-            '\n\nThe boards in a comparison must share a stack, or the hardware is not '
-            'the only thing that varies. Align the versions, or re-run with '
-            '--allow-stack-drift to record the difference and continue anyway.')
-    print(f'Stack:   DRIFT against {path.name} (allowed by --allow-stack-drift)')
-    for line in lines:
-        print(line)
-    return {'lockfile': str(path), 'status': 'drift-allowed', 'drift': drift}
 
 
 def device_state():
@@ -949,7 +916,7 @@ def load_partial(path, sig):
 
 
 def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
-                 data, fingerprint, lock, cool_why='', excluded=()):
+                 data, fingerprint, cool_why='', excluded=()):
     stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
     record = {
         'board': board, 'slug': slug, 'date': stamp,
@@ -975,7 +942,7 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
                                  f'in-memory frames, conf={args.conf}',
                      'autoinstall': 'disabled (YOLO_AUTOINSTALL=false) so the sweep '
                                     'cannot change its own dependencies mid-run'},
-        'software': stack, 'stack_lock': lock,
+        'software': stack,
         'device_state': {'before': before, 'after': after},
         'rows': rows,
     }
@@ -1001,8 +968,6 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
           (f'- Cooldown: board held under {args.cooldown_temp}C ({cool_why}) before '
            f'each pair and each pass, max {args.cooldown_max}s wait'
            if args.cooldown_temp else f'- Cooldown: disabled ({cool_why})'),
-          *([f'- Stack lock: {lock["status"]} ({Path(lock["lockfile"]).name})']
-            if lock else []),
           *([f'- Excluded by request: {", ".join(excluded)}. Not a board limit: '
              f'left out so every board in the comparison reports the same pairs.']
             if excluded else []),
@@ -1117,14 +1082,6 @@ def main():
     lat.add_argument('--cooldown-max', type=int, default=180,
                      help='give up waiting after this many seconds and run anyway')
 
-    rep = ap.add_argument_group('cross-board integrity')
-    rep.add_argument('--stack-lock', default=str(HERE / 'result' / 'stack.lock.json'),
-                     help='versions the boards in this comparison must share. Written '
-                          'by the first board, checked by the rest. Empty string to '
-                          'disable')
-    rep.add_argument('--allow-stack-drift', action='store_true',
-                     help='record a stack mismatch and continue instead of stopping')
-
     ap.add_argument('--worker-format', default='', help=argparse.SUPPRESS)
     ap.add_argument('--worker-precision', type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument('--backend-device', default='', help=argparse.SUPPRESS)
@@ -1156,7 +1113,6 @@ def main():
     # Resolved before any work heats the board, so "idle" means idle.
     args.cooldown_temp, cool_why = resolve_cooldown(args.cooldown_temp,
                                                     args.cooldown_margin)
-    lock = check_stack_lock(args.stack_lock, stack, args.allow_stack_drift)
     print(f'Board:   {board} ({slug})')
     print(f'Device:  {args.device} | imgsz {args.imgsz} | mAP split {args.split} '
           f'| INT8 calibration {args.calib_split}')
@@ -1231,8 +1187,7 @@ def main():
                     '--latency-frames', str(args.latency_frames),
                     '--conf', str(args.conf),
                     '--cooldown-temp', str(args.cooldown_temp),
-                    '--cooldown-max', str(args.cooldown_max),
-                    '--stack-lock', '']
+                    '--cooldown-max', str(args.cooldown_max)]
             if args.no_power:
                 argv.append('--no-power')
             # YOLO_AUTOINSTALL=false: Ultralytics pip-installs a missing
@@ -1301,7 +1256,7 @@ def main():
 
     json_path, md_path = write_report(args, out_dir, slug, board, rows, before,
                                       device_state(), stack, args.model, data,
-                                      fingerprint, lock, cool_why,
+                                      fingerprint, cool_why,
                                       [f'{table[a]["name"]} {label(b)}'
                                        for a, b in sorted(excluded)])
     part_path.unlink(missing_ok=True)      # the sweep completed; nothing to resume
