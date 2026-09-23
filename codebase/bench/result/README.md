@@ -5,22 +5,57 @@ This file records what each sweep in this folder is worth, and why.
 
 ## Status of the reports here
 
-The current `orin-nano`, `orin-nx` and `raspberry-pi-5` reports are the
-2026-09-22 sweeps, all from checkpoint `model_md5 7dc03b7f...` on the same
-scored split (`dataset.sha256 4ae89227...`), with 3 timed passes per pair. They
-replaced the 2026-09-18/19 reports scored below, which survive only in git
-history. The Orin Nano and Pi 5 runs predate the clock-pin and idle-load checks,
-so their reports have no `clocks` or `idle_load` record. Only the Orin NX run
-has both.
+The current reports are the Orin NX sweep of 2026-09-22 and the Orin Nano and
+Raspberry Pi 5 sweeps of 2026-09-23. All three use checkpoint
+`model_md5 7dc03b7f...` on the same scored split (`dataset.sha256 4ae89227...`),
+with 3 timed passes per pair, and all three carry `clocks` and `idle_load`
+records: clocks pinned, idle load enforced under 10%. They replaced the
+2026-09-18/19 reports scored below, which survive only in git history.
 
-**The Pi 5 mAP column is not comparable with the Jetsons'.** The Pi ran
+**The Pi 5 mAP column now lines up with the Jetsons'.** The earlier Pi run used
 Ultralytics 8.4.145, where the default `nms: None` exports the raw head from
-every format, so it scored about 0.452 where the Jetsons (8.4.126, in-graph
-NMS) scored 0.4298. `bench.py` now requests the end2end head explicitly
-(`settings.head`). Checked on the training box with ONNX FP32: 8.4.126 and
-8.4.145 both give `(1, 300, 6)` and mAP 0.4298, P 0.883, R 0.717, which matches
-the Jetson ONNX rows. The Pi needs a re-run for its mAP column to line up with
-the Jetsons'.
+every format, and it scored about 0.452 against the Jetsons' 0.4298. `bench.py`
+now requests the end2end head explicitly (`settings.head`), and the re-run gives
+`(1, 300, 6)` outputs and ONNX FP32 mAP50-95 0.4301 (Jetsons 0.4298). The
+0.0003 gap is numerical and within the noise of a 229-image split.
+
+What the current reports still do not support:
+
+- **Precision on CPU formats.** `precision_applied` is `-` on every CPU row.
+  MNN FP32/FP16/INT8 all run at about 90.5 ms on the Pi. ONNX INT8 is no faster
+  than FP32, and ONNX FP16 is slower (162 vs 129 ms) because the CPU execution
+  provider has no FP16 kernels. On the Pi's Cortex-A76, NCNN and OpenVINO may
+  compute in FP16 even for FP32 rows by default. Read the precision column on
+  CPU rows as export/storage precision only. TensorRT is the only format where
+  compute precision is confirmed.
+- **mAP across `nms_path` values.** NCNN and ExecuTorch cannot export the
+  in-graph NMS, and they score about 0.022 higher for that reason alone.
+  Compare mAP only within one `nms_path`. PyTorch is labelled `native end2end
+  head` on the Pi and Nano but `raw head + ultralytics NMS` on the NX, with the
+  same mAP. The label differs, not the model.
+- **Energy on the Pi.** The Pi has no INA3221, so its power columns are empty,
+  even though the report header says "INA3221 module rails sampled" (that line
+  is printed unconditionally). A Pi energy figure needs an external meter, and
+  it would measure the whole board, not the Jetsons' module rails.
+- **A clean thermal record on the Pi.** `vcgencmd get_throttled` went from
+  `0x0` before the sweep to `0xe0000` after it (frequency cap, throttling and
+  soft temperature limit all occurred). Only before/after is recorded, so the
+  event cannot be tied to a row. Pass means agree to within 0.8 ms and match
+  Ultralytics' own inference timings, which suggests the timed passes were not
+  affected; an export step is the likelier cause. Two Pi pairs (MNN FP16,
+  NCNN FP32) also started after the cooldown timed out at 40-41C.
+- **Identical stacks.** The Pi ran Ultralytics 8.4.129, numpy 2.5.3 and
+  OpenVINO 2026.3.1; the Jetsons ran 8.4.126, 1.26.4 and 2026.3.0. The Pi's
+  exact environment is `raspberry-pi-5.orin-nx-stack.requirements.txt`;
+  `raspberry-pi-5.requirements.txt` is the earlier 8.4.145 environment. The
+  "cuda 13.0" in the Pi header is the version torch was built against; the Pi
+  has no GPU (`cuda_available: False`).
+
+On statistics: `e2e_sd` comes from 3 passes, so a 95% interval is about 4.3
+times it. `p90` comes from 64 frames per pass, so it follows the MLPerf
+single-stream convention but is not MLPerf-compliant (which requires at least
+1024 queries). mAP is a single pass on 229 images, so format differences under
+about 0.005 need bootstrap intervals before they are called real.
 
 `stack.lock.json` is left over from the 2026-09-21 harness, which enforced a
 cross-board stack lock. That enforcement was removed on 2026-09-22, and nothing
