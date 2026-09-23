@@ -78,7 +78,7 @@ test"` did two things at once:
    sweep artifacts.
 
 So the 2026-08-22 numbers are exactly the kind of result this repo's own
-convention (see `bench/bench.md`'s withdrawn-sweep writeup) treats as
+convention (see the withdrawn-sweep writeup in `bench/result/README.md`) treats as
 **not quotable**: produced under a script with a since-fixed correctness bug.
 Re-running under the current `train.py` is the right move, not optional
 cleanup.

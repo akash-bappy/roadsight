@@ -18,9 +18,9 @@ This folder contains the model training, tuning, and evaluation scripts used for
 - bench/: Self-contained edge benchmark — bench.py, the tuned checkpoint, and
   result/ with a JSON record, a Markdown report and the worker log per board.
   Copy this folder to the device.
-- bench.md: The benchmark protocol, the two defects that withdrew the
-  2026-08-24 sweep, and what a re-run has to demonstrate before its numbers are
-  quotable.
+- bench/bench.md: The benchmark procedure: board setup, running a sweep, the
+  report format, and what to check before quoting a number. Sweep history and
+  the 2026-08-24 withdrawal are in bench/result/README.md.
 - requirements.txt: Python dependencies for these scripts.
 - clear.sh: Utility cleanup script.
 - run/: Output directory for experiment artifacts.
@@ -270,8 +270,9 @@ Notes:
 ## Benchmarking
 
 Run this **on the target board**, Raspberry Pi 5 or Jetson Orin Nano/NX, not on the
-training machine. [`bench.md`](bench.md) documents the protocol and the evidence
-behind the controls summarised here.
+training machine. [`bench/bench.md`](bench/bench.md) documents the procedure, and
+[`bench/result/README.md`](bench/result/README.md) the evidence behind the controls
+summarised here.
 
 ### Set the board up first, then measure
 

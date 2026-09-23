@@ -142,6 +142,16 @@ VAL_SUMMARY_RE = re.compile(
 # and until this was recorded, a table could silently mix them. It is what made
 # the Jetsons report 0.4298 where the Pi reported 0.4520 for one checkpoint.
 END2END_OFF_RE = re.compile(r'does not support end2end models, disabling end2end')
+# The head is therefore chosen explicitly rather than left to the default, because
+# the default moved. Up to about 8.4.126 `nms: False` was the default and kept the
+# end2end branch; by 8.4.145 the default is `nms: None`, meaning "external NMS",
+# and the exporter keeps end2end only when `nms is False` is passed. The Jetsons
+# (8.4.126) and the Pi (8.4.145) scored different heads for that reason alone.
+# Passing nms=False asks every version for the NMS-free head, on export, on
+# benchmark()'s own validation and on the timed passes below, so a row is scored
+# and timed on one head. A format that cannot carry end2end still falls back to
+# the raw head, and nms_path says so.
+HEAD_KWARGS = {'nms': False}
 OUT_SHAPE_RE = re.compile(r'output shape\(s\)\s+(\([^)]*\))')
 
 ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
@@ -243,6 +253,11 @@ def device_state():
             temps.append(f'{kind} {int(milli) / 1000:.1f}C')
     if temps:
         st['thermal'] = '; '.join(temps)
+    # Pi firmware throttling happens below cpufreq, so pinned clocks do not rule
+    # it out. Nonzero means under-voltage or thermal capping, now or since boot.
+    throttled = sh(['vcgencmd', 'get_throttled'])
+    if throttled.startswith('throttled='):
+        st['throttled'] = throttled.split('=')[-1]
     return st
 
 
@@ -367,6 +382,44 @@ def pin_clocks():
     return done, ''
 
 
+# THE PI HAS NO jetson_clocks, SO bench.py DOES ITS JOB. Raspberry Pi OS boots
+# on `ondemand`, which drops the cores to 1.5 GHz whenever load dips -- between
+# frames, during every cooldown wait -- and ramps them back inside the pass that
+# follows. The 2026-09-22 Pi sweep ran that way. Pinning is the same operation
+# jetson_clocks performs on a Jetson's CPU: `performance` on every policy, and
+# scaling_min_freq raised to scaling_max_freq, so clock_lock() verifies it by
+# frequency exactly as it does on a Jetson. Firmware thermal throttling sits
+# below cpufreq and cannot be pinned away; device_state() reads get_throttled
+# for that. The setting lasts until reboot.
+CPUFREQ_POLICIES = '/sys/devices/system/cpu/cpufreq/policy*'
+PIN_CPU_SCRIPT = (f'for p in {CPUFREQ_POLICIES}; do '
+                  'echo performance > "$p/scaling_governor" && '
+                  'cat "$p/scaling_max_freq" > "$p/scaling_min_freq" || exit 1; done')
+
+
+def is_pi(slug):
+    return slug.startswith('raspberry-pi')
+
+
+def pin_cpu():
+    """Pin the CPU policies under sudo, for a board without jetson_clocks.
+
+    Returns (actions, error), in the shape pin_clocks() does."""
+    done = []
+    if not sorted(Path('/sys/devices/system/cpu/cpufreq').glob('policy*')):
+        return done, 'no cpufreq policies on this board'
+    if not sudo_ready():
+        if not sys.stdin.isatty():
+            return done, ('root is needed and there is no terminal to ask on. Run '
+                          'the sweep from a terminal, or pass --no-pin-clocks')
+        print('         setting the CPU governor needs root -- sudo will ask for '
+              'your password now', flush=True)
+    if not sudo_run(['sh', '-c', PIN_CPU_SCRIPT]):
+        return done, 'could not set the governor (wrong password, or sudo refused)'
+    done.append('governor performance, min = max frequency')
+    return done, ''
+
+
 def is_jetson(slug):
     return Path('/etc/nv_tegra_release').exists() or slug.startswith(('orin', 'jetson'))
 
@@ -374,13 +427,12 @@ def is_jetson(slug):
 def ensure_clocks(args, slug):
     """Pin the board before anything is measured, and refuse a GPU sweep that
     would otherwise be timed on rails free to move underneath it."""
-    jetson = is_jetson(slug)
+    jetson, pi = is_jetson(slug), is_pi(slug)
     st = clock_lock()
-    if not jetson:
-        # No jetson_clocks here and no equivalent, so there is nothing to enforce.
-        # The state still goes in the report: a Pi timed under `ondemand` is a
-        # different measurement from a Pi timed under `performance`.
-        st['policy'] = 'not a Jetson; clocks left to the OS governor'
+    if not (jetson or pi):
+        # Nothing here to pin with, so there is nothing to enforce. The state
+        # still goes in the report.
+        st['policy'] = 'not a Jetson or a Pi; clocks left to the OS governor'
         print(f'Clocks:  {st["summary"]} ({st["policy"]})')
         return st
     if args.no_pin_clocks:
@@ -389,7 +441,7 @@ def ensure_clocks(args, slug):
         st['policy'] = 'already pinned before the sweep started'
     else:
         print('Clocks:  ' + st['summary'], flush=True)
-        done, why = pin_clocks()
+        done, why = pin_clocks() if jetson else pin_cpu()
         st = clock_lock()
         st['policy'] = ('applied ' + ' + '.join(done) if done
                         else 'could not be applied')
@@ -397,6 +449,14 @@ def ensure_clocks(args, slug):
             st['policy'] += f' -- {why}'
         st['applied'] = done
     print(f'Clocks:  {st["summary"]} ({st["policy"]})')
+    if st['loose'] and not args.no_pin_clocks and pi:
+        raise SystemExit(
+            '\nRefusing to start: ' + '; '.join(st['loose']) + '.\n'
+            'A CPU left to its governor slows down between frames and during every\n'
+            'cooldown wait, and that lands in e2e_sd as if it were noise.\n\n'
+            'Fix it with:\n'
+            f"    sudo sh -c '{PIN_CPU_SCRIPT}'\n\n"
+            'To measure the board unpinned on purpose, pass --no-pin-clocks.')
     if st['loose'] and not args.no_pin_clocks:
         raise SystemExit(
             '\nRefusing to start: ' + '; '.join(st['loose']) + '.\n'
@@ -959,13 +1019,16 @@ def timed_pass(model, frames, imgsz, device, pk, conf):
     for frame in frames:
         t0 = time.perf_counter()
         r = model.predict(frame, imgsz=imgsz, device=device, conf=conf,
-                          verbose=False, **pk)
+                          verbose=False, **pk, **HEAD_KWARGS)
         e2e.append((time.perf_counter() - t0) * 1000)
         sp = getattr(r[0], 'speed', None) or {}
         pre.append(sp.get('preprocess') or 0.0)
         inf.append(sp.get('inference') or 0.0)
         post.append(sp.get('postprocess') or 0.0)
     return e2e, pre, inf, post
+
+
+REWARM_FRAMES = 5   # after each pass's cooldown wait, before its timed frames
 
 
 def measure_latency(model, frames, imgsz, device, pk, conf, warmup, repeats,
@@ -975,19 +1038,29 @@ def measure_latency(model, frames, imgsz, device, pk, conf, warmup, repeats,
     The passes are independent so the spread between them can be reported: a mean
     with no dispersion cannot separate a real 0.2 ms difference between two
     formats from the noise of a single run, which is how one archived sweep had
-    INT8 beating FP16 on one board and losing on the other. Each pass gets its own
-    cooldown so pass 3 is not simply the hottest.
+    INT8 beating FP16 on one board and losing on the other. Each pass, the first
+    included, gets its own cooldown so no pass is simply the hottest.
     """
     # A real warmup. benchmark() predicts one image before validating, which is
     # not enough to ramp DVFS clocks or fill an inference cache on any of these
     # boards -- and the first call also builds the predictor.
     for i in range(warmup):
         model.predict(frames[i % len(frames)], imgsz=imgsz, device=device,
-                      conf=conf, verbose=False, **pk)
+                      conf=conf, verbose=False, **pk, **HEAD_KWARGS)
 
+    # Every pass, pass 1 included, starts from the same thermal state. The per-pair
+    # cooldown runs before export and validation, and those plus the warmup above
+    # heat the board again before pass 1 begins: on the 2026-09-22 Pi sweep every
+    # pair entered pass 1 at 83-86C and passes 2-3 at ~55C, pass 1 ran 8-15%
+    # slower under firmware throttling, and that gap was nearly all of e2e_sd.
+    # A few frames after the wait put the caches and predictor back where the
+    # warmup left them, without heating the board back up.
     passes, thermal = [], []
     for rep in range(repeats):
-        cool = cooldown(cool_c, cool_max, quiet=True) if rep else {}
+        cool = cooldown(cool_c, cool_max, quiet=True)
+        for i in range(min(REWARM_FRAMES, warmup)):
+            model.predict(frames[i % len(frames)], imgsz=imgsz, device=device,
+                          conf=conf, verbose=False, **pk, **HEAD_KWARGS)
         with CpuWitness() as witness, PowerSampler(rails) as sampler:
             e2e, pre, inf, post = timed_pass(model, frames, imgsz, device, pk, conf)
         passes.append({
@@ -1000,6 +1073,7 @@ def measure_latency(model, frames, imgsz, device, pk, conf, warmup, repeats,
             'power': sampler.result(len(e2e)),
             'cpu': witness.result(),
             'entry_c': cool.get('entry_c', hottest_c()),
+            'cooldown_s': cool.get('waited_s', 0),
         })
         thermal.append(hottest_c())
 
@@ -1080,7 +1154,8 @@ def worker(args):
     LOGGER.addHandler(handler)
     try:
         df = benchmark(model=Path(args.model), data=str(args.data), imgsz=args.imgsz,
-                       device=args.device, format=args.worker_format, **pk, **extra)
+                       device=args.device, format=args.worker_format, **pk, **extra,
+                       **HEAD_KWARGS)
         rows = df.to_dicts()
         row = rows[0] if rows else {}
         row.pop(' ', None)
@@ -1110,7 +1185,16 @@ def worker(args):
     plain = strip_ansi(logged)
     shape = OUT_SHAPE_RE.search(plain)
     row['output_shape'] = shape.group(1) if shape else ''
-    if END2END_OFF_RE.search(plain):
+    # The PyTorch row is never exported, so it logs no shape. Its head is the one
+    # HEAD_KWARGS asked for whenever the checkpoint has a one-to-one branch; the
+    # model's own `end2end` flag is no witness, since the validator sets it on a
+    # copy.
+    native = getattr(caught.get('model'), 'model', None)
+    if args.worker_format == '-' and native is not None:
+        one2one = hasattr(native.model[-1], 'one2one_cv2')
+        row['nms_path'] = ('native end2end head' if one2one and HEAD_KWARGS['nms'] is False
+                           else 'raw head + ultralytics NMS')
+    elif END2END_OFF_RE.search(plain):
         row['nms_path'] = 'raw head + ultralytics NMS (end2end unsupported by format)'
     elif shape and shape.group(1).count(',') == 2 and '300' in shape.group(1):
         row['nms_path'] = 'in-graph end2end NMS'
@@ -1208,7 +1292,8 @@ def signature(args, model, fingerprint):
             'formats': sorted(args.formats), 'skip': sorted(args.skip),
             'skip_pairs': sorted(args.skip_pair),
             'repeats': args.repeats, 'warmup': args.warmup,
-            'latency_frames': args.latency_frames, 'conf': args.conf}
+            'latency_frames': args.latency_frames, 'conf': args.conf,
+            'head': HEAD_KWARGS}
 
 
 def load_partial(path, sig):
@@ -1258,6 +1343,7 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
                      'repeats': args.repeats, 'warmup_frames': args.warmup,
                      'latency_frames': args.latency_frames,
                      'latency_conf': args.conf,
+                     'head': HEAD_KWARGS,
                      'cooldown_temp_c': args.cooldown_temp,
                      'cooldown_basis': cool_why,
                      'cooldown_max_s': args.cooldown_max,
@@ -1364,8 +1450,9 @@ def main():
     ap.add_argument('--imgsz', type=int, default=640)
     ap.add_argument('--device', default=None, help='default: cuda:0 on Jetson, else cpu')
     ap.add_argument('--no-pin-clocks', action='store_true',
-                    help='do not run jetson_clocks, and do not refuse to start on a '
-                         'board whose clocks are free to move during the sweep')
+                    help='do not pin clocks (jetson_clocks on a Jetson, the performance '
+                         'governor on a Pi), and do not refuse to start on a board '
+                         'whose clocks are free to move during the sweep')
     ap.add_argument('--no-load-check', action='store_true',
                     help='do not refuse to start on a board that something else is '
                          'already using; the report says the check was skipped')
