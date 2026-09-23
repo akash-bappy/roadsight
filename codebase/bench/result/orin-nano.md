@@ -1,54 +1,59 @@
 # Edge benchmark: NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super
 
-- Date: 2026-09-22 09:58 UTC
+- Date: 2026-09-23 14:05 UTC
 - Model: `best.pt` (md5 7dc03b7fa9b5)
 - Dataset: 229 images / 229 labels, sha256 4ae892273aae
 - imgsz 640 | mAP split: test | INT8 calibration: train | device: cuda:0
 - Protocol: accuracy from one Ultralytics `benchmark()` validation pass; latency end-to-end (preprocess + inference + NMS) at batch 1 over 3 independent pass(es) of 64 in-memory frames after 50 warmup frames, at conf=0.25 (accuracy scored separately at conf=0.001)
 - Power: INA3221 module rails sampled during each timed pass
-- Cooldown: board held under 54.4C (auto: idle 51.4C + 3.0C margin) before each pair and each pass, max 180s wait
-- Stack lock: written (stack.lock.json)
+- Clocks: pinned -- GPU 1020 of 1020 max; CPU 1728 MHz on 6 core(s); railgate off (applied jetson_clocks)
+- Board idle: 1.0% of all cores busy before the sweep, loadavg 0.47 (enforced, limit 10.0%). CPU-format rows carry `foreign_cpu_pct`, the CPU other processes took during their worst timed pass.
+- Cooldown: board held under 54.0C (auto: idle 51.0C + 3.0C margin) before each pair and each pass, max 180s wait
 - Stack: ultralytics 8.4.126 | torch 2.13.0 | tensorrt 10.16.2.10 | onnxruntime 1.30.0 | cuda 13.0
 
 ## Board state
 
 | field | before | after |
 |---|---|---|
+| clocks | pinned -- GPU 1020 of 1020 max; CPU 1728 MHz on 6 core(s); railgate off | pinned -- GPU 1020 of 1020 max; CPU 1728 MHz on 6 core(s); railgate off |
 | cpu_governor | schedutil | schedutil |
-| cpu_mhz | 1728 | 729 |
+| cpu_mhz | 1728 | 1728 |
 | gpu_governor | performance | performance |
 | gpu_mhz | 1020 of 1020 max | 1020 of 1020 max |
-| power_mode | NV Power Mode: 25W 1 | NV Power Mode: 25W 1 |
-| thermal | cpu-thermal 50.5C; gpu-thermal 47.0C; soc0-thermal 46.1C; soc1-thermal 51.4C; soc2-thermal 48.4C; tj-thermal 51.4C | cpu-thermal 50.3C; gpu-thermal 48.0C; soc0-thermal 48.1C; soc1-thermal 53.3C; soc2-thermal 49.5C; tj-thermal 53.2C |
+| power_mode | NV Power Mode: MAXN_SUPER 2 | NV Power Mode: MAXN_SUPER 2 |
+| thermal | cpu-thermal 48.2C; gpu-thermal 45.8C; soc0-thermal 46.0C; soc1-thermal 51.0C; soc2-thermal 47.3C; tj-thermal 51.0C | cpu-thermal 51.8C; gpu-thermal 48.8C; soc0-thermal 48.7C; soc1-thermal 54.2C; soc2-thermal 50.3C; tj-thermal 54.2C |
 
 ## Deployment results
 
 Latency is end to end at batch 1: preprocess + inference + NMS. `e2e_sd` is
 the spread BETWEEN pass means -- two formats closer together than that are
 not distinguishable by this run. `p90` follows the MLPerf single-stream
-convention and is the worst pass's p90.
+convention and is the worst pass's p90. `foreign_cpu_pct` is how much of
+the board other processes took during the worst timed pass -- on a quiet
+board it is near zero, and a CPU row measured beside real load is not
+comparable to one that was not.
 
-| Format | precision_requested | precision_applied | backend_device | Size (MB) | peak_rss_mb | metrics/mAP50(B) | metrics/mAP50-95(B) | nms_path | pre_ms | infer_ms | nms_ms | e2e_ms | e2e_sd | e2e_p90 | fps_e2e | power_w | mJ/frame | FPS/W | n_passes |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| TensorRT | FP16 | FP16 | cuda:0 | 7.4 | 3574.3 | 0.781 | 0.43 | in-graph end2end NMS | 5.984 | 4.454 | 1.451 | 12.484 | 0.022 | 12.724 | 80.1 | 9.283 | 111.44 | 8.629 | 3 |
-| TensorRT | INT8 | INT8 | cuda:0 | 5.0 | 2820.2 | 0.74 | 0.3897 | in-graph end2end NMS | 5.951 | 4.739 | 1.437 | 12.702 | 0.024 | 12.939 | 78.73 | 8.785 | 105.11 | 8.961 | 3 |
-| TensorRT | FP32 | FP32 | cuda:0 | 11.1 | 3350.8 | 0.779 | 0.4296 | in-graph end2end NMS | 7.478 | 8.335 | 1.794 | 18.35 | 0.276 | 19.069 | 54.5 | 10.107 | 179.68 | 5.392 | 3 |
-| TorchScript | FP32 | - | cuda:0 | 9.6 | 1734.0 | 0.78 | 0.4299 | in-graph end2end NMS | 5.967 | 18.317 | 1.36 | 26.216 | 0.044 | 26.661 | 38.15 | 10.94 | 280.22 | 3.487 | 3 |
-| TorchScript | FP16 | - | cuda:0 | 5.1 | 1916.7 | 0.78 | 0.4303 | in-graph end2end NMS | 5.805 | 18.643 | 1.331 | 26.337 | 0.004 | 26.676 | 37.97 | 9.077 | 233.38 | 4.183 | 3 |
-| PyTorch | FP32 | - | cuda:0 | 5.1 | 1659.3 | 0.778 | 0.429 | raw head + ultralytics NMS | 5.47 | 27.044 | 1.29 | 34.422 | 0.182 | 35.282 | 29.05 | 9.181 | 312.37 | 3.164 | 3 |
-| NCNN | FP32 | - | cpu | 9.3 | 1479.6 | 0.796 | 0.4532 | raw head + ultralytics NMS (end2end unsupported by format) | 6.497 | 45.262 | 1.944 | 54.324 | 2.272 | 60.179 | 18.41 | 9.4 | 505.57 | 1.958 | 3 |
-| NCNN | FP16 | - | cpu | 4.7 | 1480.6 | 0.797 | 0.4528 | raw head + ultralytics NMS (end2end unsupported by format) | 6.464 | 48.055 | 1.985 | 57.136 | 1.142 | 58.996 | 17.5 | 9.311 | 529.31 | 1.88 | 3 |
-| MNN | FP16 | - | cpu | 4.7 | 1527.4 | 0.78 | 0.4302 | in-graph end2end NMS | 7.17 | 66.606 | 0.919 | 75.445 | 0.008 | 76.089 | 13.25 | 8.357 | 630.35 | 1.586 | 3 |
-| MNN | FP32 | - | cpu | 9.2 | 1539.0 | 0.78 | 0.4299 | in-graph end2end NMS | 7.274 | 66.724 | 0.918 | 75.704 | 0.252 | 76.687 | 13.21 | 8.365 | 633.1 | 1.579 | 3 |
-| MNN | INT8 | - | cpu | 2.5 | 1526.6 | 0.783 | 0.4272 | in-graph end2end NMS | 7.144 | 67.232 | 0.944 | 76.089 | 0.032 | 76.676 | 13.14 | 8.368 | 636.59 | 1.571 | 3 |
-| ONNX | INT8 | - | cpu | 2.8 | 2353.3 | 0.768 | 0.4167 | in-graph end2end NMS | 7.145 | 71.806 | 0.784 | 80.606 | 0.336 | 83.287 | 12.41 | 10.739 | 860.57 | 1.155 | 3 |
-| OpenVINO | FP32 | - | cpu | 9.5 | 1032.8 | 0.78 | 0.4298 | in-graph end2end NMS | 5.848 | 75.42 | 0.8 | 82.683 | 0.238 | 84.533 | 12.09 | 9.805 | 804.59 | 1.233 | 3 |
-| ONNX | FP32 | - | cpu | 9.4 | 1561.6 | 0.78 | 0.4298 | in-graph end2end NMS | 7.297 | 75.296 | 0.82 | 84.3 | 0.432 | 88.57 | 11.86 | 10.911 | 912.25 | 1.087 | 3 |
-| OpenVINO | FP16 | - | cpu | 5.0 | 1025.2 | 0.78 | 0.4299 | in-graph end2end NMS | 6.086 | 78.539 | 0.824 | 86.36 | 0.177 | 88.241 | 11.58 | 9.756 | 839.51 | 1.187 | 3 |
-| ONNX | FP16 | - | cpu | 4.7 | 1741.2 | 0.778 | 0.4284 | in-graph end2end NMS | 7.314 | 108.297 | 0.8 | 117.188 | 0.27 | 120.606 | 8.53 | 10.64 | 1240.1 | 0.802 | 3 |
-| TensorFlow GraphDef | FP32 | - | cpu | 9.4 | 2531.3 | 0.78 | 0.4298 | in-graph end2end NMS | 7.342 | 119.126 | 0.764 | 128.028 | 1.287 | 131.386 | 7.81 | 9.325 | 1190.76 | 0.838 | 3 |
-| TensorFlow SavedModel | FP32 | - | cpu | 23.5 | 2296.5 | 0.78 | 0.4298 | in-graph end2end NMS | 7.404 | 121.212 | 0.769 | 130.171 | 1.85 | 133.933 | 7.68 | 9.305 | 1206.4 | 0.826 | 3 |
-| OpenVINO | INT8 | - | cpu | 3.2 | 1347.7 | 0.777 | 0.4179 | in-graph end2end NMS | 5.729 | 352.455 | 0.775 | 359.657 | 1.577 | 364.788 | 2.78 | 9.406 | 3377.94 | 0.296 | 3 |
+| Format | precision_requested | precision_applied | backend_device | Size (MB) | peak_rss_mb | metrics/mAP50(B) | metrics/mAP50-95(B) | nms_path | pre_ms | infer_ms | nms_ms | e2e_ms | e2e_sd | e2e_p90 | fps_e2e | power_w | mJ/frame | FPS/W | foreign_cpu_pct | n_passes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| TensorRT | FP16 | FP16 | cuda:0 | 7.6 | 3744.4 | 0.781 | 0.4302 | in-graph end2end NMS | 5.698 | 3.916 | 1.432 | 11.604 | 0.147 | 11.934 | 86.18 | 9.197 | 101.64 | 9.37 | 0.9 | 3 |
+| TensorRT | INT8 | INT8 | cuda:0 | 5.0 | 2941.0 | 0.74 | 0.3897 | in-graph end2end NMS | 5.702 | 4.231 | 1.343 | 11.817 | 0.015 | 12.124 | 84.62 | 9.289 | 102.57 | 9.11 | 0.7 | 3 |
+| TensorRT | FP32 | FP32 | cuda:0 | 11.1 | 3596.5 | 0.779 | 0.4297 | in-graph end2end NMS | 5.68 | 6.911 | 1.463 | 14.613 | 0.077 | 15.307 | 68.43 | 10.56 | 152.4 | 6.481 | 0.7 | 3 |
+| TorchScript | FP32 | - | cuda:0 | 9.6 | 1733.9 | 0.78 | 0.4299 | in-graph end2end NMS | 5.683 | 17.492 | 1.282 | 25.012 | 0.088 | 25.606 | 39.98 | 11.387 | 280.14 | 3.511 | 0.4 | 3 |
+| TorchScript | FP16 | - | cuda:0 | 5.1 | 1920.4 | 0.78 | 0.4303 | in-graph end2end NMS | 5.602 | 17.99 | 1.276 | 25.395 | 0.103 | 25.941 | 39.38 | 9.772 | 243.21 | 4.03 | 0.5 | 3 |
+| PyTorch | FP32 | - | cuda:0 | 5.1 | 1656.6 | 0.778 | 0.429 | native end2end head | 5.256 | 26.12 | 1.214 | 33.144 | 0.074 | 33.592 | 30.17 | 10.545 | 343.75 | 2.861 | 1.5 | 3 |
+| NCNN | FP32 | - | cpu | 9.3 | 1521.2 | 0.796 | 0.4532 | raw head + ultralytics NMS (end2end unsupported by format) | 6.344 | 40.662 | 1.662 | 49.21 | 0.591 | 49.848 | 20.32 | 10.526 | 514.91 | 1.931 | 1.3 | 3 |
+| NCNN | FP16 | - | cpu | 4.7 | 1523.6 | 0.797 | 0.4528 | raw head + ultralytics NMS (end2end unsupported by format) | 6.311 | 41.319 | 1.583 | 49.756 | 0.877 | 49.621 | 20.1 | 10.528 | 515.92 | 1.909 | 0.8 | 3 |
+| MNN | FP16 | - | cpu | 4.7 | 1582.2 | 0.78 | 0.4302 | in-graph end2end NMS | 6.853 | 64.687 | 0.83 | 73.047 | 0.072 | 73.72 | 13.69 | 9.474 | 691.88 | 1.445 | 0.3 | 3 |
+| MNN | FP32 | - | cpu | 9.2 | 1586.6 | 0.78 | 0.4299 | in-graph end2end NMS | 7.014 | 64.619 | 0.87 | 73.172 | 0.254 | 73.872 | 13.67 | 9.474 | 693.08 | 1.443 | 0.4 | 3 |
+| MNN | INT8 | - | cpu | 2.5 | 1582.3 | 0.783 | 0.4272 | in-graph end2end NMS | 7.05 | 64.736 | 0.948 | 73.468 | 0.074 | 74.136 | 13.61 | 9.472 | 695.74 | 1.437 | 0.3 | 3 |
+| ONNX | INT8 | - | cpu | 2.8 | 2386.2 | 0.768 | 0.4167 | in-graph end2end NMS | 6.636 | 66.7 | 0.655 | 74.72 | 0.062 | 76.398 | 13.38 | 12.21 | 905.83 | 1.096 | 0.7 | 3 |
+| ONNX | FP32 | - | cpu | 9.4 | 1605.9 | 0.78 | 0.4298 | in-graph end2end NMS | 6.961 | 68.802 | 0.655 | 77.21 | 0.256 | 79.525 | 12.95 | 12.292 | 940.97 | 1.054 | 0.7 | 3 |
+| OpenVINO | FP32 | - | cpu | 9.5 | 1044.7 | 0.78 | 0.4298 | in-graph end2end NMS | 5.501 | 71.0 | 0.704 | 77.79 | 0.219 | 79.678 | 12.86 | 11.203 | 866.92 | 1.148 | 0.8 | 3 |
+| OpenVINO | FP16 | - | cpu | 5.0 | 1044.8 | 0.78 | 0.4299 | in-graph end2end NMS | 5.877 | 74.092 | 0.699 | 81.48 | 0.311 | 82.944 | 12.27 | 11.02 | 894.01 | 1.114 | 1.3 | 3 |
+| ONNX | FP16 | - | cpu | 4.7 | 1780.0 | 0.778 | 0.4284 | in-graph end2end NMS | 7.075 | 103.479 | 0.677 | 111.946 | 0.345 | 114.093 | 8.93 | 12.003 | 1337.33 | 0.744 | 1.3 | 3 |
+| TensorFlow GraphDef | FP32 | - | cpu | 9.4 | 2606.0 | 0.78 | 0.4298 | in-graph end2end NMS | 6.906 | 107.87 | 0.662 | 116.142 | 1.156 | 118.927 | 8.61 | 10.857 | 1255.65 | 0.793 | 0.5 | 3 |
+| TensorFlow SavedModel | FP32 | - | cpu | 23.5 | 2368.9 | 0.78 | 0.4298 | in-graph end2end NMS | 6.918 | 109.251 | 0.675 | 117.571 | 0.493 | 120.346 | 8.51 | 10.851 | 1272.11 | 0.784 | 1.6 | 3 |
+| OpenVINO | INT8 | - | cpu | 3.2 | 1358.1 | 0.776 | 0.4181 | in-graph end2end NMS | 5.413 | 345.801 | 0.655 | 352.437 | 0.464 | 355.435 | 2.84 | 10.587 | 3727.21 | 0.268 | 0.5 | 3 |
 
 ### Accuracy detail
 
@@ -60,9 +65,9 @@ discards, and scores roughly 0.022 mAP50-95 higher for that reason alone.
 
 | Format | precision_requested | nms_path | output_shape | precision(B) | recall(B) | metrics/mAP50(B) | metrics/mAP50-95(B) | calibration_split |
 |---|---|---|---|---|---|---|---|---|
-| PyTorch | FP32 | raw head + ultralytics NMS | - | 0.813 | 0.742 | 0.778 | 0.429 | - |
-| TensorRT | FP32 | in-graph end2end NMS | (1, 300, 6) | 0.887 | 0.717 | 0.779 | 0.4296 | - |
-| TensorRT | FP16 | in-graph end2end NMS | (1, 300, 6) | 0.886 | 0.717 | 0.781 | 0.43 | - |
+| PyTorch | FP32 | native end2end head | - | 0.813 | 0.742 | 0.778 | 0.429 | - |
+| TensorRT | FP32 | in-graph end2end NMS | (1, 300, 6) | 0.886 | 0.717 | 0.779 | 0.4297 | - |
+| TensorRT | FP16 | in-graph end2end NMS | (1, 300, 6) | 0.876 | 0.72 | 0.781 | 0.4302 | - |
 | TensorRT | INT8 | in-graph end2end NMS | (1, 300, 6) | 0.798 | 0.755 | 0.74 | 0.3897 | train |
 | MNN | FP32 | in-graph end2end NMS | (1, 300, 6) | 0.879 | 0.721 | 0.78 | 0.4299 | - |
 | MNN | FP16 | in-graph end2end NMS | (1, 300, 6) | 0.883 | 0.718 | 0.78 | 0.4302 | - |
@@ -74,7 +79,7 @@ discards, and scores roughly 0.022 mAP50-95 higher for that reason alone.
 | ONNX | INT8 | in-graph end2end NMS | (1, 300, 6) | 0.851 | 0.726 | 0.768 | 0.4167 | train |
 | OpenVINO | FP32 | in-graph end2end NMS | (1, 300, 6) | 0.883 | 0.717 | 0.78 | 0.4298 | - |
 | OpenVINO | FP16 | in-graph end2end NMS | (1, 300, 6) | 0.884 | 0.717 | 0.78 | 0.4299 | - |
-| OpenVINO | INT8 | in-graph end2end NMS | (1, 300, 6) | 0.87 | 0.718 | 0.777 | 0.4179 | train |
+| OpenVINO | INT8 | in-graph end2end NMS | (1, 300, 6) | 0.863 | 0.724 | 0.776 | 0.4181 | train |
 | TensorFlow GraphDef | FP32 | in-graph end2end NMS | (1, 300, 6) | 0.883 | 0.717 | 0.78 | 0.4298 | - |
 | TensorFlow SavedModel | FP32 | in-graph end2end NMS | (1, 300, 6) | 0.883 | 0.717 | 0.78 | 0.4298 | - |
 | TorchScript | FP32 | in-graph end2end NMS | (1, 300, 6) | 0.883 | 0.717 | 0.78 | 0.4299 | - |
@@ -89,25 +94,25 @@ number to quote.
 
 | Format | precision_requested | Inference time (ms/im) | FPS | e2e_ms | fps_e2e |
 |---|---|---|---|---|---|
-| PyTorch | FP32 | 28.4 | 35.21 | 34.422 | 29.05 |
-| TensorRT | FP32 | 8.39 | 119.17 | 18.35 | 54.5 |
-| TensorRT | FP16 | 4.58 | 218.46 | 12.484 | 80.1 |
-| TensorRT | INT8 | 4.83 | 206.83 | 12.702 | 78.73 |
-| MNN | FP32 | 66.37 | 15.07 | 75.704 | 13.21 |
-| MNN | FP16 | 66.8 | 14.97 | 75.445 | 13.25 |
-| MNN | INT8 | 66.85 | 14.96 | 76.089 | 13.14 |
-| NCNN | FP32 | 53.23 | 18.79 | 54.324 | 18.41 |
-| NCNN | FP16 | 52.34 | 19.11 | 57.136 | 17.5 |
-| ONNX | FP32 | 72.03 | 13.88 | 84.3 | 11.86 |
-| ONNX | FP16 | 106.65 | 9.38 | 117.188 | 8.53 |
-| ONNX | INT8 | 70.47 | 14.19 | 80.606 | 12.41 |
-| OpenVINO | FP32 | 71.72 | 13.94 | 82.683 | 12.09 |
-| OpenVINO | FP16 | 74.9 | 13.35 | 86.36 | 11.58 |
-| OpenVINO | INT8 | 345.41 | 2.9 | 359.657 | 2.78 |
-| TensorFlow GraphDef | FP32 | 121.77 | 8.21 | 128.028 | 7.81 |
-| TensorFlow SavedModel | FP32 | 124.16 | 8.05 | 130.171 | 7.68 |
-| TorchScript | FP32 | 17.98 | 55.61 | 26.216 | 38.15 |
-| TorchScript | FP16 | 18.44 | 54.24 | 26.337 | 37.97 |
+| PyTorch | FP32 | 27.08 | 36.93 | 33.144 | 30.17 |
+| TensorRT | FP32 | 6.97 | 143.53 | 14.613 | 68.43 |
+| TensorRT | FP16 | 3.98 | 251.46 | 11.604 | 86.18 |
+| TensorRT | INT8 | 4.34 | 230.26 | 11.817 | 84.62 |
+| MNN | FP32 | 64.53 | 15.5 | 73.172 | 13.67 |
+| MNN | FP16 | 64.62 | 15.47 | 73.047 | 13.69 |
+| MNN | INT8 | 64.75 | 15.44 | 73.468 | 13.61 |
+| NCNN | FP32 | 40.3 | 24.82 | 49.21 | 20.32 |
+| NCNN | FP16 | 40.15 | 24.91 | 49.756 | 20.1 |
+| ONNX | FP32 | 66.96 | 14.93 | 77.21 | 12.95 |
+| ONNX | FP16 | 101.57 | 9.85 | 111.946 | 8.93 |
+| ONNX | INT8 | 65.77 | 15.2 | 74.72 | 13.38 |
+| OpenVINO | FP32 | 67.47 | 14.82 | 77.79 | 12.86 |
+| OpenVINO | FP16 | 70.72 | 14.14 | 81.48 | 12.27 |
+| OpenVINO | INT8 | 337.24 | 2.97 | 352.437 | 2.84 |
+| TensorFlow GraphDef | FP32 | 107.92 | 9.27 | 116.142 | 8.61 |
+| TensorFlow SavedModel | FP32 | 110.97 | 9.01 | 117.571 | 8.51 |
+| TorchScript | FP32 | 16.97 | 58.94 | 25.012 | 39.98 |
+| TorchScript | FP16 | 17.24 | 58.0 | 25.395 | 39.38 |
 
 ## Pairs that produced no row
 
