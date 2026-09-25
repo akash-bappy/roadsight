@@ -1,0 +1,312 @@
+{
+  "bench/bench.py": {
+    "mtime": 1790162913.6874156,
+    "ast_hash": "cd6e4ab94aeffea4711a425be9421d9b",
+    "semantic_hash": "cd6e4ab94aeffea4711a425be9421d9b"
+  },
+  "bench/result/orin-nano.json": {
+    "mtime": 1790254183.6883535,
+    "ast_hash": "681148420b4debf0454c838f3fed8b98",
+    "semantic_hash": "681148420b4debf0454c838f3fed8b98"
+  },
+  "bench/result/orin-nx.json": {
+    "mtime": 1790160415.5899363,
+    "ast_hash": "0706b38b3bcbd4b42c2d9200255e9e5e",
+    "semantic_hash": "0706b38b3bcbd4b42c2d9200255e9e5e"
+  },
+  "bench/result/raspberry-pi-5.json": {
+    "mtime": 1790254183.6893537,
+    "ast_hash": "73fd349818aa29d33a2740f18d21e0ac",
+    "semantic_hash": "73fd349818aa29d33a2740f18d21e0ac"
+  },
+  "bench/result/stack.lock.json": {
+    "mtime": 1790160415.5909364,
+    "ast_hash": "0952d0e70c447fb8d4eebe74eb6f31be",
+    "semantic_hash": "0952d0e70c447fb8d4eebe74eb6f31be"
+  },
+  "dataset_analysis.py": {
+    "mtime": 1789772811.5791302,
+    "ast_hash": "a180c5d3985b59538e8eeec0863d2c7e",
+    "semantic_hash": "a180c5d3985b59538e8eeec0863d2c7e"
+  },
+  "dataset_prepare.py": {
+    "mtime": 1789740079.6670349,
+    "ast_hash": "2d1453197c0886a3a1dda3e0ef343b3c",
+    "semantic_hash": "2d1453197c0886a3a1dda3e0ef343b3c"
+  },
+  "image_metadata.py": {
+    "mtime": 1786712724.3852346,
+    "ast_hash": "199e1a6aa533dc6ce95b19c11f2e33c8",
+    "semantic_hash": "199e1a6aa533dc6ce95b19c11f2e33c8"
+  },
+  "kfold/kfold_analysis.py": {
+    "mtime": 1789466402.7352762,
+    "ast_hash": "cde84b991c2ef65f8e8ce6d02ad7fdb8",
+    "semantic_hash": "cde84b991c2ef65f8e8ce6d02ad7fdb8"
+  },
+  "kfold/kfold_split.py": {
+    "mtime": 1787770472.1291401,
+    "ast_hash": "78c1dc8bb0d09a8f7635acebd7b76edc",
+    "semantic_hash": "78c1dc8bb0d09a8f7635acebd7b76edc"
+  },
+  "kfold/kfold_train.py": {
+    "mtime": 1789740063.370971,
+    "ast_hash": "fb5af8a044d98c134b38ef2c8ffe2411",
+    "semantic_hash": "fb5af8a044d98c134b38ef2c8ffe2411"
+  },
+  "kfold/result/kfold_results.json": {
+    "mtime": 1789466402.7362764,
+    "ast_hash": "1a56bba84d84e447792bb0290cce83c6",
+    "semantic_hash": "1a56bba84d84e447792bb0290cce83c6"
+  },
+  "kfold/result/paired_yolo26n_vs_rtdetr-l.json": {
+    "mtime": 1789466402.7362764,
+    "ast_hash": "78d528e7b60acecd647d5e2e04aeb265",
+    "semantic_hash": "78d528e7b60acecd647d5e2e04aeb265"
+  },
+  "kfold/result/rtdetr-l/kfold_results.json": {
+    "mtime": 1789466402.7362764,
+    "ast_hash": "0f0a90e85389435387698d4ac4e4ece1",
+    "semantic_hash": "0f0a90e85389435387698d4ac4e4ece1"
+  },
+  "loso/loso_split.py": {
+    "mtime": 1789466402.7372763,
+    "ast_hash": "57a4569da320d6cf3d7eb46637f9906e",
+    "semantic_hash": "57a4569da320d6cf3d7eb46637f9906e"
+  },
+  "loso/loso_train.py": {
+    "mtime": 1789466402.7382765,
+    "ast_hash": "f688107f68dc485a4fd73d1ce233100f",
+    "semantic_hash": "f688107f68dc485a4fd73d1ce233100f"
+  },
+  "loso/result_loso/fig_loso_paired.json": {
+    "mtime": 1789466402.7382765,
+    "ast_hash": "aff3fe866cd7a50c8271d5cb123c4712",
+    "semantic_hash": "aff3fe866cd7a50c8271d5cb123c4712"
+  },
+  "loso/result_loso/fig_loso_variants.json": {
+    "mtime": 1789466402.7392764,
+    "ast_hash": "55fe284efb6a1fed9cfd8d7e6ba19455",
+    "semantic_hash": "55fe284efb6a1fed9cfd8d7e6ba19455"
+  },
+  "loso/result_loso/loso_summary.json": {
+    "mtime": 1789466402.7402763,
+    "ast_hash": "7018e2a28b218c2daa4cffff9499d9a1",
+    "semantic_hash": "7018e2a28b218c2daa4cffff9499d9a1"
+  },
+  "loso/result_loso/pooled-all-season/pooled.json": {
+    "mtime": 1789466402.7402763,
+    "ast_hash": "04beb405a952ffdc05d842967952e7b5",
+    "semantic_hash": "04beb405a952ffdc05d842967952e7b5"
+  },
+  "loso/season_split.py": {
+    "mtime": 1789466402.7402763,
+    "ast_hash": "1eb3ce18e89b670d4754f221bd2dd9bd",
+    "semantic_hash": "1eb3ce18e89b670d4754f221bd2dd9bd"
+  },
+  "loso/season_val.py": {
+    "mtime": 1789466402.7412765,
+    "ast_hash": "a4ea79acad1cb656c9116611e6b2f842",
+    "semantic_hash": "a4ea79acad1cb656c9116611e6b2f842"
+  },
+  "result/baseline/baseline_report.py": {
+    "mtime": 1788638135.373716,
+    "ast_hash": "c72a73a55e3334a1606266fe8304d23c",
+    "semantic_hash": "c72a73a55e3334a1606266fe8304d23c"
+  },
+  "result/baseline/baseline_results.json": {
+    "mtime": 1789671187.1339827,
+    "ast_hash": "956f57e5147ce6a34cf0904db74e2d43",
+    "semantic_hash": "956f57e5147ce6a34cf0904db74e2d43"
+  },
+  "roihu/wandb_sync.sh": {
+    "mtime": 1787907115.0093672,
+    "ast_hash": "d0737c87ec245342767f4f599e080009",
+    "semantic_hash": "d0737c87ec245342767f4f599e080009"
+  },
+  "train/train.py": {
+    "mtime": 1788532194.4390242,
+    "ast_hash": "a70c2bb61c62de42c4e18d66108da6bf",
+    "semantic_hash": "a70c2bb61c62de42c4e18d66108da6bf"
+  },
+  "bench/bench.md": {
+    "mtime": 1790162959.175809,
+    "ast_hash": "29b3c9f7ff2613bbad0804fd13a8504e",
+    "semantic_hash": "29b3c9f7ff2613bbad0804fd13a8504e"
+  },
+  "bench/research.md": {
+    "mtime": 1790160415.5889363,
+    "ast_hash": "ec1d91b071fba35d6ffcd0ee9365417a",
+    "semantic_hash": "ec1d91b071fba35d6ffcd0ee9365417a"
+  },
+  "bench/result/README.md": {
+    "mtime": 1790254183.6883535,
+    "ast_hash": "d29d70a4cfc58e124d56033ad6fa5814",
+    "semantic_hash": "d29d70a4cfc58e124d56033ad6fa5814"
+  },
+  "bench/result/orin-nano.data-test.yaml": {
+    "mtime": 1789671187.1329827,
+    "ast_hash": "5a649d0fdd679a118b3156b85bf7db09",
+    "semantic_hash": "5a649d0fdd679a118b3156b85bf7db09"
+  },
+  "bench/result/orin-nano.md": {
+    "mtime": 1790254183.6893537,
+    "ast_hash": "b2c1065b0165f2802e0dbedc718a3280",
+    "semantic_hash": "b2c1065b0165f2802e0dbedc718a3280"
+  },
+  "bench/result/orin-nx.data-test.yaml": {
+    "mtime": 1789772811.5691302,
+    "ast_hash": "3abde7d6ba6c482151bb492c3ce6381d",
+    "semantic_hash": "3abde7d6ba6c482151bb492c3ce6381d"
+  },
+  "bench/result/orin-nx.md": {
+    "mtime": 1790160415.5909364,
+    "ast_hash": "4f2c0baa616615616dca3e0f7de4b6be",
+    "semantic_hash": "4f2c0baa616615616dca3e0f7de4b6be"
+  },
+  "bench/result/raspberry-pi-5.data-test.yaml": {
+    "mtime": 1789823668.6144102,
+    "ast_hash": "e38e54fd59f95228716b27b86b7c4fdd",
+    "semantic_hash": "e38e54fd59f95228716b27b86b7c4fdd"
+  },
+  "bench/result/raspberry-pi-5.md": {
+    "mtime": 1790254183.6893537,
+    "ast_hash": "542f330fa9dd0ebf060d91b61935a706",
+    "semantic_hash": "542f330fa9dd0ebf060d91b61935a706"
+  },
+  "bench/result/raspberry-pi-5.orin-nx-stack.requirements.txt": {
+    "mtime": 1790254183.6893537,
+    "ast_hash": "8d7862e72d653bd903b687bcc744414d",
+    "semantic_hash": "8d7862e72d653bd903b687bcc744414d"
+  },
+  "bench/result/raspberry-pi-5.requirements.txt": {
+    "mtime": 1790254183.6893537,
+    "ast_hash": "aaa48efd47151476118d27425e64beab",
+    "semantic_hash": "aaa48efd47151476118d27425e64beab"
+  },
+  "kfold/README.md": {
+    "mtime": 1789466402.7342763,
+    "ast_hash": "fc6af9dc1e151b5ed2187b647710a499",
+    "semantic_hash": "fc6af9dc1e151b5ed2187b647710a499"
+  },
+  "kfold/cv_protocol_report.md": {
+    "mtime": 1789466402.7352762,
+    "ast_hash": "db3c1795c5fc110efb5499c9bd6098db",
+    "semantic_hash": "db3c1795c5fc110efb5499c9bd6098db"
+  },
+  "kfold/kfold.yaml": {
+    "mtime": 1789740056.2469432,
+    "ast_hash": "a123147de89e4709ea3a103dfa197a1f",
+    "semantic_hash": "a123147de89e4709ea3a103dfa197a1f"
+  },
+  "kfold/result/kfold_results.md": {
+    "mtime": 1789466402.7362764,
+    "ast_hash": "1a841e7dcf00c6169d1110c58c1033e9",
+    "semantic_hash": "1a841e7dcf00c6169d1110c58c1033e9"
+  },
+  "kfold/result/paired_yolo26n_vs_rtdetr-l.md": {
+    "mtime": 1789466402.7362764,
+    "ast_hash": "03c13370084bc28a6767e603b4058b26",
+    "semantic_hash": "03c13370084bc28a6767e603b4058b26"
+  },
+  "kfold/result/rtdetr-l/kfold_results.md": {
+    "mtime": 1789466402.7362764,
+    "ast_hash": "f4df4b22cf57bcffacc299e716edb8bc",
+    "semantic_hash": "f4df4b22cf57bcffacc299e716edb8bc"
+  },
+  "loso/loso.yaml": {
+    "mtime": 1789740057.2669473,
+    "ast_hash": "4a035d759a02ec2065aec5d821669d2f",
+    "semantic_hash": "4a035d759a02ec2065aec5d821669d2f"
+  },
+  "loso/result_loso/table_loso_results.md": {
+    "mtime": 1789466402.7402763,
+    "ast_hash": "fee4aa25cfcacba255acfb5cc97c985d",
+    "semantic_hash": "fee4aa25cfcacba255acfb5cc97c985d"
+  },
+  "loso/season.yaml": {
+    "mtime": 1789466402.7402763,
+    "ast_hash": "94269ccf6962b0012648cd41f97716bf",
+    "semantic_hash": "94269ccf6962b0012648cd41f97716bf"
+  },
+  "readme.md": {
+    "mtime": 1790160612.8719351,
+    "ast_hash": "15f86ae97c453ae6908fb50ae5f09189",
+    "semantic_hash": "15f86ae97c453ae6908fb50ae5f09189"
+  },
+  "requirements.txt": {
+    "mtime": 1785801921.9477105,
+    "ast_hash": "67dae35239857ef2a5f9c7edd851646d",
+    "semantic_hash": "67dae35239857ef2a5f9c7edd851646d"
+  },
+  "result/baseline/baseline_readiness.md": {
+    "mtime": 1790160607.4788818,
+    "ast_hash": "77d217fd9710ddebff4c02985cb47b60",
+    "semantic_hash": "77d217fd9710ddebff4c02985cb47b60"
+  },
+  "result/baseline/baseline_report.md": {
+    "mtime": 1789671187.1339827,
+    "ast_hash": "463800d9f1e1bc8f75d5d12e3d393031",
+    "semantic_hash": "463800d9f1e1bc8f75d5d12e3d393031"
+  },
+  "result/baseline/frontier_model_finetuning_report.md": {
+    "mtime": 1788640812.95775,
+    "ast_hash": "7a8810c5b5437594aec2cebc29c31a85",
+    "semantic_hash": "7a8810c5b5437594aec2cebc29c31a85"
+  },
+  "result/baseline/report-source.md": {
+    "mtime": 1788640813.047751,
+    "ast_hash": "54e0a427e82c69992296d2755ebd9bbb",
+    "semantic_hash": "54e0a427e82c69992296d2755ebd9bbb"
+  },
+  "result/model_selection.md": {
+    "mtime": 1788638135.373716,
+    "ast_hash": "fa3c484f4ac9b1045a90fbf087a0e260",
+    "semantic_hash": "fa3c484f4ac9b1045a90fbf087a0e260"
+  },
+  "roihu/bu_request_email.md": {
+    "mtime": 1787910675.8617792,
+    "ast_hash": "241db34cad16bd47f13aac13d6186011",
+    "semantic_hash": "241db34cad16bd47f13aac13d6186011"
+  },
+  "roihu/optuna_search.md": {
+    "mtime": 1787917452.4403799,
+    "ast_hash": "549159ffbe72883deb2b021ab5ebeace",
+    "semantic_hash": "549159ffbe72883deb2b021ab5ebeace"
+  },
+  "roihu/roihu_setup.md": {
+    "mtime": 1787706651.4687502,
+    "ast_hash": "f3d61f3b7a2d4d180e35d786b581fd49",
+    "semantic_hash": "f3d61f3b7a2d4d180e35d786b581fd49"
+  },
+  "train/train.yaml": {
+    "mtime": 1789740053.2099314,
+    "ast_hash": "10299aecc7b2bcbb7e1c6fa90516e9ac",
+    "semantic_hash": "10299aecc7b2bcbb7e1c6fa90516e9ac"
+  },
+  "train/train_baseline.md": {
+    "mtime": 1787907115.0103672,
+    "ast_hash": "30c7f5c8a20251305cc2a6b87d558288",
+    "semantic_hash": "30c7f5c8a20251305cc2a6b87d558288"
+  },
+  "loso/result_loso/fig_loso_paired.pdf": {
+    "mtime": 1789466402.7382765,
+    "ast_hash": "6d3ea9c8db9a5e5e67ee1127a5cad2f8",
+    "semantic_hash": "6d3ea9c8db9a5e5e67ee1127a5cad2f8"
+  },
+  "loso/result_loso/fig_loso_variants.pdf": {
+    "mtime": 1789466402.7392764,
+    "ast_hash": "8cdf7844bdd12ed657c9e4a789a7e10f",
+    "semantic_hash": "8cdf7844bdd12ed657c9e4a789a7e10f"
+  },
+  "loso/result_loso/fig_loso_paired.png": {
+    "mtime": 1789466402.7392764,
+    "ast_hash": "d4eb7427cd8419b282c9ee8507902eaf",
+    "semantic_hash": "d4eb7427cd8419b282c9ee8507902eaf"
+  },
+  "loso/result_loso/fig_loso_variants.png": {
+    "mtime": 1789466402.7392764,
+    "ast_hash": "609c78f4235a06f08d7d15ac3d39f443",
+    "semantic_hash": "609c78f4235a06f08d7d15ac3d39f443"
+  }
+}
