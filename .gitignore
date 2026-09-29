@@ -6,11 +6,14 @@ __pycache__/
 .venv/
 .venv-*/
 *.DS_Store
-# Editor and assistant settings, and graphify's scan config: local tooling, not
-# part of the release. (.github/ and .nojekyll stay tracked: they deploy the page.)
+# Editor and assistant settings, graphify's scan config, and the GitHub Pages
+# deployment (workflow + .nojekyll): local or master-only, not part of the release
+# on this branch. master keeps its own .github/workflows/pages.yml.
 .vscode/
 .claude/
 .graphifyignore
+/.github/
+/.nojekyll
 
 # Secrets (codebase/.env holds the Roboflow API key); the template is tracked
 .env
