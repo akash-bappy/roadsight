@@ -18,7 +18,7 @@
 #
 # ONE ARM. There is no tuned arm and no comparison: hyperparameter search is
 # out of scope for this study. Anything that looks like a tuning claim does not
-# belong in this directory -- see kfold/README.md.
+# belong in this directory -- see ../readme.md.
 #
 # The folds come from kfold_split.py (site-grouped, stratified, symlinked):
 #   K=5, seed 42, w=0.5, 1187 pooled train+valid images, 229 test images held

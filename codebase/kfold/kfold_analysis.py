@@ -801,7 +801,7 @@ def write_csv(path: Path, summary: dict, runs: list) -> None:
 
 
 def write_outputs(cfg: dict, summary: dict, runs: list, paper_copy=True) -> list[Path]:
-    """Write JSON, Markdown and CSV to result_dir, and mirror the tables into wacv/.
+    """Write JSON, Markdown and CSV to result_dir, and mirror the tables into paper-cvc/.
 
     `paper_copy` is off whenever the caller redirected result_dir (`--out`), because the
     reason to redirect is a scratch or exploratory run and those must not reach the paper
@@ -821,9 +821,9 @@ def write_outputs(cfg: dict, summary: dict, runs: list, paper_copy=True) -> list
     if not paper_copy:
         return paths
 
-    # A copy under the paper tree, so wacv/ is authored from a file it owns rather than
+    # A copy under the paper tree, so paper-cvc/ is authored from a file it owns rather than
     # from a path into codebase/run.
-    paper = CODEBASE.parent / 'wacv' / 'fig' / 'results'
+    paper = CODEBASE.parent / 'paper-cvc' / 'fig' / 'results'
     try:
         paper.mkdir(parents=True, exist_ok=True)
         (paper / 'table_kfold_results.md').write_text(
@@ -831,7 +831,7 @@ def write_outputs(cfg: dict, summary: dict, runs: list, paper_copy=True) -> list
         (paper / 'table_kfold_results.json').write_text(
             json.dumps(summary, indent=2) + '\n', encoding='utf-8')
         paths.append(paper / 'table_kfold_results.md')
-    except OSError as e:                    # a checkout without wacv/ must still analyse
+    except OSError as e:                    # a checkout without paper-cvc/ must still analyse
         print(f'note: paper copy skipped ({e})')
     return paths
 
@@ -1012,7 +1012,7 @@ def main():
             f"--project at a tree that has been trained.")
     summary = analyse(cfg, runs, partial)
     # A redirected result_dir or project means this is not the canonical run; keep it out
-    # of wacv/.
+    # of paper-cvc/.
     paths = write_outputs(cfg, summary, runs,
                           paper_copy=not (args.out or args.project))
     if not args.quiet:

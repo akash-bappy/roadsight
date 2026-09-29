@@ -5,184 +5,50 @@
 
 **A multi-season UAV dataset for real-time road intersection detection on edge devices.**
 
-RoadSight is drone imagery of road junctions captured across three seasons,
-annotated for three intersection types, and paired with a detector small enough to run
-on a Jetson Orin or a Raspberry Pi 5. This repository holds the dataset preparation,
-training, cross-validation and on-device benchmarking code, plus the project page
-(`index.html`).
+1416 drone frames of road junctions over 62 capture sites in summer, winter and autumn,
+annotated with 3133 boxes in three classes (`roundabout`, `t_intersection`,
+`x_intersection`), with a site-grouped train/valid/test split, the code for every
+experiment in the paper, and the results it produced.
 
----
-
-## Repository layout
-
-```
-roadsight/
-├── codebase/            all dataset, training, evaluation and benchmark code
-├── index.html           project page (GitHub Pages)
-├── static/              assets for the project page
-├── .github/workflows/   Pages deployment — publishes only index.html + static/
-├── graphify-out/        generated knowledge graph of the codebase
-├── LICENSE              AGPL-3.0 — the code
-└── LICENSE-DATASET      CC BY 4.0 — the imagery, annotations and metadata
-```
-
-Everything operational is under [codebase/](codebase/) and documented in
-[codebase/readme.md](codebase/readme.md). This file is the overview; that one is the
-manual.
+## Layout
 
 ```
 codebase/
-├── dataset_prepare.py       Roboflow export → site-grouped stratified train/valid/test
-├── image_metadata.py        per-image season, telemetry, GPS clustering into sites
-├── dataset_analysis.py      dataset statistics report and figures
-├── data/                    the prepared dataset, data.yaml, metadata.json
-├── train/                   baseline training across model families (train.py, train.yaml)
-├── kfold/                   site-grouped K-fold with corrected confidence intervals
-├── loso/                    per-season evaluation and leave-one-season-out validation
-├── bench/                   on-device export + latency benchmark (copy this folder to the board)
-├── roihu/                   Slurm scripts for CSC's Roihu GH200 cluster
-└── result/                  baseline sweep report and the model selection decision
+├── data/          the dataset (see data/README.md)
+├── train/         model-zoo training, one recipe (train.yaml)
+├── kfold/         site-grouped 5-fold cross-validation
+├── loso/          leave-one-season-out validation
+├── bench/         on-device benchmark and the per-board reports
+├── result/        model-zoo comparison table
+└── readme.md      how to reproduce each result
+index.html, static/   project page
 ```
-
-## Dataset
-
-1416 images, exported from Roboflow, three classes: `roundabout`, `t_intersection`,
-`x_intersection`. Season is an image-level attribute, never a class.
-
-| Split | Images | | Season | Images |
-|---|---|---|---|---|
-| train | 977 | | autumn | 610 |
-| valid | 210 | | summer | 420 |
-| test | 229 | | winter | 386 |
-
-147 of the images are background negatives with no boxes. GPS is read from the DJI XMP
-packet and clustered at 75 m into **62 capture sites**; coordinates are then withheld:
-the released manifest keeps only the site id, and the released JPEGs carry no EXIF/XMP
-(stripped losslessly at preparation time, pixels untouched).
-
-The split is grouped by site and stratified on season × foreground/background. This is
-load-bearing rather than cosmetic: the aircraft orbits a junction and captures tens of
-near-duplicate frames, so a random split scores the detector on scenes it has already
-memorised. Before grouping, 17 of 20 known sites spanned more than one split.
-[codebase/data/SPLIT_METHODOLOGY.md](codebase/data/SPLIT_METHODOLOGY.md) records the
-method, the invariants it verifies at build time, and the literature behind it.
-
-## Model
-
-`yolo26n` with the one2many (NMS) head, chosen against a predeclared rule from a 17-config
-Stage 0 sweep over YOLOv8, YOLO11, YOLO26 and RT-DETR
-([codebase/result/model_selection.md](codebase/result/model_selection.md)). The accuracy
-ceiling is `rtdetr-x` (.488 test mAP50-95); `yolo26n` reaches 89% of that (.433) at 8% of its
-workstation latency and 2.5% of its GFLOPs (5.8 vs 232.3), 93% of `rtdetr-l` (.465), and it
-sits ahead of every YOLOv8 and YOLO11 variant at any scale. `rtdetr-x`'s number is from a
-re-run: its first run diverged under an identical effective recipe. The full comparison table is in
-[codebase/result/baseline/baseline_report.md](codebase/result/baseline/baseline_report.md).
 
 ## Results
 
-**K-fold** (K=5, 2 seeds, site-grouped folds, all checkpoints scored on one held-out test
-split). Test mAP50 **0.780 ± 0.027**, mAP50-95 **0.449 ± 0.016**. Per class, mAP50-95 runs
-from .684 for roundabouts down to .279 for T-intersections — the three classes are not
-equally learnable here. Quote the corrected (Nadeau–Bengio) interval, not the naive one;
-the folds share training images and a test set.
-→ [codebase/kfold/result/kfold_results.md](codebase/kfold/result/kfold_results.md)
+All on the held-out test split; each links to its committed source.
 
-**Cross-season.** One pooled checkpoint scored per season shows how it does on each season.
-Leave-one-season-out retrains per fold and shows how it does on a season it has never seen,
-which is a different and much harsher question: against the pooled control on identical
-images, LOSO loses **.081 to .318 mAP50-95** depending on the held-out season, worst on
-winter. Season generalisation, not pooled accuracy, is the open problem in this dataset.
-→ [codebase/loso/result_loso/table_loso_results.md](codebase/loso/result_loso/table_loso_results.md)
+- **Model zoo** (17 configs: YOLOv8, YOLO11, YOLO26, RT-DETR): `yolo26n` reaches
+  mAP50-95 .433 at 5.8 GFLOPs; the most accurate model, `rtdetr-x`, reaches .488 at
+  232.3 GFLOPs. → [`baseline_report.md`](codebase/result/baseline/baseline_report.md)
+- **K-fold** (`yolo26n`, 5 site-grouped folds × 2 seeds): mAP50-95 .449 ± .016,
+  corrected 95% CI [.419, .478]. → [`kfold_results.md`](codebase/kfold/result/kfold_results.md)
+- **Leave-one-season-out:** against a pooled control on identical images, a model that
+  never saw the season loses .081 (autumn), .282 (summer) and .318 (winter) mAP50-95.
+  → [`table_loso_results.md`](codebase/loso/result_loso/table_loso_results.md)
+- **Edge:** TensorRT FP16 end to end 10.20 ms (98 FPS) on Jetson Orin NX and 11.60 ms
+  (86 FPS) on Orin Nano; NCNN FP16 65.8 ms (15 FPS) on Raspberry Pi 5.
+  → [`bench/result/`](codebase/bench/result/)
 
-**Edge benchmark.** Orin NX (2026-09-22), Orin Nano and Raspberry Pi 5 (2026-09-23),
-one checkpoint (`best.pt`, md5 `7dc03b7fa9b5`), 640x640, batch 1, mAP on the held-out test
-split. Latency is **end to end** (preprocess + inference + NMS) over 3 timed passes of 64
-frames after 50 warmup frames, clocks pinned and board state recorded before and after.
-TensorRT FP16 is the fastest pair on both Jetsons: **10.20 ms (98 FPS) on the Orin NX**
-and **11.60 ms (86 FPS) on the Orin Nano**, of which 3.5 and 3.9 ms are the network
-itself, at no accuracy cost (mAP50-95 .4296 vs .4297 at FP32 on the NX). The Pi 5 has no
-GPU path. Its fastest pair is **NCNN FP16 at 65.8 ms (15.2 FPS)**, but NCNN cannot export
-the in-graph NMS, so its mAP is not comparable with the other rows. The fastest Pi pair
-on the same NMS path as the Jetson rows is MNN FP16 at 90.5 ms (11.1 FPS). TensorRT INT8
-is not worth it here: it is 0.4 ms (NX) and 0.2 ms (Nano) *slower* than FP16 end to end
-and costs .040 mAP50-95.
-→ [codebase/bench/result/](codebase/bench/result/) for the per-board tables,
-[codebase/bench/bench.md](codebase/bench/bench.md) for the protocol.
-
-Both Jetsons ran in MAXN SUPER, so the two numbers answer "what does this board
-deliver", not "which silicon is faster". Accuracy is a single validation pass per pair,
-and the Pi recorded a throttling event somewhere in its sweep (`0x0` before, `0xe0000`
-after). [codebase/bench/result/README.md](codebase/bench/result/README.md) lists what the
-reports do and do not support, why the 2026-08-24 and 08-25/26 sweeps were withdrawn, and
-what the 09-18/19 sweep they replaced got wrong.
-
-## Getting started
-
-```bash
-# download and unpack the repository from the anonymous link, then:
-cd roadsight/codebase
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-wandb login
-cp .env.example .env        # add your Roboflow API key
-```
-
-Requires Python 3.9+ and an NVIDIA GPU with CUDA for any training to be practical.
-
-```bash
-python dataset_prepare.py                    # build data/ from the Roboflow export
-python train/train.py                        # baseline training; config in train/train.yaml
-python kfold/kfold_split.py -k 5 --seed 42   # build the folds
-python kfold/kfold_train.py                  # cross-validate, then aggregate
-cd loso && python loso_split.py && python loso_train.py
-```
-
-Benchmarking runs **on the target board**, not the workstation, and the board has to be
-locked to a known power mode first — see the benchmark section of
-[codebase/readme.md](codebase/readme.md).
-
-## Notes on reading this repository
-
-- **Test is the reported split.** Validation mAP appears in the tables but is a selection
-  statistic: `best.pt` is chosen on it. Every generated table labels it as such.
-- **Generated files say so.** Tables under `result/` carry a header naming the script that
-  wrote them and the JSON that is their source of record. Edit the script, not the table.
-- `data/folds`, `data/season` and `data/loso` are generated symlink trees and are
-  gitignored. Rebuild them; do not commit them.
-- `codebase/bench/best.pt` is the one checkpoint the repo tracks, because `bench/` is
-  copied to the board as a unit. All other weights are ignored.
-- **No tuning.** Every reported number uses the baseline recipe from
-  `codebase/train/train.yaml`; hyperparameter search is out of scope. `codebase/roihu/`
-  keeps the cluster launchers from an earlier tuning phase as a record only; the search
-  code they call was removed with `tune/`.
+To reproduce any of these, see [`codebase/readme.md`](codebase/readme.md).
 
 ## License
 
-This repository is **dual-licensed**, because the code and the data carry different
-obligations.
-
-| | Licence | Covers |
-|---|---|---|
-| **Code** | [AGPL-3.0](LICENSE) | everything under `codebase/` |
-| **Dataset** | [CC BY 4.0](LICENSE-DATASET) | the imagery, annotations, season/site metadata and split definitions under `codebase/data/` |
-| **Project page** | CC BY-SA 4.0 | `index.html` and `static/`, as declared on the page itself |
-
-**Why AGPL for the code.** The training, evaluation and benchmark scripts import
-[Ultralytics](https://github.com/ultralytics/ultralytics) directly — including internal
-modules such as `ultralytics.engine.exporter` and `ultralytics.utils.benchmarks` — and
-Ultralytics is AGPL-3.0. A combined work inherits that licence, so a permissive licence
-here would not be ours to grant. If you hold an Ultralytics Enterprise licence, your
-terms with them govern your use of their code; this repository's own contribution
-remains AGPL-3.0.
-
-**The dataset is not encumbered by that.** It is data, not a derivative of any AGPL
-software, and is released under CC BY 4.0 so it can be used freely — including
-commercially — with attribution. GPS coordinates are withheld by design; see
-[LICENSE-DATASET](LICENSE-DATASET).
+Code: [AGPL-3.0](LICENSE), because it imports Ultralytics, which is AGPL-3.0. Dataset
+(everything under `codebase/data/`): [CC BY 4.0](LICENSE-DATASET). Project page: CC BY-SA
+4.0.
 
 ## Citation
-
-If you use the dataset or the code, please cite:
 
 ```bibtex
 @misc{anonymous2026roadsight,
@@ -193,8 +59,6 @@ If you use the dataset or the code, please cite:
   note         = {Dataset and code. Under double-blind review.}
 }
 ```
-
-Replace this entry with the published paper once one exists.
 
 ## Acknowledgments
 

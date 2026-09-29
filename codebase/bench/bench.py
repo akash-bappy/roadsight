@@ -96,8 +96,8 @@ Everything else this file adds is something benchmark() cannot do for itself:
 Results are named after the board (`result/orin-nx.json`), so a re-run replaces
 that board's report rather than accumulating directories nobody prunes.
 
-See research.md in this directory for the measurement protocol this implements
-and the literature it follows.
+See the edge-benchmark section of ../readme.md for board setup and how to read a
+report.
 """
 
 import argparse

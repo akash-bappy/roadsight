@@ -16,9 +16,12 @@ __pycache__/
 .draft/
 .figure/
 .wacv/
-# Local-dev convenience symlink to the sibling WACV paper repo (../RoadSight-WACV2027).
-# Never track this: it dangles on the Pages build runner, which only checks out this
-# repo, and broke the Pages artifact upload when it was briefly committed.
+# Local-dev convenience symlink to the paper: paper-cvc -> ../RoadSight--CVC27/template.
+# Scripts write their paper tables and figures through it. Never track it: it dangles
+# on the Pages build runner, which only checks out this repo, and a committed paper
+# symlink once broke the Pages artifact upload.
+/paper-cvc
+# The superseded WACV paper symlink, if an old checkout still has it.
 /wacv
 
 # Raw DJI captures (20 MP originals with full XMP telemetry, incl. GPS). Only the
@@ -75,11 +78,8 @@ calibration_image_sample_data_20x128x128x3_float32.npy
 !/codebase/bench/best.pt
 
 # --- Graphify ------------------------------------------------------------------
-# Content-addressed AST cache: churns on every /graphify run. The root graph
-# outputs (graph.json, GRAPH_REPORT.md, manifest.json, cost.json) stay tracked.
-graphify-out/cache/
-# The codebase-scoped graph is a local working copy only.
-/codebase/graphify-out/
+# Knowledge-graph output: a local working copy only, not part of the release.
+graphify-out/
 
 # --- Private, kept local only ---------------------------------------------------
 # Venue planning, the old restructuring notes and correspondence with the compute

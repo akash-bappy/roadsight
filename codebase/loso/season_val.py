@@ -59,7 +59,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent      # codebase/season -- this self-contained folder
+HERE = Path(__file__).resolve().parent      # codebase/loso -- this self-contained folder
 CODEBASE = HERE.parent                      # codebase -- where the shared modules live
 
 # This script lives one level down from the modules it reuses (train.py, kfold_train.py,
@@ -94,7 +94,7 @@ def load_config(path=None):
     Two anchors, deliberately. `season_dir` and `pooled_data` name DATASET paths and
     resolve against codebase/, because that is where data/ lives and the slices are shared
     with everything else. `project`, `paper_dir`, `tune_verify` and the model weights name
-    paths inside THIS folder and resolve against it, so codebase/season/ stays
+    paths inside THIS folder and resolve against it, so codebase/loso/ stays
     self-contained and can be copied or archived whole.
     """
     cfg = kf.load_config(path or CONFIG_PATH, path_keys=('season_dir', 'pooled_data'))

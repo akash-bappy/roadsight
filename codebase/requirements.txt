@@ -1,17 +1,12 @@
+# What the code in this directory imports; Ultralytics installs its own dependencies.
+# Edge boards: see the environment recorded in bench/result/<board>.json.
 torch
-wandb>=0.28.1  # <0.24 fails artifact upload with "Invalid Client ID digest"
 ultralytics
-pandas
-scikit-learn
-tqdm
-PyYAML
-ray[tune]
-optuna
-hyperopt
-streamlit
-seaborn
+wandb>=0.28.1  # <0.24 fails artifact upload with "Invalid Client ID digest"
+numpy
+scipy          # kfold/kfold_analysis.py
 matplotlib
 Pillow
-numpy
-requests
-roboflow
+PyYAML
+requests       # dataset_prepare.py only
+roboflow       # dataset_prepare.py only

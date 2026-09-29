@@ -1,160 +1,96 @@
-# RoadSight code
+# Reproducing RoadSight
 
-Dataset preparation, training, cross-validation, cross-season evaluation and the edge
-benchmark for road intersection detection with Ultralytics YOLO. The root
-[README](../README.md) is the overview; this file is the manual.
+Code for every result in the paper. Methods and their rationale are in the paper; this
+file says how to regenerate each result and where it lands. Run everything from
+`codebase/`. Every script resolves its paths from its own location.
 
-Every reported number comes from **one recipe**: the baseline recipe resolved from
-`train/train.yaml`. Hyperparameter search is out of scope for this study, and no
-tuned checkpoint or tuned configuration is part of the results.
-
-## What is in this folder
-
-```
-codebase/
-├── dataset_prepare.py     Roboflow export -> site-grouped stratified train/valid/test in data/
-├── image_metadata.py      per-image season, telemetry and site clustering -> data/metadata.json
-├── dataset_analysis.py    dataset statistics report and figures
-├── requirements.txt
-├── .env.example           Roboflow credentials template (copy to .env)
-├── data/                  the released dataset: images, YOLO labels, data.yaml,
-│                          metadata.json, tags.json, SPLIT_METHODOLOGY.md
-├── train/                 baseline training across model families (train.py, train.yaml)
-├── kfold/                 site-grouped K-fold of the baseline recipe; see kfold/README.md
-├── loso/                  per-season evaluation and leave-one-season-out validation
-├── bench/                 self-contained edge benchmark; see bench/bench.md
-├── result/                baseline sweep report and the model selection decision
-└── roihu/                 Slurm launchers and notes for a GH200 cluster (see below)
-```
-
-Generated and gitignored, rebuilt on demand: `run/` (checkpoints and Ultralytics
-output), `wandb/`, `data/folds`, `data/season`, `data/loso` (symlink trees).
-
-## Prerequisites and setup
-
-- Python 3.9+, an NVIDIA GPU with CUDA for practical training speed.
-- A Weights & Biases account if you want run logging (`wandb login`).
-- A Roboflow API key only if you rebuild `data/` from the Roboflow project; the
-  released dataset is already in `data/`.
+## Setup
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install --upgrade pip
+python -m venv .venv && source .venv/bin/activate      # the runs of record used Python 3.12
 pip install -r requirements.txt
-cp .env.example .env        # only needed for dataset_prepare.py
+wandb login                                            # optional, run logging only
 ```
 
-All scripts resolve paths from their own location (`Path(__file__)`), so they run from
-any working directory.
+Training needs an NVIDIA GPU. The model-zoo sweep ran on Ultralytics 8.4.131 and
+torch 2.13.0+cu130 on RTX 6000 Ada (48 GB). The k-fold and LOSO results do not record
+their environment; each edge report records its board's versions.
 
-## Dataset
+The dataset is in [`data/`](data/README.md) as released. Do not run
+`dataset_prepare.py` to reproduce results: it re-splits the dataset.
 
-`data/data.yaml` is the pooled train/valid/test dataset. `data/metadata.json` holds one
-record per image: season, Roboflow tags, capture site id, altitude and gimbal telemetry.
-Latitude and longitude are withheld from the manifest, and the released JPEGs carry no
-EXIF/XMP: `dataset_prepare.py` strips those segments when it copies an image into
-`data/` (pixels are untouched). See
-[data/SPLIT_METHODOLOGY.md](data/SPLIT_METHODOLOGY.md) for how the split is built and
-verified.
+## Results and how to regenerate them
 
-```bash
-python dataset_prepare.py --help     # rebuild data/ from the Roboflow export
-python dataset_analysis.py           # dataset statistics and figures
-```
+| Result | Commands | Output (committed) |
+|---|---|---|
+| Dataset statistics | `python dataset_analysis.py` | figures and tables in `../paper-cvc/fig/dataset/` (created if missing) |
+| Model zoo, 17 configs | `python train/train.py`<br>`python result/baseline/baseline_report.py` | [`result/baseline/baseline_report.md`](result/baseline/baseline_report.md) |
+| K-fold, `yolo26n` | `python kfold/kfold_split.py`<br>`python kfold/kfold_train.py --seeds 0,1`<br>`python kfold/kfold_analysis.py` | [`kfold/result/kfold_results.md`](kfold/result/kfold_results.md) |
+| K-fold, `rtdetr-l` and the paired comparison | `python kfold/kfold_train.py --family rtdetr --variant l --project run/kfold-rtdetr-l`<br>`python kfold/kfold_analysis.py --project run/kfold-rtdetr-l`<br>`python kfold/kfold_analysis.py --compare run/kfold-baseline run/kfold-rtdetr-l --names yolo26n rtdetr-l --heads one2many default` | [`kfold/result/rtdetr-l/`](kfold/result/rtdetr-l/kfold_results.md), [`kfold/result/paired_yolo26n_vs_rtdetr-l.md`](kfold/result/paired_yolo26n_vs_rtdetr-l.md) |
+| Leave-one-season-out | `cd loso && python loso_split.py && python loso_train.py` | [`loso/result_loso/table_loso_results.md`](loso/result_loso/table_loso_results.md) |
+| Edge benchmark | on each board: `cd bench && python bench.py` | [`bench/result/<board>.md`](bench/result/) and `.json` |
 
-## Baseline training
+Order matters in two places. `loso_train.py` re-scores the pooled `yolo26n` from the model
+zoo (`run/recipe/yolo26n/yolo26n/weights/best.pt`) as its control, so run
+`train/train.py` first. `kfold_train.py` reads the folds that `kfold_split.py` writes to
+`data/folds/`.
 
-```bash
-python train/train.py                # every family in train.yaml
-python train/train.py yolo26         # one family
-python train/train.py --eval         # re-score existing checkpoints, no training
-```
+Headline numbers to compare against (test split):
 
-The recipe per model family is in `train/train.yaml`; outputs go to `run/recipe/`. The
-sweep report and the model choice are in [result/](result/):
-[baseline_report.md](result/baseline/baseline_report.md) and
-[model_selection.md](result/model_selection.md). Both `train.py` and `kfold_train.py`
-halve the batch and retry on CUDA OOM down to `min_batch`, and flag any run that fell
-back.
+- Model zoo: `yolo26n` mAP50-95 .433; `rtdetr-x` .488 is the most accurate.
+- K-fold `yolo26n` (5 folds × 2 seeds): mAP50-95 .449 ± .016 (sd), corrected 95% CI [.419, .478].
+- LOSO, LOSO minus pooled control on identical images: autumn −.081, summer −.282,
+  winter −.318 mAP50-95.
+- Edge: TensorRT FP16 end to end 10.20 ms on Orin NX and 11.60 ms on Orin Nano; NCNN FP16
+  65.8 ms on Raspberry Pi 5.
 
-## K-fold cross-validation
+## Training recipe
 
-```bash
-python kfold/kfold_split.py -k 5 --seed 42 --weight 0.5   # build data/folds (once)
-python kfold/kfold_train.py                                # train + evaluate every fold
-python kfold/kfold_analysis.py                             # statistics and tables, no GPU
-```
-
-The 229 test images are held out of every fold, so all K checkpoints are scored on the
-same unseen split; that test row is the reported result. Results are written to
-`kfold/result/` (JSON is the source of record). The protocol, the corrected
-(Nadeau–Bengio) interval and the paired comparison against `rtdetr-l` are documented in
-[kfold/README.md](kfold/README.md) and
-[kfold/cv_protocol_report.md](kfold/cv_protocol_report.md).
-
-## Cross-season evaluation and LOSO
-
-```bash
-cd loso
-python season_split.py      # per-season slices of the existing valid/test -> data/season
-python season_val.py        # score one pooled checkpoint per season (no training)
-python loso_split.py        # regroup all images by season -> data/loso
-python loso_train.py        # leave-one-season-out: trains the baseline recipe per fold
-python loso_train.py --eval # re-aggregate existing runs, no training
-```
-
-- `season_val.py` answers "how does one all-season model do on each season". It moves
-  no image between splits. Its `season.yaml` still names the retired tuned checkpoint
-  and has not been re-run on the baseline checkpoint; it is not part of the reported
-  results.
-- `loso_train.py` answers the harder question, "how does a model do on a season it has
-  never seen". Each fold trains on two seasons and is tested on the third; validation is
-  carved from the two training seasons only, with no capture site spanning the
-  train/val boundary. The pooled baseline checkpoint is re-measured on the identical
-  held-out images (`matched`) as the paired control.
-- Outputs: [loso/result_loso/](loso/result_loso/), headline table
-  [table_loso_results.md](loso/result_loso/table_loso_results.md). Read the `caveats`
-  block in `loso_summary.json` before quoting anything.
-
-Several scripts also copy their tables into a sibling manuscript checkout
-(`paper_dir:` in `loso.yaml` / `season.yaml`, `PAPER_DATASET_DIR` in the split
-scripts). Set `paper_dir: null` if you do not have one.
+One recipe, `train/train.yaml`, for every result: COCO-pretrained weights, 100 epochs,
+batch 16, image size 640, mosaic 0.5, `close_mosaic` 0, patience 100 (no early stop),
+`best.pt` selected on `valid`, reported on `test`. Per family: YOLO26 uses the `MuSGD`
+optimizer; the other families use Ultralytics' `auto` (AdamW); RT-DETR uses mosaic 0,
+because at the default it trains at 1280 px. YOLO26 is scored through both heads and
+reported through `one2many` (NMS). No hyperparameter search.
 
 ## Edge benchmark
 
-Runs **on the target board** (Raspberry Pi 5, Jetson Orin Nano / NX), not on the
-training machine. `bench/` is self-contained — `bench.py`, the benchmarked
-checkpoint `best.pt` and `result/` — so copy that folder plus `data/` to the board.
+`bench/` is self-contained: copy it and `data/` to the board. Before running:
 
-```bash
-cd bench
-python bench.py                          # every format x FP32/FP16/INT8, test split
-python bench.py --formats engine onnx    # a subset of formats
-python bench.py --precisions 32 16       # skip INT8
-python bench.py --repeats 5              # more timed passes per pair (default 3)
-```
+- **Jetson:** install torch, torchvision and TensorRT from the board's JetPack, then set
+  the power mode with `sudo nvpmodel -m 0` (both Jetsons ran MAXN SUPER).
+- **Raspberry Pi 5:** `pip install ultralytics` plus the runtimes to test; fit active
+  cooling.
+- **Both:** stop the desktop session and anything polling the board.
 
-`bench.py` pins clocks, refuses to start on a busy board, cools down between pairs,
-runs each (format, precision) pair in its own subprocess and records board state
-before and after. The procedure and the checks to make before quoting a number are in
-[bench/bench.md](bench/bench.md); which reports are current, and why earlier sweeps
-were withdrawn, is in [bench/result/README.md](bench/result/README.md).
+`bench.py` pins the clocks itself (sudo), refuses to start on a busy board, exports every
+format at FP32/FP16/INT8, runs each pair in its own process, and times 3 passes of 64
+frames after 50 warmup frames. Each report states its board state, software versions and
+dataset fingerprint. Two things to know when comparing:
 
-`best.pt` is the one `.pt` the repo tracks: `.gitignore` excludes `*.pt` and then
-re-includes `/codebase/bench/best.pt`.
+- `precision_applied` is confirmed only for TensorRT; on CPU formats the precision is the
+  export precision.
+- NCNN and ExecuTorch cannot export the in-graph NMS, so their mAP is not comparable with
+  the other rows.
 
-## Cluster scripts (`roihu/`)
+## Reproducibility notes
 
-Slurm launchers and setup notes from running the hyperparameter screen on a GH200
-cluster. The search itself (`tune/`) was removed from the tree when tuning was dropped
-from the study, so these launchers reference code that is no longer here. They are kept
-as a record, not as a runnable pipeline.
+- **Not bit-exact.** Each configuration is one training run, and Ultralytics'
+  deterministic mode is warn-only, so a re-run matches within run-to-run noise
+  (k-fold sd ≈ .016 mAP50-95), not to the last digit.
+- **`rtdetr-x`.** Its first run diverged (NaN from epoch ~27); the reported number is a
+  second run. That run's name mentions `lr1e4`, but it used `optimizer=auto`, under
+  which Ultralytics ignores `lr0`, so its effective recipe is the same.
+- **Test-split fingerprint.** The committed bench reports record
+  `dataset.sha256 4ae89227…`. The released images were later stripped of embedded
+  metadata without changing their pixels, so a fresh run reports `77a1ac6415c4…` for
+  the same split.
+- **Paper copies.** `dataset_analysis.py`, the split scripts, `kfold_analysis.py` and
+  `loso_train.py` also write their tables into `../paper-cvc/` (a local link to the
+  manuscript, gitignored). Without it they create a plain directory there. Set
+  `paper_dir: null` in `loso/loso.yaml` to skip the LOSO copy.
 
 ## License
 
-The code is **AGPL-3.0** ([../LICENSE](../LICENSE)): it imports Ultralytics directly,
-including internal modules, and Ultralytics is AGPL-3.0.
-
-The dataset under [data/](data/) is **CC BY 4.0**
-([../LICENSE-DATASET](../LICENSE-DATASET)). GPS coordinates are withheld by design;
-only the clustered site id is released.
+Code: AGPL-3.0 ([../LICENSE](../LICENSE)), inherited from Ultralytics. Dataset: CC BY 4.0
+([../LICENSE-DATASET](../LICENSE-DATASET)).

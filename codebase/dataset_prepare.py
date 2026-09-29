@@ -31,7 +31,7 @@ SEED = 42
 # Detection images carry several classes at once, so this is multi-label
 # stratification, not the single-label kind: Sechidis, Tsoumakas & Vlahavas, "On the
 # Stratification of Multi-Label Data", ECML PKDD 2011 (LNCS 6913). See
-# data/SPLIT_METHODOLOGY.md for the full rationale and references.
+# data/README.md for the resulting split; the method is described in the paper.
 CLASS_BALANCE_WEIGHT = 0.5
 
 # Default source when --source is not passed. "local" uses labels already in

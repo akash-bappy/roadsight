@@ -14,7 +14,7 @@ resolvable. This script trains the same recipe on all K folds; kfold_analysis.py
 K scores into a mean with a confidence interval.
 
 ONE ARM. There is no tuned arm and no comparison: hyperparameter search is out of scope
-for this study. See kfold/README.md.
+for this study. See ../readme.md.
 
 The folds are kfold_split.py's: site-grouped, stratified, and materialised as symlinks,
 with the 229 test images held out of every one of them. That last property is what makes
@@ -475,7 +475,7 @@ def main():
     # A SECOND ARM MUST NOT WRITE OVER THE FIRST ARM'S TABLES. `result_dir` is one path in
     # the config, so without this a `--family rtdetr` run would overwrite the yolo26n
     # results with its own and the only sign would be the model name inside the file.
-    # A non-default arm gets result/<stem>/ and is kept out of wacv/, which the primary
+    # A non-default arm gets result/<stem>/ and is kept out of paper-cvc/, which the primary
     # arm owns.
     default = load_config(args.config)['recipe']
     is_primary = (rec.get('family') == default.get('family')

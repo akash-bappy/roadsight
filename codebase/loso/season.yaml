@@ -1,8 +1,8 @@
 # =============================================================================
 # roadsight — cross-season evaluation configuration
 # =============================================================================
-#   cd codebase && python season_split.py    # build the slices first (once)
-#   cd codebase/season && python season_val.py
+#   cd codebase/loso && python season_split.py    # build the slices first (once)
+#   cd codebase/loso && python season_val.py
 #   python season_val.py --splits test --seasons winter
 #
 # THIS FOLDER IS SELF-CONTAINED
@@ -84,7 +84,7 @@ common:
   project: result           # tables and figures land here; result/<model>/ holds
                             # the raw Ultralytics val output per cell.
 
-  paper_dir: ../../wacv/fig/results
+  paper_dir: ../../paper-cvc/fig/results
                             # The .tex and its JSON are ALSO copied here, because
                             # that is where the manuscript's \input{} points. The
                             # copy in result/ is the source of record. Set to null

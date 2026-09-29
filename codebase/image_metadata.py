@@ -194,10 +194,22 @@ def strip_jpeg_metadata(src: Path, dst: Path) -> bool:
     data = Path(src).read_bytes()
     if data[:2] != b"\xff\xd8":
         raise ValueError(f"{src}: not a JPEG (no SOI marker)")
+    # An EXIF Orientation other than 1 means viewers rotate the pixels on display, and so
+    # may the annotation tool. Dropping the tag would silently rotate the image against
+    # its labels, so refuse rather than guess.
+    from PIL import Image
+
+    with Image.open(src) as image:
+        orientation = image.getexif().get(0x0112, 1)
+    if orientation != 1:
+        raise ValueError(f"{src}: EXIF Orientation={orientation}; bake the rotation in "
+                         "before stripping metadata")
     out, i, dropped = bytearray(data[:2]), 2, False
     while i < len(data):
         if data[i] != 0xFF:
             raise ValueError(f"{src}: malformed JPEG, expected a marker at byte {i}")
+        while i + 1 < len(data) and data[i + 1] == 0xFF:  # fill bytes before a marker
+            i += 1
         marker = data[i + 1]
         if marker == 0xDA:  # start of scan: entropy-coded data follows, copy verbatim
             out += data[i:]
@@ -541,10 +553,9 @@ def image_records(
 def split_leakage(records: dict[str, dict[str, object]]) -> dict[str, list[str]]:
     """Location clusters that appear in more than one split: {location_id: [splits]}.
 
-    The split is stratified on season x foreground/background only, so nothing stops
-    two frames of the same intersection landing in train and test. That inflates test
-    scores, and this is the number todo.md's leakage guard needs before anyone can
-    decide whether to add location to the strata. Reported, not enforced.
+    stratified_split() groups by location, so this should be empty; dataset_prepare.main()
+    raises SystemExit if it is not. Images whose location is "unknown" are skipped, so they
+    are outside this audit (data/README.md).
     """
     seen: dict[str, set[str]] = {}
     for record in records.values():

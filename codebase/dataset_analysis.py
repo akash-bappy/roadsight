@@ -11,7 +11,7 @@ plots. The Markdown report indexes every artefact by relative path, both from
 itself (so images render inline) and from the paper root (for \\includegraphics).
 Annotation problems additionally get a standalone, untruncated fix list —
 ``annotation_issue_report.csv``, one row per offending label row.
-Everything lands in ``wacv/fig/dataset/``.
+Everything lands in ``paper-cvc/fig/dataset/``.
 
 The self-contained HTML dashboard is opt-in via ``--html``: it base64-inlines
 every figure, so it weighs ~10 MB and does not belong in a git repo by default.
@@ -75,7 +75,7 @@ IMAGES_DIR = ROOT_DIR.parent / "images"
 # Every generated artefact — figures, their companion JSON, and the JSON/HTML
 # reports — goes here, so data/ holds only the dataset itself. `paper` is a
 # relative symlink to the paper repo, so figures land where LaTeX picks them up.
-OUTPUT_DIR = ROOT_DIR.parent / "wacv" / "fig" / "dataset"
+OUTPUT_DIR = ROOT_DIR.parent / "paper-cvc" / "fig" / "dataset"
 FIGURE_DIR = OUTPUT_DIR
 
 SPLIT_ALIASES = {
@@ -1459,7 +1459,7 @@ def add_altitude_scale(figures, raw, plt):
 
 
 def generate_figures(report, raw):
-    """Render figures and tables into wacv/fig/dataset/.
+    """Render figures and tables into paper-cvc/fig/dataset/.
 
     Four plots, five tables and the sample montage. Plots get PNG + JSON;
     tables additionally get a Markdown pipe table beside the JSON.
@@ -3188,7 +3188,7 @@ def _stat_row(label, d, fmt="{:.4g}"):
 def _paper_rel(path):
     """Path relative to the paper repo root — what \\includegraphics needs."""
     try:
-        return str(path.relative_to(ROOT_DIR.parent / "wacv"))
+        return str(path.relative_to(ROOT_DIR.parent / "paper-cvc"))
     except ValueError:
         return str(path)
 

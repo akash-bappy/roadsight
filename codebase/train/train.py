@@ -49,8 +49,7 @@ _PROGLOSS = []  # [(epoch, o2m, o2o)] for the run in progress; reset in _run()
 
 # Integrations whose callbacks are stripped per-process. Ultralytics ships these
 # as training-level callbacks and they are actively harmful here -- see
-# _quiet_integrations(). Same list as tune_optuna.py's; kept in both because the
-# two scripts are independently runnable and neither imports the other.
+# _quiet_integrations().
 _NOISY_CALLBACKS = ('ultralytics.utils.callbacks.wb',
                     'ultralytics.utils.callbacks.mlflow',
                     'ultralytics.utils.callbacks.clearml',
@@ -76,7 +75,7 @@ def _quiet_integrations(model):
 
     Not `settings.update({'wandb': False})`: SettingsManager persists to a single
     shared ~/.config/Ultralytics/settings.json, so it would silently change
-    behaviour for tune_optuna.py and kfold_train.py too. Per-instance is narrower.
+    behaviour for every other script on the machine. Per-instance is narrower.
 
     Two concrete failures this prevents, both observed on the recipe path:
 
