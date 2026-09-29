@@ -6,6 +6,11 @@ __pycache__/
 .venv/
 .venv-*/
 *.DS_Store
+# Editor and assistant settings, and graphify's scan config: local tooling, not
+# part of the release. (.github/ and .nojekyll stay tracked: they deploy the page.)
+.vscode/
+.claude/
+.graphifyignore
 
 # Secrets (codebase/.env holds the Roboflow API key); the template is tracked
 .env
