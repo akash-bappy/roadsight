@@ -87,7 +87,7 @@ Host github.com
     IdentitiesOnly yes
 ```
 
-Then the usual `git clone git@github.com:akashshingha850/roadsight.git`.
+Then the usual `git clone https://anonymous.4open.science/r/roadsight-XXXX`.
 
 ## 4. Dataset
 
@@ -147,9 +147,9 @@ from directly. The intended split, whenever this gets set up:
   when scratch gets cleaned or an allocation ends: `codebase/run/`,
   `wandb/`, `bench/best.pt`.
 
-Setup would be `module load allas && allas-conf project_2020497`
+Setup would be `module load allas && allas-conf project_XXXXXXX`
 (interactive — needs the CSC password, so it has to be run by hand, not
-scripted) followed by `rclone` against the `s3allas-project_2020497:` remote
+scripted) followed by `rclone` against the `s3allas-project_XXXXXXX:` remote
 (Roihu defaults to the S3 protocol, unlike Puhti/Mahti's Swift-based
 `allas:`).
 
@@ -167,7 +167,7 @@ worth checking `squeue -p <partition> -h | wc -l` across partitions before
 submitting if one looks backed up. `gpumedium` was seen with 200+ jobs queued
 while `gpuinteractive` had 10, for example.
 
-Submit with `--account=project_2020497` (the BISG_RoadSight project; GPU/CPU/
+Submit with `--account=project_XXXXXXX` (the <project-name> project; GPU/CPU/
 storage billing units are tracked per-project, check balances with
 `csc-projects`).
 

@@ -1,7 +1,7 @@
 {
   "generated": "2026-09-13T21:32:35",
   "design": "leave-one-season-out; each fold trains on two seasons, tests on the third",
-  "model": "/home/akashshingha/roadsight/weights/yolo26n.pt",
+  "model": "/path/to/roadsight/weights/yolo26n.pt",
   "primary_head": "one2many",
   "seasons": [
     "summer",
@@ -3724,7 +3724,7 @@
     "summer": {
       "images": 126,
       "instances": 330,
-      "data": "/home/akashshingha/roadsight/codebase/data/loso/summer/data_matched.yaml",
+      "data": "/path/to/roadsight/codebase/data/loso/summer/data_matched.yaml",
       "mAP50": {
         "loso_mean": 0.4133952076232327,
         "loso_std": 0.08474146373564688,
@@ -3757,7 +3757,7 @@
     "winter": {
       "images": 120,
       "instances": 232,
-      "data": "/home/akashshingha/roadsight/codebase/data/loso/winter/data_matched.yaml",
+      "data": "/path/to/roadsight/codebase/data/loso/winter/data_matched.yaml",
       "mAP50": {
         "loso_mean": 0.2532377469344143,
         "loso_std": 0.08958209272395105,
@@ -3790,7 +3790,7 @@
     "autumn": {
       "images": 193,
       "instances": 370,
-      "data": "/home/akashshingha/roadsight/codebase/data/loso/autumn/data_matched.yaml",
+      "data": "/path/to/roadsight/codebase/data/loso/autumn/data_matched.yaml",
       "mAP50": {
         "loso_mean": 0.6174099406112892,
         "loso_std": 0.01968683394468061,
@@ -3822,10 +3822,10 @@
     }
   },
   "pooled_control": {
-    "weights": "/home/akashshingha/roadsight/codebase/run/recipe/yolo26n/yolo26n/weights/best.pt",
+    "weights": "/path/to/roadsight/codebase/run/recipe/yolo26n/yolo26n/weights/best.pt",
     "by_season": {
       "summer": {
-        "data": "/home/akashshingha/roadsight/codebase/data/loso/summer/data_matched.yaml",
+        "data": "/path/to/roadsight/codebase/data/loso/summer/data_matched.yaml",
         "end2end": true,
         "images": 126,
         "instances": 330,
@@ -3897,7 +3897,7 @@
         }
       },
       "winter": {
-        "data": "/home/akashshingha/roadsight/codebase/data/loso/winter/data_matched.yaml",
+        "data": "/path/to/roadsight/codebase/data/loso/winter/data_matched.yaml",
         "end2end": true,
         "images": 120,
         "instances": 232,
@@ -3969,7 +3969,7 @@
         }
       },
       "autumn": {
-        "data": "/home/akashshingha/roadsight/codebase/data/loso/autumn/data_matched.yaml",
+        "data": "/path/to/roadsight/codebase/data/loso/autumn/data_matched.yaml",
         "end2end": true,
         "images": 193,
         "instances": 370,
@@ -4045,10 +4045,10 @@
   "pooled_reference": {},
   "provenance": {
     "check": {
-      "source": "/home/akashshingha/roadsight/codebase/train/train.yaml",
+      "source": "/path/to/roadsight/codebase/train/train.yaml",
       "family": "yolo26",
       "variant": "n",
-      "model": "/home/akashshingha/roadsight/weights/yolo26n.pt",
+      "model": "/path/to/roadsight/weights/yolo26n.pt",
       "stem": "yolo26n",
       "batch": 16,
       "wrapper": "yolo26",

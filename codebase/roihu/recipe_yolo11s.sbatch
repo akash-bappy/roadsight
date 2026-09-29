@@ -21,7 +21,7 @@
 # Writes run/recipe/yolo11s/{weights,eval.json} under $HOME (80 GB quota, 900 MB
 # used, so the ~40 MB is fine).
 
-#SBATCH --account=project_2020497
+#SBATCH --account=project_XXXXXXX
 #SBATCH --job-name=rs-recipe-11s
 #SBATCH --partition=gpumedium
 #SBATCH --time=01:00:00
@@ -29,14 +29,14 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=72
 #SBATCH --gres=gpu:gh200:1
-#SBATCH --output=/scratch/project_2020497/tune-optuna/logs/recipe-yolo11s-%j.out
+#SBATCH --output=/scratch/project_XXXXXXX/tune-optuna/logs/recipe-yolo11s-%j.out
 
 set -uo pipefail
 
 module load python-pytorch/2.10
 cd "$HOME/roadsight/codebase" || exit 1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-export WANDB_DIR=/scratch/project_2020497/tune-optuna/wandb/recipe
+export WANDB_DIR=/scratch/project_XXXXXXX/tune-optuna/wandb/recipe
 mkdir -p "$WANDB_DIR"
 
 echo "=== untuned yolo11s recipe on $(hostname) ==="

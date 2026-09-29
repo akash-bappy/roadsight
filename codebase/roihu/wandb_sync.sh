@@ -12,7 +12,7 @@
 #   bash roihu/wandb_sync.sh                     # default study root
 #   bash roihu/wandb_sync.sh /path/to/wandb-root
 set -euo pipefail
-ROOT="${1:-/scratch/project_2020497/tune-optuna/wandb}"
+ROOT="${1:-/scratch/project_XXXXXXX/tune-optuna/wandb}"
 
 command -v wandb >/dev/null || { echo "wandb not on PATH -- module load python-pytorch/2.10"; exit 1; }
 wandb login --verify >/dev/null 2>&1 || { echo "not logged in -- run: wandb login"; exit 1; }

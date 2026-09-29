@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 from image_metadata import (class_counts, cluster_locations, resolve_telemetry,
-                            split_leakage, write_metadata)
+                            split_leakage, strip_jpeg_metadata, write_metadata)
 
 # 70:15:15. The larger validation and test shares are deliberate: the paper reports
 # per-season, per-class AP, which at 80:10:10 would rest on roughly twenty instances a
@@ -991,7 +991,12 @@ def copy_sample(
         return True
 
     image_dst = DATA_DIR / split / "images" / image_path.name
-    shutil.copy2(image_path, image_dst)
+    # Not shutil.copy2: some sources still carry the DJI XMP packet with GPS, and
+    # the released dataset must not. Pixels are untouched; see strip_jpeg_metadata.
+    if image_path.suffix.lower() in {".jpg", ".jpeg"}:
+        strip_jpeg_metadata(image_path, image_dst)
+    else:
+        shutil.copy2(image_path, image_dst)
 
     label_dst = DATA_DIR / split / "labels" / f"{stem}.txt"
     shutil.copy2(label_path, label_dst)

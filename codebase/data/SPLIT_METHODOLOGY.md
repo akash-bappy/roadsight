@@ -4,15 +4,15 @@ How `codebase/dataset_prepare.py` partitions RoadSight into train/valid/test, wh
 guarantees that partition carries, and the literature the design answers to. Written to
 be the source for the paper's methods section.
 
-Last built and verified **2026-08-13** from Roboflow version **7**: 1416 images, all in
-the splits, 3 classes (`roundabout`, `t_intersection`, `x_intersection`), 62 capture
-sites, 0 unmatched labels, 0 images without a season.
+Last built **2026-08-19** from Roboflow version **8** (`data/data.yaml`,
+`metadata.json` → `generated`): 1416 images, all in the splits, 3 classes (`roundabout`,
+`t_intersection`, `x_intersection`), 62 capture sites, 0 sites spanning a split.
 
 | Split | Images | Labelled | Background | Share |
 |---|---|---|---|---|
-| train | 974 | 877 | 97 | 68.8% |
-| valid | 218 | 196 | 22 | 15.4% |
-| test | 224 | 195 | 29 | 15.8% |
+| train | 977 | 879 | 98 | 69.0% |
+| valid | 210 | 190 | 20 | 14.8% |
+| test | 229 | 200 | 29 | 16.2% |
 
 ---
 
@@ -28,8 +28,8 @@ sites spanned more than one split**. It also manufactured spurious class structu
 site contributed 60 of its 72 frames as `roundabout` + `x_intersection` co-occurrences,
 so a model could exploit a layout rather than learn a class.
 
-The effect is well documented. Random cross-validation on spatially dependent data
-"seriously underestimates predictive error" (Roberts et al., 2017), and in aerial
+The effect is well documented. Ignoring spatial dependence during cross-validation
+results "in serious underestimation of predictive error" (Roberts et al., 2017), and in aerial
 imagery specifically, randomly sampled holdouts overestimated CNN performance **by up
 to 28%** relative to spatially blocked validation (Kattenborn et al., 2022).
 
@@ -50,7 +50,7 @@ own `withheld_fields` key). The cluster id is what the leakage audit and any ext
 check need; the position is not, and dropping it is the data-minimisation call recorded
 in the paper's privacy appendix. Coordinates do still exist in
 `images/**/ingest_log.csv` and `.draft/telemetry_cache.json`, neither of which is part
-of the released dataset.
+of the released dataset, and the released JPEGs carry no EXIF/XMP (§4.1).
 
 ### 2.2 Stratification — season × foreground/background, by image
 
@@ -73,7 +73,7 @@ assignment is greedy and scored rather than sliced:
 
 1. Groups are ordered **largest first** (ties broken by a seeded shuffle, then by key,
    so the result is fully reproducible). Largest-first matters because the biggest site
-   is ~6.1% of the dataset against a 15% test target; placed late it would overshoot
+   is ~5.9% of the dataset (83 of 1416 images) against a 15% test target; placed late it would overshoot
    with nothing left to compensate.
 2. Each group goes to the split whose cost rises least. Cost is a chi-square-like sum
    of squared deviations from each key's final target, `Σ (placed − wanted)² / wanted`,
@@ -109,7 +109,7 @@ the partition whereas dividing one defeats the leakage control. Keep the two in
 step if the constant changes.
 
 Exact 70:15:15 is unreachable under grouping and should not be expected — the largest
-indivisible site alone is ~6.1% of the data.
+indivisible site alone is ~5.9% of the data.
 
 ## 3. Measured effect of the class-balance term
 
@@ -127,21 +127,24 @@ Overall image ratio: 70.1/14.8/15.2 → 69.5/14.9/15.6. The season strata were e
 unchanged (summer and winter identical; only autumn/fg shifted), confirming the class
 term did not buy its balance out of the season control.
 
-The production build at version 7 (1416 images, `W=0.5`) reproduces it:
+The production build at version 8 (1416 images, `W=0.5`) reproduces it. Version 8
+re-triaged junction boxes relative to version 7 (`t_intersection` 1566 → 1464,
+`x_intersection` 924 → 1293 instances), and the per-class balance held through the
+relabel:
 
 | Class | Instances | train | valid | test |
 |---|---|---|---|---|
-| 0 `roundabout` | 378 | 265 (70%) | 56 (15%) | 57 (15%) |
-| 1 `t_intersection` | 1566 | 1098 (70%) | 234 (15%) | 234 (15%) |
-| 2 `x_intersection` | 924 | 648 (70%) | 140 (15%) | 136 (15%) |
+| 0 `roundabout` | 376 | 264 (70%) | 56 (15%) | 56 (15%) |
+| 1 `t_intersection` | 1464 | 1028 (70%) | 218 (15%) | 218 (15%) |
+| 2 `x_intersection` | 1293 | 909 (70%) | 191 (15%) | 193 (15%) |
 
 Season balance at the same build, in images:
 
 | Season | train | valid | test | total |
 |---|---|---|---|---|
 | summer | 294 | 63 | 63 | 420 |
-| winter | 268 | 58 | 60 | 386 |
-| autumn | 412 | 97 | 101 | 610 |
+| winter | 266 | 57 | 63 | 386 |
+| autumn | 417 | 90 | 103 | 610 |
 
 No stratum is unrepresented and no class is missing from a split, so neither warning in
 `stratified_split()` fires at this build.
@@ -178,6 +181,13 @@ cache was being read only when the original DJI file was still on disk — and a
 original is gone. **If `metadata.json` ever reports far fewer than 56 locations, treat
 the split's grouping as suspect.**
 
+Since 2026-09-29 the released copies in `data/` carry no XMP at all
+(`strip_jpeg_metadata()` removes it at copy time, pixels untouched), so the cache is now
+the only record of telemetry for images whose originals are gone. `resolve_telemetry()`
+caches every reading, direct or fallback, for that reason; the 394 readings that used to
+come from the `data/` copies were seeded into it from the pre-strip files, and a
+`--metadata-only` rebuild reproduces the same 1114 located images and 62 sites.
+
 ## 5. Season provenance
 
 Seasons are `summer`, `winter`, `autumn` (`SEASONS` in `dataset_prepare.py`, imported
@@ -187,7 +197,7 @@ by `dataset_analysis.py` so the two can never disagree). Two sources, in order:
 2. **Image tags** — a season picked out of a tag vocabulary that also holds `bg`,
    `crosswalk` and `issue`, so it is an *inference*. Used only as a fallback.
 
-Measured 2026-08-13: `user_metadata.season` covers all 1416 project images and the tags
+Measured 2026-08-13, at the version 7 build: `user_metadata.season` covers all 1416 project images and the tags
 cover 1592 (the surplus are project images no split contains). At the version 7 build
 **all 1416 split images take their season from `user_metadata`, 0 from the tag fallback,
 0 from neither**. The two sources agreed on every stem where both spoke, so the
@@ -205,25 +215,26 @@ A stem that resolves to two seasons becomes `untagged` rather than being guessed
 **Season and site are entangled.** Because a site is indivisible, a junction shot in
 only one season contributes to that season's stratum alone. This is why grouping can
 leave a small stratum unrepresented: on the 1186-image build `autumn/bg` (n=13) reached
-only two of the three splits. Version 7 raised it to n=43 and it now reaches all three
-(23/7/13), so the warning no longer fires — but it is printed, never suppressed, and a
+only two of the three splits. Version 8 has n=44 and it reaches all three
+(25/5/14), so the warning no longer fires — but it is printed, never suppressed, and a
 future thin stratum will surface the same way.
 
 ## 6. Known limitations
 
-1. **A single split, not k-fold.** The spatial cross-validation literature assumes
-   *k-fold* blocking; per-season, per-class AP from one 70:15:15 split of 1416 images
-   rests on thin cells. A reviewer may reasonably ask for spatially-blocked k-fold or
-   repeated splits with variance reported. This is the largest outstanding methodological
-   gap.
-2. **Season is stratified, not held out.** The current protocol supports the claim
-   *"performs consistently across the seasons represented in training"*. It does **not**
-   support *"generalises to an unseen season"* — that needs leave-one-season-out. State
-   which claim the paper makes.
+1. **One fixed test split.** Site-grouped K=5 cross-validation now exists
+   (`kfold/`, same grouping and strata, corrected Nadeau–Bengio interval; results in
+   `kfold/result/kfold_results.md`), but every fold is scored on this document's single
+   229-image test split, so test-set sampling variance is not captured. Per-season,
+   per-class cells on that split remain thin.
+2. **Season is stratified here, held out elsewhere.** This split supports *"performs
+   consistently across the seasons represented in training"*. The unseen-season claim
+   comes from leave-one-season-out (`loso/`, `loso/result_loso/table_loso_results.md`),
+   which regroups all images by season. Capture site is out of scope across seasons
+   there: 13 of 62 sites recur in more than one season and stay in the held-out set.
 3. **302 images have no location** even after the cache fix, so they are placed as
    singletons and are outside the leakage audit (see §4.1).
 4. **Exact 70:15:15 is unreachable** under grouping — the build above lands at
-   68.8/15.4/15.8.
+   69.0/14.8/16.2.
 
 ## 7. Reproducing
 
@@ -252,10 +263,10 @@ val/test numbers stop describing the dataset — retrain before quoting a metric
 
 | # | Reference | Tier |
 |---|---|---|
-| 1 | Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. *Ecography*, 40(8), 913–929. | Peer-reviewed |
-| 2 | Kattenborn, T., Schiefer, F., Frey, J., Feilhauer, H., Mahecha, M. D., & Dormann, C. F. (2022). Spatially autocorrelated training and validation samples inflate performance assessment of convolutional neural networks. *ISPRS Open Journal of Photogrammetry and Remote Sensing*. | Peer-reviewed |
-| 3 | Karasiak, N., Dejoux, J.-F., Monteil, C., & Sheeren, D. Spatial dependence between training and test sets: another pitfall of classification accuracy assessment in remote sensing. *Machine Learning*, 111. DOI 10.1007/s10994-021-05972-1 | Peer-reviewed |
-| 4 | Kapoor, S., & Narayanan, A. (2023). Leakage and the reproducibility crisis in machine-learning-based science. *Patterns*. | Peer-reviewed |
+| 1 | Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. *Ecography*, 40(8), 913–929. DOI 10.1111/ecog.02881 | Peer-reviewed |
+| 2 | Kattenborn, T., Schiefer, F., Frey, J., Feilhauer, H., Mahecha, M. D., & Dormann, C. F. (2022). Spatially autocorrelated training and validation samples inflate performance assessment of convolutional neural networks. *ISPRS Open Journal of Photogrammetry and Remote Sensing*, 5, 100018. | Peer-reviewed |
+| 3 | Karasiak, N., Dejoux, J.-F., Monteil, C., & Sheeren, D. (2022). Spatial dependence between training and test sets: another pitfall of classification accuracy assessment in remote sensing. *Machine Learning*, 111, 2715–2740. DOI 10.1007/s10994-021-05972-1 | Peer-reviewed |
+| 4 | Kapoor, S., & Narayanan, A. (2023). Leakage and the reproducibility crisis in machine-learning-based science. *Patterns*, 4(9), 100804. | Peer-reviewed |
 | 5 | Sechidis, K., Tsoumakas, G., & Vlahavas, I. (2011). On the Stratification of Multi-Label Data. *ECML PKDD*, LNCS 6913. | Peer-reviewed |
 | 6 | Szymański, P., & Kajdanowicz, T. (2017). A Network Perspective on Stratification of Multi-Label Data. *PMLR* 74. | Workshop |
 | 7 | Patil, P., Jain, A., & Krishnan, A. (2026). Beyond the Performance Illusion: Structure-Aware Stratified Partitioning and Curriculum Distributionally Robust Optimization for Spatially Correlated Domains. arXiv:2607.02055. | **Preprint — not peer-reviewed** |
@@ -267,8 +278,9 @@ problem across 294 papers in 17 fields. [5] and [6] are the established treatmen
 multi-label stratification and justify §2.3. [7] is the closest analogue to the combined
 method — its Structure-Aware Stratified Partitioning enforces the same two principles
 (indivisible "atomic units" sharing a metadata key, plus preserved class distribution)
-and, on VisDrone with Ultralytics YOLO, reports random-split val/test mAP of 38.0/29.1
-against 30.6/29.2 under structured partitioning. **It is a preprint; cite it as
+and, on VisDrone with Ultralytics YOLOv8n (its Table 1, both rows plain ERM training),
+reports val/test mAP of 38.0/29.1 under a random split against 30.6/29.2 under its
+structured partitioning. **It is a preprint; cite it as
 supporting evidence, never as sole authority.**
 
 Note on [7]: the grouped split scores *lower* on validation. That is the intended

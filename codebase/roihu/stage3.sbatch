@@ -23,7 +23,7 @@
 # safe and cheap -- a finalist whose replication/trial_XXXX.json already exists
 # is skipped unless --force.
 
-#SBATCH --account=project_2020497
+#SBATCH --account=project_XXXXXXX
 #SBATCH --job-name=rs-stage3
 #SBATCH --partition=gpumedium
 #SBATCH --time=04:00:00
@@ -32,7 +32,7 @@
 #SBATCH --cpus-per-task=72
 #SBATCH --gres=gpu:gh200:1
 #SBATCH --array=0-4
-#SBATCH --output=/scratch/project_2020497/tune-optuna/logs/stage3-%A_%a.out
+#SBATCH --output=/scratch/project_XXXXXXX/tune-optuna/logs/stage3-%A_%a.out
 
 set -uo pipefail
 
@@ -41,7 +41,7 @@ cd "$HOME/roadsight/codebase" || exit 1
 
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
-STUDY_ROOT=/scratch/project_2020497/tune-optuna
+STUDY_ROOT=/scratch/project_XXXXXXX/tune-optuna
 export WANDB_DIR="$STUDY_ROOT/wandb/stage3_${SLURM_ARRAY_TASK_ID}"
 mkdir -p "$WANDB_DIR"
 

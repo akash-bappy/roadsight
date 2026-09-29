@@ -1,98 +1,89 @@
-# Skip all WandB folders
-**/wandb/
+# Order matters: git applies the LAST matching pattern, so every `!` re-include
+# below sits after the broad rule it carves an exception out of.
 
-**/run/
-
-*.zip
-*.tar.gz
-
-
-# ...except the deployment checkpoint. bench/ is copied to the Pi / Jetson as a
-# unit, so the weights the edge numbers were produced with have to travel with
-# the script that produced them. Anchored with a leading slash so it matches
-# exactly this file and not a best.pt anywhere else.
-!/codebase/bench/best.pt
-*.cache 
-# Ultralytics writes this into the cwd during benchmark()
-benchmarks.log
+# --- Python / editor / OS ---------------------------------------------------
 __pycache__/
-.draft/
-.figure/
 .venv/
 .venv-*/
-.wacv/
+*.DS_Store
+
 # Secrets (codebase/.env holds the Roboflow API key); the template is tracked
 .env
 !.env.example
+*.pub
 
-
-*.DS_Store
-
-/images/
-
+# --- Local scratch ------------------------------------------------------------
+.draft/
+.figure/
+.wacv/
 # Local-dev convenience symlink to the sibling WACV paper repo (../RoadSight-WACV2027).
 # Never track this: it dangles on the Pages build runner, which only checks out this
 # repo, and broke the Pages artifact upload when it was briefly committed.
 /wacv
-# /codebase/wandb
 
-# Generated symlink trees -- rebuild with kfold_split.py / season_split.py
+# Raw DJI captures (20 MP originals with full XMP telemetry, incl. GPS). Only the
+# resized, metadata-stripped copies under codebase/data/ are released.
+/images/
+
+*.zip
+*.tar.gz
+
+# --- Training / experiment output -------------------------------------------
+**/wandb/
+**/run/
+**/runs/
+# TensorBoard event streams written by the Ray Tune driver
+**/events.out.tfevents.*
+*.log
+# Ultralytics writes this into the cwd during benchmark()
+benchmarks.log
+# Ultralytics label caches (data/*/labels.cache)
+*.cache
+
+# --- Dataset derivatives -----------------------------------------------------
+# Generated symlink trees -- rebuild with kfold_split.py / season_split.py / loso_split.py
 /codebase/data/folds
 /codebase/data/season
 /codebase/data/loso
+# Ultralytics `cache: disk` writes one .npy beside every image (2.3 GB for this
+# dataset). Derived data, rebuilt on demand, and it lands inside data/*/images/
+# where it would otherwise be picked up by `git add -A`.
+codebase/data/**/*.npy
 
-
-# IGNORE MODELs 
+# --- Model weights and exports ----------------------------------------------
 *.pt
 *.engine
 *.mnn
 *.onnx
 *.pb
+*.pte
+*.bin
 *.torchscript
 **/best_ncnn_model/
 **/best_saved_model/
-calibration_image_sample_data_20x128x128x3_float32.npy
-*.pte
-*.bin
 **/best_openvino_model/
-**/best_executorch_model/
 **/best_int8_openvino_model/
+**/best_executorch_model/
 **/yolo26n_ncnn_model
 **/yolo26n_saved_model
+calibration_image_sample_data_20x128x128x3_float32.npy
 
-# Ultralytics `cache: disk` writes one .npy beside every image (2.3 GB for this
-# dataset). Derived data, rebuilt on demand, and it lands inside data/*/images/
-# where it would otherwise be picked up by `git add -A`.
-codebase/data/**/*.npy
-*.pub
-**/runs/
-**/run/
+# ...except the deployment checkpoint. bench/ is copied to the Pi / Jetson as a
+# unit, so the weights the edge numbers were produced with have to travel with
+# the script that produced them. Anchored with a leading slash so it matches
+# exactly this file and not a best.pt anywhere else. Must stay BELOW `*.pt`.
+!/codebase/bench/best.pt
 
-*.log
-# --- Derived run artefacts (added while syncing the tuning results) ----------
-# Graphify's AST cache: 386 files that churn on every /graphify run. The graph
-# outputs themselves (graph.json, GRAPH_REPORT.md, manifest.json, cost.json)
-# stay tracked -- only the content-addressed cache is ignored.
+# --- Graphify ------------------------------------------------------------------
+# Content-addressed AST cache: churns on every /graphify run. The root graph
+# outputs (graph.json, GRAPH_REPORT.md, manifest.json, cost.json) stay tracked.
 graphify-out/cache/
+# The codebase-scoped graph is a local working copy only.
+/codebase/graphify-out/
 
-# Ultralytics writes these beside every training run: 218 MB of the 227 MB
-# under codebase/tune/result, all regenerated from the run itself. The screening
-# and tuning summary plots (effects_halfnormal.png, tune_fitness.png,
-# tune_scatter_plots.png) are deliberately NOT matched here and stay tracked.
-**/train_batch*.jpg
-**/val_batch*.jpg
-**/labels.jpg
-**/labels_correlogram.jpg
-**/multitrain_results.png
-**/results.png
-**/confusion_matrix.png
-**/confusion_matrix_normalized.png
-**/BoxF1_curve.png
-**/BoxP_curve.png
-**/BoxR_curve.png
-**/BoxPR_curve.png
-
-# TensorBoard event streams written by the Ray Tune driver
-**/events.out.tfevents.*
-codebase/bench/best_int8_openvino_model/best.xml
-codebase/bench/best_int8_openvino_model/metadata.yaml
+# --- Private, kept local only ---------------------------------------------------
+# Venue planning, the old restructuring notes and correspondence with the compute
+# centre name the authors; they stay out of the repository during double-blind review.
+/publication_plan.md
+/todo.md
+/codebase/roihu/bu_request_email.md

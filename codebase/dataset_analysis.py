@@ -677,7 +677,8 @@ def build_tag_stats(instances_by_split, split_stats, common_w=0, common_h=0):
 def build_geography_stats(instances_by_split):
     """Cross-tabulate capture site and flight altitude against splits and classes.
 
-    Both come from the DJI XMP still embedded in the frames, via data/metadata.json.
+    Both come from the DJI XMP telemetry recorded in data/metadata.json (the released
+    frames themselves no longer embed it).
     Coverage is partial -- 394 of 702 images carry a packet, the rest none at all --
     so `covered_images` is reported alongside and every share below is a share of
     the covered subset. Returns {} when the manifest is absent, which is the honest
@@ -2772,8 +2773,8 @@ def add_table_figures(figures, report, raw, plt):
                  "share of the frame; per-class medians are in the JSON.")
 
     # --- 1c. Capture geography -----------------------------------------------
-    # Where the frames were shot and how high, from the DJI XMP the ingest resize
-    # left intact. It carries two things the season table cannot: whether the
+    # Where the frames were shot and how high, from the DJI XMP telemetry recorded in
+    # metadata.json. It carries two things the season table cannot: whether the
     # dataset covers several intersections or re-photographs one, and whether a
     # site's frames are spread across the splits -- the split is stratified on
     # season and foreground/background only, so nothing prevents train and test

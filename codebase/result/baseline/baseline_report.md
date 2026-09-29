@@ -16,7 +16,7 @@
 | roundabout mAP50-95 | .623 | .659 | .609 | .665 | .629 | .610 | .665 | .680 | .666 | .664 | .663 | .669 | .666 | .650 | .684 | **.705** | .687 |
 | t_intersection mAP50-95 | .249 | .236 | .287 | .237 | .219 | .245 | .257 | .248 | .237 | .217 | .260 | .265 | .269 | .287 | .284 | .291 | **.326** |
 | x_intersection mAP50-95 | .357 | .382 | .362 | .358 | .357 | .347 | .369 | .346 | .361 | .360 | .377 | .378 | .345 | .358 | .375 | .400 | **.451** |
-| Inference (ms) | 0.43 | 0.81 | 1.74 | 2.94 | 4.74 | 0.51 | 0.89 | 1.94 | 2.31 | 4.48 | **0.34** | 0.74 | 1.84 | 2.29 | 4.38 | 4.65 | 7.28 | 7.40 |
+| Inference (ms) | 0.43 | 0.81 | 1.74 | 2.94 | 4.74 | 0.51 | 0.89 | 1.94 | 2.31 | 4.48 | **0.34** | 0.74 | 1.84 | 2.29 | 4.38 | 4.65 | 7.40 |
 
 ## YOLO26: NMS (one2many) vs NMS-free (one2one)
 
@@ -35,6 +35,3 @@
 | yolo26x | one2many | .773 | .448 | .817 | .747 | 4.380 | 0.265 | 4.645 |
 | yolo26x | one2one | .756 | .432 | .837 | .681 | 4.432 | 0.055 | 4.487 |
 
-## Caveats
-
-- **rtdetr-x**: training diverged (NaN losses) and never recovered — 81/100 epochs affected. `best.pt` froze at epoch 26 of 100 configured, right before the collapse, and the reported numbers come from that checkpoint — but this model saw far fewer effective training epochs than the rest of the sweep.

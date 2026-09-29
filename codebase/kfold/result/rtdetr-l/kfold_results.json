@@ -3,7 +3,7 @@
   "arm": "rtdetr-l",
   "design": "one-arm K-fold: the baseline recipe trained on K site-grouped folds, every checkpoint scored on one held-out test split common to all folds. No comparison arm; hyperparameter search is out of scope.",
   "model": "rtdetr-l",
-  "recipe_source": "/home/akashshingha/roadsight/codebase/train/train.yaml",
+  "recipe_source": "/path/to/roadsight/codebase/train/train.yaml",
   "resolved_recipe": {
     "cache": true,
     "close_mosaic": 0,

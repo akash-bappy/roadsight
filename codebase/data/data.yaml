@@ -6,6 +6,6 @@ nc: 3
 names: ['roundabout', 't_intersection', 'x_intersection']
 
 roboflow:
-  workspace: polesight
+  workspace: anonymous-workspace
   project: roadsight
   version: 8

@@ -28,7 +28,7 @@
 # Cost: 32 rows x 5 folds = 160 fold-trains x 19.9 BU = ~3,200 BU. Fixed in
 # advance -- unlike the search, it cannot overrun.
 
-#SBATCH --account=project_2020497
+#SBATCH --account=project_XXXXXXX
 #SBATCH --job-name=rs-pb
 #SBATCH --partition=gpumedium
 # One row is 5 sequential fold-trains at ~6 min each (measured, batch 32), so
@@ -42,7 +42,7 @@
 #SBATCH --gres=gpu:gh200:1
 # 32 rows, at most 16 at once (gpumedium caps at MaxNodes=4 = 16 GH200s).
 #SBATCH --array=0-31%16
-#SBATCH --output=/scratch/project_2020497/tune-optuna/logs/pb-%A_%a.out
+#SBATCH --output=/scratch/project_XXXXXXX/tune-optuna/logs/pb-%A_%a.out
 
 set -uo pipefail
 
@@ -52,7 +52,7 @@ cd "$HOME/roadsight/codebase" || exit 1
 # Read once when the CUDA allocator initialises, same as train.py:17.
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
-STUDY_ROOT=/scratch/project_2020497/tune-optuna
+STUDY_ROOT=/scratch/project_XXXXXXX/tune-optuna
 export WANDB_DIR="$STUDY_ROOT/wandb/pb_${SLURM_ARRAY_TASK_ID}"
 mkdir -p "$WANDB_DIR"
 

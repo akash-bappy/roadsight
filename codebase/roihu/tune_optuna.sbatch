@@ -15,7 +15,7 @@
 # Submit from codebase/ (the script cd's there itself, but the relative paths in
 # the examples above assume it).
 
-#SBATCH --account=project_2020497
+#SBATCH --account=project_XXXXXXX
 #SBATCH --job-name=rs-optuna
 #SBATCH --partition=gpumedium
 #SBATCH --time=36:00:00
@@ -31,7 +31,7 @@
 # %16 throttle: gpumedium caps at MaxNodes=4, i.e. 16 GH200s. Raising the array
 # width past that just queues.
 #SBATCH --array=0-15%16
-#SBATCH --output=/scratch/project_2020497/tune-optuna/logs/optuna-%A_%a.out
+#SBATCH --output=/scratch/project_XXXXXXX/tune-optuna/logs/optuna-%A_%a.out
 
 set -uo pipefail   # NOT -e: the respawn loop inspects exit codes deliberately
 
@@ -44,7 +44,7 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 # Per-worker W&B staging. A shared .wandb directory under 16 concurrent writers
 # on Lustre is a contention problem, and offline runs are just directories -- one
 # per worker costs nothing and keeps `wandb sync` able to walk them independently.
-STUDY_ROOT=/scratch/project_2020497/tune-optuna
+STUDY_ROOT=/scratch/project_XXXXXXX/tune-optuna
 export WANDB_DIR="$STUDY_ROOT/wandb/worker_${SLURM_ARRAY_TASK_ID}"
 mkdir -p "$WANDB_DIR"
 

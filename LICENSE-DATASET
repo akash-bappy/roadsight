@@ -31,8 +31,8 @@ The licensor cannot revoke these freedoms as long as you follow the licence term
 ## How to attribute
 
 > RoadSight: a multi-season UAV dataset for road intersection detection.
-> Akash Shingha Bappy, Siva Ariram, Timo Mäenpää and Juha Röning.
-> Licensed under CC BY 4.0. <https://github.com/akashshingha850/roadsight>
+> Anonymous authors (withheld for double-blind review).
+> Licensed under CC BY 4.0.
 
 If you use the dataset in academic work, please also cite the paper — see the
 Citation section of [README.md](README.md).
@@ -43,7 +43,8 @@ Citation section of [README.md](README.md).
   intended to identify people or vehicles, and no such annotations exist.
 - **GPS coordinates are deliberately withheld.** DJI XMP telemetry was read during
   preparation and clustered at 75 m into 62 capture sites; only the opaque site id is
-  released. Do not attempt to re-derive precise capture locations.
+  released, and the released JPEGs carry no EXIF/XMP metadata. Do not attempt to
+  re-derive precise capture locations.
 - Redistribution of the dataset must preserve these notes.
 
-Copyright (c) 2026 Akash Shingha Bappy, Siva Ariram, Timo Mäenpää and Juha Röning.
+Copyright (c) 2026 the RoadSight authors (withheld for double-blind review).

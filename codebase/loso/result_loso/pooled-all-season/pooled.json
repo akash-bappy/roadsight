@@ -1,6 +1,6 @@
 {
   "summer": {
-    "data": "/home/akashshingha/roadsight/codebase/data/loso/summer/data_matched.yaml",
+    "data": "/path/to/roadsight/codebase/data/loso/summer/data_matched.yaml",
     "end2end": true,
     "images": 126,
     "instances": 330,
@@ -72,7 +72,7 @@
     }
   },
   "winter": {
-    "data": "/home/akashshingha/roadsight/codebase/data/loso/winter/data_matched.yaml",
+    "data": "/path/to/roadsight/codebase/data/loso/winter/data_matched.yaml",
     "end2end": true,
     "images": 120,
     "instances": 232,
@@ -144,7 +144,7 @@
     }
   },
   "autumn": {
-    "data": "/home/akashshingha/roadsight/codebase/data/loso/autumn/data_matched.yaml",
+    "data": "/path/to/roadsight/codebase/data/loso/autumn/data_matched.yaml",
     "end2end": true,
     "images": 193,
     "instances": 370,

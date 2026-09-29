@@ -5,7 +5,7 @@ it costs in billing units, and the order the pre-flight steps have to happen in.
 
 Assumes [`roihu_setup.md`](roihu_setup.md) §§1-7 — SSH and the 24 h certificate,
 VSCode Remote-SSH, the GitHub key, the dataset, `module load python-pytorch/2.10`,
-the partition table, and `--account=project_2020497`. None of that is repeated
+the partition table, and `--account=project_XXXXXXX`. None of that is repeated
 here.
 
 ---
@@ -299,12 +299,12 @@ wandb login --verify
 ```
 
 **4. Point the output at /scratch.** `$HOME` is a 15 GB quota; a fold-averaged
-search writes tens of GB of checkpoints. `/scratch/project_2020497` is 250 GB and
+search writes tens of GB of checkpoints. `/scratch/project_XXXXXXX` is 250 GB and
 shared across compute nodes, which the study journal also requires.
 
 ```bash
-mkdir -p /scratch/project_2020497/tune-optuna/logs
-mkdir -p run && ln -sfn /scratch/project_2020497/tune-optuna run/tune-optuna
+mkdir -p /scratch/project_XXXXXXX/tune-optuna/logs
+mkdir -p run && ln -sfn /scratch/project_XXXXXXX/tune-optuna run/tune-optuna
 ```
 
 > `/scratch` has a **180-day cleanup**. Copy `study_summary.json`,
@@ -364,7 +364,7 @@ python3 tune/tune_optuna.py --export
 Then clean up:
 
 ```bash
-rm -rf /scratch/project_2020497/tune-optuna/RoadSight-optuna-yolo11s-smoke
+rm -rf /scratch/project_XXXXXXX/tune-optuna/RoadSight-optuna-yolo11s-smoke
 ```
 
 ---
@@ -394,7 +394,7 @@ replays the journal and continues. There is no resume flag. To start clean, chan
 ```bash
 python3 tune/tune_optuna.py --create-only     # counts by state + best so far
 squeue --me
-tail -f /scratch/project_2020497/tune-optuna/logs/optuna-*_0.out
+tail -f /scratch/project_XXXXXXX/tune-optuna/logs/optuna-*_0.out
 ```
 
 **Why the script respawns itself.** Ultralytics accumulates module-level state
@@ -421,7 +421,7 @@ writers on Lustre is a contention problem.
 Upload from the login node when the job finishes:
 
 ```bash
-wandb sync /scratch/project_2020497/tune-optuna/wandb/worker_*/offline-run-*
+wandb sync /scratch/project_XXXXXXX/tune-optuna/wandb/worker_*/offline-run-*
 ```
 
 Every trial is one run, grouped under the study name, so the whole search reads as
@@ -461,7 +461,7 @@ says so. Given `tuning.md` §2.2, expect to see that message and take it serious
 
 ```bash
 sbatch -p gpuinteractive -t 02:00:00 --gres=gpu:gh200:1 \
-       --account=project_2020497 --wrap \
+       --account=project_XXXXXXX --wrap \
        "module load python-pytorch/2.10 && cd \$HOME/roadsight/codebase && \
         python3 tune/tune_optuna.py --verify"
 ```

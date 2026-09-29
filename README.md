@@ -1,14 +1,15 @@
 # RoadSight
 
+> **Anonymized for double-blind review.** Author names, affiliations, acknowledgments and
+> links that would identify them are withheld until the review concludes.
+
 **A multi-season UAV dataset for real-time road intersection detection on edge devices.**
 
 RoadSight is drone imagery of road junctions captured across three seasons,
 annotated for three intersection types, and paired with a detector small enough to run
 on a Jetson Orin or a Raspberry Pi 5. This repository holds the dataset preparation,
 training, cross-validation and on-device benchmarking code, plus the project page
-published at <https://akashshingha850.github.io/roadsight/>.
-
-The work is part of a thesis; the manuscript itself lives in a separate repository.
+(`index.html`).
 
 ---
 
@@ -21,8 +22,6 @@ roadsight/
 ├── static/              assets for the project page
 ├── .github/workflows/   Pages deployment — publishes only index.html + static/
 ├── graphify-out/        generated knowledge graph of the codebase
-├── todo.md              dataset restructuring log and the annotation policy
-<!-- ├── publication_plan.md  target venues, their rules, and the route to submission -->
 ├── LICENSE              AGPL-3.0 — the code
 └── LICENSE-DATASET      CC BY 4.0 — the imagery, annotations and metadata
 ```
@@ -57,8 +56,9 @@ codebase/
 | test | 229 | | winter | 386 |
 
 147 of the images are background negatives with no boxes. GPS is read from the DJI XMP
-packet and clustered at 75 m into **62 capture sites**; coordinates are then withheld
-from the released manifest, only the site id survives.
+packet and clustered at 75 m into **62 capture sites**; coordinates are then withheld:
+the released manifest keeps only the site id, and the released JPEGs carry no EXIF/XMP
+(stripped losslessly at preparation time, pixels untouched).
 
 The split is grouped by site and stratified on season × foreground/background. This is
 load-bearing rather than cosmetic: the aircraft orbits a junction and captures tens of
@@ -71,10 +71,11 @@ method, the invariants it verifies at build time, and the literature behind it.
 
 `yolo26n` with the one2many (NMS) head, chosen against a predeclared rule from a 17-config
 Stage 0 sweep over YOLOv8, YOLO11, YOLO26 and RT-DETR
-([codebase/result/model_selection.md](codebase/result/model_selection.md)). It reaches 93%
-of `rtdetr-l`'s test mAP50-95 (.433 vs .465) at 13% of its end-to-end latency and 5% of
-its GFLOPs (5.8 vs 108.0), and it sits ahead of every YOLOv8 and YOLO11 variant at any
-scale. The full comparison table is in
+([codebase/result/model_selection.md](codebase/result/model_selection.md)). The accuracy
+ceiling is `rtdetr-x` (.488 test mAP50-95); `yolo26n` reaches 89% of that (.433) at 8% of its
+workstation latency and 2.5% of its GFLOPs (5.8 vs 232.3), 93% of `rtdetr-l` (.465), and it
+sits ahead of every YOLOv8 and YOLO11 variant at any scale. `rtdetr-x`'s number is from a
+re-run: its first run diverged under an identical effective recipe. The full comparison table is in
 [codebase/result/baseline/baseline_report.md](codebase/result/baseline/baseline_report.md).
 
 ## Results
@@ -93,28 +94,32 @@ images, LOSO loses **.081 to .318 mAP50-95** depending on the held-out season, w
 winter. Season generalisation, not pooled accuracy, is the open problem in this dataset.
 → [codebase/loso/result_loso/table_loso_results.md](codebase/loso/result_loso/table_loso_results.md)
 
-**Edge benchmark.** All three boards were re-run on 2026-09-18/19 against one checkpoint
-(`best.pt`, md5 `7dc03b7fa9b5`), 640x640, batch 1, scored on the held-out test split, each
-board locked to a known power mode with its state recorded before and after. TensorRT on
-the Orin NX reaches **3.7 ms/im (270 FPS) at FP16** with no accuracy cost (mAP50-95 .4299
-vs .4297 at FP32); the Orin Nano reaches 4.69 ms (213 FPS) on the same pair. The Pi 5 has
-no GPU path — its best is **NCNN FP32 at 65.6 ms (15.3 FPS)**. INT8 is not worth it here: it
-saves 0.4 ms on the NX and is 0.2 ms *slower* than FP16 on the Nano, while costing
-.049 and .040 mAP50-95 respectively.
+**Edge benchmark.** Orin NX (2026-09-22), Orin Nano and Raspberry Pi 5 (2026-09-23),
+one checkpoint (`best.pt`, md5 `7dc03b7fa9b5`), 640x640, batch 1, mAP on the held-out test
+split. Latency is **end to end** (preprocess + inference + NMS) over 3 timed passes of 64
+frames after 50 warmup frames, clocks pinned and board state recorded before and after.
+TensorRT FP16 is the fastest pair on both Jetsons: **10.20 ms (98 FPS) on the Orin NX**
+and **11.60 ms (86 FPS) on the Orin Nano**, of which 3.5 and 3.9 ms are the network
+itself, at no accuracy cost (mAP50-95 .4296 vs .4297 at FP32 on the NX). The Pi 5 has no
+GPU path. Its fastest pair is **NCNN FP16 at 65.8 ms (15.2 FPS)**, but NCNN cannot export
+the in-graph NMS, so its mAP is not comparable with the other rows. The fastest Pi pair
+on the same NMS path as the Jetson rows is MNN FP16 at 90.5 ms (11.1 FPS). TensorRT INT8
+is not worth it here: it is 0.4 ms (NX) and 0.2 ms (Nano) *slower* than FP16 end to end
+and costs .040 mAP50-95.
 → [codebase/bench/result/](codebase/bench/result/) for the per-board tables,
 [codebase/bench/bench.md](codebase/bench/bench.md) for the protocol.
 
-Each board ran at its own maximum power mode (NX 40W, Nano 25W), so those two numbers
-answer "what does this board deliver", not "which silicon is faster". Every figure is a
-single export-and-validate per pair: no warmup, no repeats, so no variance. Treat the
-ordering as sound and any individual millisecond as approximate.
-The 2026-08-24 and 08-25/26 sweeps remain withdrawn and must not be quoted;
-[codebase/bench/result/README.md](codebase/bench/result/README.md) records why.
+Both Jetsons ran in MAXN SUPER, so the two numbers answer "what does this board
+deliver", not "which silicon is faster". Accuracy is a single validation pass per pair,
+and the Pi recorded a throttling event somewhere in its sweep (`0x0` before, `0xe0000`
+after). [codebase/bench/result/README.md](codebase/bench/result/README.md) lists what the
+reports do and do not support, why the 2026-08-24 and 08-25/26 sweeps were withdrawn, and
+what the 09-18/19 sweep they replaced got wrong.
 
 ## Getting started
 
 ```bash
-git clone https://github.com/akashshingha850/roadsight.git
+# download and unpack the repository from the anonymous link, then:
 cd roadsight/codebase
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -146,12 +151,10 @@ locked to a known power mode first — see the benchmark section of
   gitignored. Rebuild them; do not commit them.
 - `codebase/bench/best.pt` is the one checkpoint the repo tracks, because `bench/` is
   copied to the board as a unit. All other weights are ignored.
-<!-- - **Where this is going.** [publication_plan.md](publication_plan.md) holds the venue
-  rules (IEEE IV 2027 and T-ITS), what each one allows for supplementary material and
-  code release, and the work still outstanding before either submission. -->
-- `tune/` is empty in the current tree. The hyperparameter search described in
-  [codebase/readme.md](codebase/readme.md) and in the Roihu Slurm scripts is not checked
-  in yet.
+- **No tuning.** Every reported number uses the baseline recipe from
+  `codebase/train/train.yaml`; hyperparameter search is out of scope. `codebase/roihu/`
+  keeps the cluster launchers from an earlier tuning phase as a record only; the search
+  code they call was removed with `tune/`.
 
 ## License
 
@@ -182,26 +185,17 @@ commercially — with attribution. GPS coordinates are withheld by design; see
 If you use the dataset or the code, please cite:
 
 ```bibtex
-@misc{bappy2026roadsight,
+@misc{anonymous2026roadsight,
   title        = {RoadSight: A Multi-Season UAV Dataset for Real-Time Road
                   Intersection Detection on Edge Devices},
-  author       = {Bappy, Akash Shingha and Ariram, Siva and
-                  M{\"a}enp{\"a}{\"a}, Timo and R{\"o}ning, Juha},
+  author       = {Anonymous},
   year         = {2026},
-  howpublished = {\url{https://github.com/akashshingha850/roadsight}},
-  note         = {Dataset and code. Accompanying paper in preparation.}
+  note         = {Dataset and code. Under double-blind review.}
 }
 ```
 
-Replace this entry with the published paper once one exists — see
-[publication_plan.md](publication_plan.md) for the target venues.
+Replace this entry with the published paper once one exists.
 
 ## Acknowledgments
 
-[Ultralytics](https://github.com/ultralytics/ultralytics) for YOLO, [Weights &
-Biases](https://wandb.ai/) for experiment tracking, [Roboflow](https://roboflow.com/) for
-annotation hosting, and CSC — IT Center for Science, Finland for Roihu compute.
-
-## Contact
-
-Open an issue on this repository.
+Omitted for double-blind review.

@@ -175,6 +175,44 @@ def image_telemetry(path: Path) -> dict[str, object]:
     return row
 
 
+# APP1 carries both EXIF and XMP -- on a DJI frame that is GPS, capture time and the
+# aircraft's serial-derived PhotoDiff. APP13 is Photoshop/IPTC. JFIF (APP0), ICC
+# (APP2) and every coding segment are kept.
+_STRIPPED_MARKERS = {0xE1, 0xED}
+
+
+def strip_jpeg_metadata(src: Path, dst: Path) -> bool:
+    """Copy a JPEG to dst without its EXIF/XMP/IPTC segments. True if any were dropped.
+
+    Segment-level surgery, not a re-encode: everything from start-of-scan onward is
+    copied byte for byte, so the decoded pixels -- and with them every label and
+    every reported metric -- are identical to the source. The manifest withholds
+    lat/lon by design, and that is worthless if the released JPEG still embeds them.
+    The telemetry this discards has already been read into metadata.json from the
+    images/ original, which is where resolve_telemetry() looks.
+    """
+    data = Path(src).read_bytes()
+    if data[:2] != b"\xff\xd8":
+        raise ValueError(f"{src}: not a JPEG (no SOI marker)")
+    out, i, dropped = bytearray(data[:2]), 2, False
+    while i < len(data):
+        if data[i] != 0xFF:
+            raise ValueError(f"{src}: malformed JPEG, expected a marker at byte {i}")
+        marker = data[i + 1]
+        if marker == 0xDA:  # start of scan: entropy-coded data follows, copy verbatim
+            out += data[i:]
+            break
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        segment = data[i:i + 2 + length]
+        if marker in _STRIPPED_MARKERS:
+            dropped = True
+        else:
+            out += segment
+        i += 2 + length
+    Path(dst).write_bytes(bytes(out))
+    return dropped
+
+
 # --------------------------------------------------------------------------- #
 # Derived fields
 # --------------------------------------------------------------------------- #
@@ -370,6 +408,12 @@ def resolve_telemetry(
         values = image_telemetry(image_index[stem])
         if values.get("geo_source") == "xmp":
             telemetry[stem] = values
+            # Cache direct readings too. data/ copies are stripped of XMP on release
+            # (strip_jpeg_metadata), so a later --metadata-only run over data/ would
+            # otherwise find nothing for exactly these images.
+            if cache.get(stem, {}).get("telemetry") != values:
+                cache[stem] = {"stamp": "direct", "telemetry": values}
+                fetched += 1
             continue
 
         row = log.get(stem)
