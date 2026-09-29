@@ -7,14 +7,21 @@ file says how to regenerate each result and where it lands. Run everything from
 ## Setup
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # the runs of record used Python 3.12
-pip install -r requirements.txt
-wandb login                                            # optional, run logging only
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt          # direct dependencies, exact versions
+# or: pip install -r requirements-lock.txt   (the full tested environment, 92 packages)
+wandb login                              # optional, run logging only
 ```
 
-Training needs an NVIDIA GPU. The model-zoo sweep ran on Ultralytics 8.4.131 and
-torch 2.13.0+cu130 on RTX 6000 Ada (48 GB). The k-fold and LOSO results do not record
-their environment; each edge report records its board's versions.
+Both files pin torch 2.13.0 (CUDA 13.0 build) and Ultralytics 8.4.131, the versions of the
+model-zoo sweep, which ran on RTX 6000 Ada (48 GB). Training needs
+an NVIDIA GPU with a driver that supports CUDA 13.0 (R580 or newer).
+
+A fresh Python 3.12 venv built from these pins was smoke-tested on 2026-09-29 (RTX 2080
+Ti): every module imports; the dataset counts match; `kfold_split.py --dry-run` builds
+a site-disjoint 5-fold partition and `loso_split.py --dry-run` rebuilds the published LOSO
+partitions exactly; the recipe resolves; the committed checkpoint re-scores on test; and
+one epoch of `train.yaml` training runs.
 
 The dataset is in [`data/`](data/README.md) as released. Do not run
 `dataset_prepare.py` to reproduce results: it re-splits the dataset.
@@ -79,8 +86,12 @@ dataset fingerprint. Two things to know when comparing:
   deterministic mode is warn-only, so a re-run matches within run-to-run noise
   (k-fold sd ≈ .016 mAP50-95), not to the last digit.
 - **`rtdetr-x`.** Its first run diverged (NaN from epoch ~27); the reported number is a
-  second run. That run's name mentions `lr1e4`, but it used `optimizer=auto`, under
-  which Ultralytics ignores `lr0`, so its effective recipe is the same.
+  second run. That run's name mentions `lr1e4`, optimizer 'adamw', and `mosaic 0` (the default is mosaic 0.5). 
+- **Edge-benchmark checkpoint.** `bench/best.pt` is a separate training run of the
+  `yolo26n` recipe (2026-09-16, Ultralytics 8.4.60, `cache: False`), not the model-zoo
+  checkpoint. On test it scores mAP50-95 .452 through `one2many` and .429 through
+  `one2one` (model-zoo `yolo26n`: .433 and .430). The edge reports' accuracy columns
+  describe this checkpoint.
 - **Test-split fingerprint.** The committed bench reports record
   `dataset.sha256 4ae89227…`. The released images were later stripped of embedded
   metadata without changing their pixels, so a fresh run reports `77a1ac6415c4…` for

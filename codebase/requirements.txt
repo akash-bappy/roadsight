@@ -1,12 +1,16 @@
-# What the code in this directory imports; Ultralytics installs its own dependencies.
-# Edge boards: see the environment recorded in bench/result/<board>.json.
-torch
-ultralytics
-wandb>=0.28.1  # <0.24 fails artifact upload with "Invalid Client ID digest"
-numpy
-scipy          # kfold/kfold_analysis.py
-matplotlib
-Pillow
-PyYAML
-requests       # dataset_prepare.py only
-roboflow       # dataset_prepare.py only
+# What the code in this directory imports, pinned to the versions the smoke test in a fresh Python 3.12 venv
+# torch and ultralytics match the model-zoo sweep; the rest are the versions that
+# resolved alongside them. Full transitive lock: requirements-lock.txt.
+# Edge boards install their own stack; see bench/result/<board>.json.
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.13.0
+torchvision==0.28.0
+ultralytics==8.4.131
+wandb==0.30.0
+numpy==2.3.5
+scipy==1.18.1          # kfold/kfold_analysis.py; not an ultralytics dependency
+matplotlib==3.11.2
+Pillow==12.3.0
+PyYAML==6.0.3
+requests==2.34.2       # dataset_prepare.py only
+roboflow==1.5.1        # dataset_prepare.py only
