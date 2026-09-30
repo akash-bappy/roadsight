@@ -11,7 +11,7 @@ CC BY 4.0 ([../../LICENSE-DATASET](../../LICENSE-DATASET)).
 | `{train,valid,test}/images/` | 960 × 640 JPEG (quality 75), Lanczos-downscaled from 5472 × 3648 DJI Phantom 4 RTK frames |
 | `{train,valid,test}/labels/` | YOLO format, one `class cx cy w h` line per box (normalised); an empty file is a background image |
 | `data.yaml` | Ultralytics dataset file: split paths and class names |
-| `metadata.json` | one record per image: split, season, Roboflow tags, capture site id (`location_id`), altitude, gimbal and flight yaw, capture time, camera model |
+| `metadata.json` | one record per image: split, season, Roboflow tags, capture site id (`location_id`), altitude, gimbal and flight yaw, camera model |
 | `tags.json` | season and Roboflow tags for every project image, including images outside the splits |
 
 Classes: `0 roundabout`, `1 t_intersection`, `2 x_intersection`. Season (`summer`,

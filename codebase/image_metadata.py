@@ -354,7 +354,8 @@ DECIMALS = {field: places for field, places in XMP_FIELDS.values()}
 # site, and eval_attributes.py already treats lat/lon as ungroupable. The resolver
 # still returns them (cluster_locations() takes coordinates, not ids), so this is a
 # manifest-schema decision, not a change to what is read out of the XMP packet.
-WITHHELD_FIELDS = ("lat", "lon")
+# Capture time is withheld as well: no split or evaluation needs it.
+WITHHELD_FIELDS = ("lat", "lon", "captured_at")
 MANIFEST_GEO_FIELDS = tuple(f for f in GEO_FIELDS if f not in WITHHELD_FIELDS)
 
 
