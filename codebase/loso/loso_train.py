@@ -647,6 +647,8 @@ def _domain_confounds(seasons: list[str]) -> list[str]:
            else 'No fold is campaign-disjoint, so every one of them trains on frames from '
                 'the flights its own test set came from.')
     ]
+    if not any(day(r) for r in rows):
+        out = []  # capture time is withheld from the release, so this caveat has no input
 
     # (2) the alt_band that moves most between a held-out season and its training pool.
     # Reported per fold at the single worst band: the full cross-tab belongs in the
