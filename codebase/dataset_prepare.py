@@ -107,6 +107,10 @@ TAGS_PATH = DATA_DIR / "tags.json"
 # explicit list, never derived from the tag vocabulary, since `bg`, `crosswalk` and
 # `issue` are tags too.
 SEASONS = ("summer", "winter", "autumn")
+# Roboflow review-workflow tags. They tracked annotation issues during labelling and
+# were all resolved, so they describe the annotation process rather than the images
+# and are not released.
+WORKFLOW_TAGS = ("issue", "resolved")
 # The search API caps a page at 250 however large a limit is requested.
 SEARCH_PAGE_LIMIT = 250
 # search_all() pages by offset over an ordering the backend does not keep stable,
@@ -355,7 +359,9 @@ def load_tags() -> dict[str, list[str]]:
     if not TAGS_PATH.exists():
         return {}
     try:
-        return json.loads(TAGS_PATH.read_text(encoding="utf-8")).get("tags", {})
+        raw = json.loads(TAGS_PATH.read_text(encoding="utf-8")).get("tags", {})
+        return {stem: [tag for tag in tags if tag not in WORKFLOW_TAGS]
+                for stem, tags in raw.items()}
     except (OSError, json.JSONDecodeError):
         print(f"warning: could not read {TAGS_PATH}; splitting without season strata")
         return {}
@@ -430,7 +436,7 @@ def project_tags_by_stem(project) -> dict[str, list[str]]:
     for row in fetch_project_images(project):
         stem = Path(row["name"]).stem
         merged.setdefault(stem, set()).update(row.get("tags") or [])
-    return {stem: sorted(tags) for stem, tags in sorted(merged.items())}
+    return {stem: sorted(tags - set(WORKFLOW_TAGS)) for stem, tags in sorted(merged.items())}
 
 
 def project_seasons_by_stem(project) -> dict[str, str]:
