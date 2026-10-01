@@ -1,0 +1,202 @@
+# =============================================================================
+# roadsight — K-fold cross-validation of the BASELINE recipe
+# =============================================================================
+#   python kfold_train.py                # every fold, train + evaluate
+#   python kfold_train.py --folds 0,3    # a subset (resume a killed sweep)
+#   python kfold_train.py --eval         # re-score existing checkpoints
+#   python kfold_analysis.py             # statistics + tables, no GPU
+#
+# WHAT THIS ANSWERS
+# -----------------
+# The baseline benchmark (result/baseline/baseline_report.md) reports every
+# model on ONE 70:15:15 partition. A single split gives a point and no error
+# bar, and the split-to-split standard deviation measured across that 17-run
+# sweep was 0.032 mAP50-95 -- large enough that most of the gaps in that table
+# are not resolvable. This experiment trains the SAME baseline recipe on five
+# site-grouped folds and reports mean, standard deviation and a confidence
+# interval, so the headline number the paper quotes carries its uncertainty.
+#
+# ONE ARM. There is no tuned arm and no comparison: hyperparameter search is
+# out of scope for this study. Anything that looks like a tuning claim does not
+# belong in this directory -- see ../readme.md.
+#
+# The folds come from kfold_split.py (site-grouped, stratified, symlinked):
+#   K=5, seed 42, w=0.5, 1187 pooled train+valid images, 229 test images held
+#   out of every fold, 0 capture sites spanning a fold boundary.
+# Rebuild them with `python kfold_split.py -k 5 --seed 42 --weight 0.5` before
+# changing anything here; kfold_train.py reads the tree, it does not create it.
+# =============================================================================
+
+common:
+
+  folds_dir: data/folds     # kfold_split.py's output. Each fold_i/data.yaml is
+                            # a drop-in --data argument: train/ and val/ trees
+                            # of relative symlinks plus the class block.
+
+  test_data: data/data.yaml # The held-out test split, and the ONLY place it is
+                            # used. It is not in any fold, so scoring all K
+                            # checkpoints on it gives K samples of the SAME
+                            # quantity — which is what makes a standard
+                            # deviation meaningful. See eval_splits below.
+
+  project: run/kfold-baseline
+                            # run/kfold-baseline/fold_i-seed_s/ per run. Named
+                            # for the arm so a future tuned sweep, if this
+                            # project ever runs one, cannot land in the same
+                            # tree and be aggregated together by accident.
+
+  device: 0                 # explicit: raises if CUDA is absent rather than
+                            # silently training on CPU.
+
+  min_batch: 16             # floor for the OOM-halving retry. The starting
+                            # batch is the recipe's (16) — it is not set here,
+                            # because it belongs to the recipe and this file
+                            # does not own the recipe.
+
+  seeds: [0]                # One run per (fold, seed). K folds x 1 seed = 5
+                            # runs.
+                            #
+                            # Folds and seeds measure DIFFERENT variances and
+                            # the analysis reports them apart: across folds at
+                            # fixed seed is data variance (which images you
+                            # trained on), across seeds at fixed fold is
+                            # optimisation variance (init, batch order, augment
+                            # draws). The 0.032 figure that motivated this run
+                            # is split-to-split, i.e. the first kind. Add
+                            # [0, 1, 2] if you also need the second — it
+                            # triples the wall clock and kfold_analysis.py
+                            # picks up the extra runs with no config change.
+
+  eval_splits: [test, val]  # ORDER IS THE REPORTING ORDER, and `test` leads
+                            # deliberately.
+                            #
+                            # THE HEADLINE NUMBER IS TEST. Per-epoch validation
+                            # runs on the fold's val images and that is what
+                            # selects best.pt (trainer.py:275 builds the loader
+                            # from `val` whenever a `val:` key exists, and it
+                            # cannot be redirected). Fold-val mAP is therefore
+                            # a SELECTION statistic, biased upward by however
+                            # many epochs it got to pick from — the same
+                            # argument train.yaml makes for the baseline sweep.
+                            # It is still recorded, and the analysis marks it
+                            # `selection_statistic: true`, because the val-test
+                            # gap per fold is itself a useful overfitting
+                            # readout and is reported as a paired contrast.
+
+  primary_head: one2many    # Which head the summary table quotes. Both are
+                            # always measured and stored per fold, and the
+                            # analysis reports the head difference as a paired
+                            # within-fold contrast.
+                            # one2many = NMS (end2end=False), one2one = NMS-free.
+
+# -----------------------------------------------------------------------------
+# RECIPE — read from train.yaml, never copied
+# -----------------------------------------------------------------------------
+# This experiment is only meaningful if the folds are trained with the SAME
+# recipe that produced the baseline table. A copied block would satisfy that on
+# the day it was written and silently stop the first time train.yaml changed,
+# and a k-fold run against a drifted recipe produces a number that means
+# nothing and looks exactly like a number that means something.
+#
+# So kfold_train.py READS train.yaml and resolves the recipe the way train.py
+# does -- `common` minus the keys train.py consumes, then the family overrides
+# on top (train/train.py:335-337). There is no second copy to drift from. The
+# resolved recipe is written into every run's summary, so what a fold actually
+# trained with is recoverable from the output alone.
+# -----------------------------------------------------------------------------
+recipe:
+  source: train/train.yaml
+  family: yolo26            # picks up `optimizer: MuSGD` from the family
+                            # overrides. Must match the model below.
+  variant: n                # yolo26n: the deployed model, and the one the
+                            # paper's efficiency argument is built on. At
+                            # 2.50 M params / 5.78 GFLOPs it is also the only
+                            # scale where 5 folds x 100 epochs is an overnight
+                            # run rather than a week.
+
+# -----------------------------------------------------------------------------
+# OVERRIDES — the only places this run deviates from the baseline recipe
+# -----------------------------------------------------------------------------
+# Every key here is a deliberate, justified deviation, and kfold_train.py
+# ABORTS if one of them touches a key that changes what is being measured
+# (optimizer, schedule, augmentation, resolution). Runtime-only keys are
+# allowed; anything else has to be argued in this comment first.
+# -----------------------------------------------------------------------------
+overrides:
+  plots: false              # 5 folds x full plot generation, none of which is
+                            # read. Affects artifacts only, not metrics.
+                            # `cache` is deliberately NOT here: it is set once in
+                            # train.yaml (`cache: ram`) and inherited, because it
+                            # changes mosaic sampling and so has to match the
+                            # baseline. See the comment there.
+  save_json: false
+  verbose: true
+
+# -----------------------------------------------------------------------------
+# ANALYSIS — what kfold_analysis.py computes
+# -----------------------------------------------------------------------------
+analysis:
+
+  result_dir: kfold/result-rtx4500  # JSON + Markdown + CSV. The JSON is the source of
+                            # record; the paper is authored from it.
+
+  alpha: 0.05
+
+  # NADEAU-BENGIO OVERLAP CORRECTION.
+  #
+  # This matters for a ONE-ARM result too, and that is easy to miss. The K fold
+  # scores are not independent draws: any two folds' training sets share
+  # (K-2)/(K-1) = 75% of their images at K=5, and on top of that all K
+  # checkpoints are scored on the SAME 229 test images. Both channels
+  # correlate the K scores positively, so the ordinary t interval
+  # `mean +/- t * s/sqrt(K)` is TOO NARROW and the confidence interval the
+  # paper quotes would be overconfident.
+  #
+  # Nadeau & Bengio (2003) -- whose paper is titled "Inference for the
+  # Generalization Error", i.e. exactly this problem, not only the two-arm case
+  # -- replace 1/K with (1/K + rho) in the variance of the mean.
+  #
+  # rho = n_val / n_train over the materialised folds. From
+  # data/folds/kfold_report.json: mean val 237.4, mean train 949.6 -> 0.2500.
+  # Rebuild the folds at a different K and this MUST be recomputed; 0.25 is
+  # correct for K=5 and for nothing else.
+  #
+  # At K=5, rho=0.25 the corrected interval is sqrt(0.45/0.2) = 1.50x wider
+  # than the naive one. Both are reported; the corrected one is what the paper
+  # quotes.
+  rho: 0.25
+
+  # Paired within-fold contrasts. Both are legitimate at one arm because both
+  # compare two readings of the SAME checkpoint, so the fold is a true block
+  # and no second training run is involved.
+  contrasts:
+    - id: head
+      description: NMS (one2many) vs NMS-free (one2one), same weights
+      split: test
+    - id: split
+      description: fold-val minus test, per fold — the overfitting readout
+      head: one2many
+
+  # Non-parametric interval on the fold mean, reported beside the t interval.
+  # At K=5 the t interval leans on a normality assumption that five points
+  # cannot support; the percentile bootstrap makes no such assumption. They
+  # usually agree, and a disagreement is worth seeing.
+  bootstrap:
+    resamples: 10000
+    seed: 42
+
+  # Reported as context, never as a threshold to test against. The 0.032 is the
+  # single-split spread across the 17-run baseline sweep — the figure that
+  # motivated this experiment and the one the paper should cite when it
+  # explains why a single split was not enough.
+  context:
+    single_split_noise_floor: 0.032
+    baseline_single_split_test:   # run/recipe/yolo26n, test split, one2many
+      mAP50: 0.779
+      mAP50-95: 0.433
+
+wandb:
+  project: RoadSight-kfold-baseline
+  job_type: kfold
+  summary_run: false        # one extra run holding the aggregate, so the
+                            # mean +/- std is in W&B and not only on disk

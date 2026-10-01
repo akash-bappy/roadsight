@@ -1,0 +1,83 @@
+{
+  "weights": "/path/to/roadsight/codebase/run/kfold-rtdetr-l-rtx4500/fold_4-seed_0/weights/best.pt",
+  "end2end": false,
+  "splits": {
+    "test": {
+      "metrics": {
+        "default": {
+          "mAP50-95": 0.43898558425055667,
+          "mAP50": 0.781143065764727,
+          "precision": 0.8472689382457581,
+          "recall": 0.7374600194215634,
+          "speed_ms": {
+            "preprocess": 0.3008586024117197,
+            "inference": 9.286262449304122,
+            "loss": 0.00021370243704084746,
+            "postprocess": 0.052473306509474994
+          },
+          "per_class": {
+            "roundabout": {
+              "precision": 0.96642,
+              "recall": 0.98214,
+              "mAP50": 0.98143,
+              "mAP50-95": 0.67542
+            },
+            "t_intersection": {
+              "precision": 0.69535,
+              "recall": 0.58257,
+              "mAP50": 0.59653,
+              "mAP50-95": 0.26768
+            },
+            "x_intersection": {
+              "precision": 0.88004,
+              "recall": 0.64767,
+              "mAP50": 0.76547,
+              "mAP50-95": 0.37386
+            }
+          },
+          "data": "/path/to/roadsight/codebase/data/data.yaml"
+        }
+      },
+      "selection_statistic": false
+    },
+    "val": {
+      "metrics": {
+        "default": {
+          "mAP50-95": 0.44322137395230177,
+          "mAP50": 0.7677724363126761,
+          "precision": 0.775522081050736,
+          "recall": 0.7360272146302537,
+          "speed_ms": {
+            "preprocess": 0.29753294469536107,
+            "inference": 9.285966381805522,
+            "loss": 0.00019784734615961374,
+            "postprocess": 0.049311678039730855
+          },
+          "per_class": {
+            "roundabout": {
+              "precision": 0.94752,
+              "recall": 1.0,
+              "mAP50": 0.9947,
+              "mAP50-95": 0.72082
+            },
+            "t_intersection": {
+              "precision": 0.59263,
+              "recall": 0.61193,
+              "mAP50": 0.60178,
+              "mAP50-95": 0.26653
+            },
+            "x_intersection": {
+              "precision": 0.78642,
+              "recall": 0.59615,
+              "mAP50": 0.70684,
+              "mAP50-95": 0.34231
+            }
+          },
+          "data": "/path/to/roadsight/codebase/data/folds/fold_4/data.yaml"
+        }
+      },
+      "selection_statistic": true
+    }
+  },
+  "primary_head": "default"
+}
