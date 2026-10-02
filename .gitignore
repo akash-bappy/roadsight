@@ -1,69 +1,36 @@
-# Order matters: git applies the LAST matching pattern, so every `!` re-include
-# below sits after the broad rule it carves an exception out of.
-
-# --- Python / editor / OS ---------------------------------------------------
+# Python / editor / OS
 __pycache__/
 .venv/
-.venv-*/
 *.DS_Store
-# Editor and assistant settings, graphify's scan config, and the GitHub Pages
-# deployment (workflow + .nojekyll): local or master-only, not part of the release
-# on this branch. master keeps its own .github/workflows/pages.yml.
 .vscode/
-.claude/
-.graphifyignore
-/.github/
-/.nojekyll
 
 # Secrets (codebase/.env holds the Roboflow API key); the template is tracked
 .env
 !.env.example
-*.pub
 
-# --- Local scratch ------------------------------------------------------------
-.draft/
-.figure/
-.wacv/
-# Local-dev convenience symlink to the paper: paper-cvc -> ../RoadSight--CVC27/template.
-# Scripts write their paper tables and figures through it. Never track it: it dangles
-# on the Pages build runner, which only checks out this repo, and a committed paper
-# symlink once broke the Pages artifact upload.
+# Local link to the manuscript; scripts write paper tables through it
 /paper-cvc
-# The superseded WACV paper symlink, if an old checkout still has it.
-/wacv
-
-# Raw DJI captures (20 MP originals with full XMP telemetry, incl. GPS). Only the
-# resized, metadata-stripped copies under codebase/data/ are released.
-/images/
 
 *.zip
 *.tar.gz
 *.tgz
 *.tar
 
-# --- Training / experiment output -------------------------------------------
+# Training / experiment output
 **/wandb/
 **/run/
 **/runs/
-# TensorBoard event streams written by the Ray Tune driver
 **/events.out.tfevents.*
 *.log
-# Ultralytics writes this into the cwd during benchmark()
-benchmarks.log
-# Ultralytics label caches (data/*/labels.cache)
 *.cache
 
-# --- Dataset derivatives -----------------------------------------------------
-# Generated symlink trees -- rebuild with kfold_split.py / season_split.py / loso_split.py
+# Generated split trees (rebuild with kfold_split.py / season_split.py / loso_split.py)
 /codebase/data/folds
 /codebase/data/season
 /codebase/data/loso
-# Ultralytics `cache: disk` writes one .npy beside every image (2.3 GB for this
-# dataset). Derived data, rebuilt on demand, and it lands inside data/*/images/
-# where it would otherwise be picked up by `git add -A`.
 codebase/data/**/*.npy
 
-# --- Model weights and exports ----------------------------------------------
+# Model weights and exports, except the edge-benchmark checkpoint
 *.pt
 *.engine
 *.mnn
@@ -72,28 +39,5 @@ codebase/data/**/*.npy
 *.pte
 *.bin
 *.torchscript
-**/best_ncnn_model/
-**/best_saved_model/
-**/best_openvino_model/
-**/best_int8_openvino_model/
-**/best_executorch_model/
-**/yolo26n_ncnn_model
-**/yolo26n_saved_model
-calibration_image_sample_data_20x128x128x3_float32.npy
-
-# ...except the deployment checkpoint. bench/ is copied to the Pi / Jetson as a
-# unit, so the weights the edge numbers were produced with have to travel with
-# the script that produced them. Anchored with a leading slash so it matches
-# exactly this file and not a best.pt anywhere else. Must stay BELOW `*.pt`.
+**/best_*_model/
 !/codebase/bench/best.pt
-
-# --- Graphify ------------------------------------------------------------------
-# Knowledge-graph output: a local working copy only, not part of the release.
-graphify-out/
-
-# --- Private, kept local only ---------------------------------------------------
-# Venue planning, the old restructuring notes and correspondence with the compute
-# centre name the authors; they stay out of the repository during double-blind review.
-/publication_plan.md
-/todo.md
-/codebase/roihu/bu_request_email.md
