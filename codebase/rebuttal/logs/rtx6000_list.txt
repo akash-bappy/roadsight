@@ -1,0 +1,12 @@
+done  rebuttal-front/yolov8n
+done  rebuttal-front/yolo11n
+done  rebuttal-front/yolo11s
+done  rebuttal-front/yolo26n
+done  rebuttal-front/yolo26s
+done  rebuttal-front/rtdetr-x
+done  rebuttal-front/rtdetr-l
+done  rebuttal-front/yolo26x
+done  rebuttal-optim/yolo26s-adamw-s0
+done  rebuttal-optim/yolo26m-adamw-s0
+done  rebuttal-optim/yolo26l-adamw-s0
+done  rebuttal-optim/yolo26x-adamw-s0

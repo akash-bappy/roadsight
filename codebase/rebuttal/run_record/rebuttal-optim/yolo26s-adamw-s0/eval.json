@@ -1,0 +1,140 @@
+{
+  "model": "yolo26s-adamw-s0",
+  "weights": "/home/akashshingha/roadsight/codebase/run/rebuttal-optim/yolo26s-adamw-s0/yolo26s-adamw-s0/weights/best.pt",
+  "end2end": true,
+  "splits": {
+    "val": {
+      "one2one": {
+        "mAP50-95": 0.4196281042567724,
+        "mAP50": 0.7710129841746487,
+        "precision": 0.7500975833691403,
+        "recall": 0.7364110157763389,
+        "speed_ms": {
+          "preprocess": 0.15407424375769638,
+          "inference": 1.0551169692050844,
+          "loss": 0.0002375338226556778,
+          "postprocess": 0.04958291094572771
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.94682,
+            "recall": 1.0,
+            "mAP50": 0.99306,
+            "mAP50-95": 0.643
+          },
+          "t_intersection": {
+            "precision": 0.60265,
+            "recall": 0.57049,
+            "mAP50": 0.57105,
+            "mAP50-95": 0.25032
+          },
+          "x_intersection": {
+            "precision": 0.70082,
+            "recall": 0.63874,
+            "mAP50": 0.74893,
+            "mAP50-95": 0.36557
+          }
+        }
+      },
+      "one2many": {
+        "mAP50-95": 0.42429720195121917,
+        "mAP50": 0.7863429882890438,
+        "precision": 0.7723269349342371,
+        "recall": 0.7762238403684861,
+        "speed_ms": {
+          "preprocess": 0.1573540891210238,
+          "inference": 0.7477375257405496,
+          "loss": 0.00022263044402712865,
+          "postprocess": 0.2766978838259266
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.9655,
+            "recall": 0.99946,
+            "mAP50": 0.99269,
+            "mAP50-95": 0.64911
+          },
+          "t_intersection": {
+            "precision": 0.58994,
+            "recall": 0.62694,
+            "mAP50": 0.58098,
+            "mAP50-95": 0.24571
+          },
+          "x_intersection": {
+            "precision": 0.76154,
+            "recall": 0.70227,
+            "mAP50": 0.78535,
+            "mAP50-95": 0.37807
+          }
+        }
+      }
+    },
+    "test": {
+      "one2one": {
+        "mAP50-95": 0.4111480713074467,
+        "mAP50": 0.7494626817542072,
+        "precision": 0.8074025222875855,
+        "recall": 0.6967186990964146,
+        "speed_ms": {
+          "preprocess": 0.16194249312169687,
+          "inference": 0.8787727085100772,
+          "loss": 0.0002621957731299005,
+          "postprocess": 0.05695003381722879
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.96277,
+            "recall": 0.98214,
+            "mAP50": 0.99375,
+            "mAP50-95": 0.63092
+          },
+          "t_intersection": {
+            "precision": 0.67388,
+            "recall": 0.48165,
+            "mAP50": 0.53451,
+            "mAP50-95": 0.24026
+          },
+          "x_intersection": {
+            "precision": 0.78556,
+            "recall": 0.62636,
+            "mAP50": 0.72013,
+            "mAP50-95": 0.36227
+          }
+        }
+      },
+      "one2many": {
+        "mAP50-95": 0.4284620515951615,
+        "mAP50": 0.7737597169700097,
+        "precision": 0.8590674874675436,
+        "recall": 0.7067151526675223,
+        "speed_ms": {
+          "preprocess": 0.16222441951260297,
+          "inference": 0.7363846403542564,
+          "loss": 0.00022532719321646544,
+          "postprocess": 0.27849634409796725
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.9884,
+            "recall": 1.0,
+            "mAP50": 0.995,
+            "mAP50-95": 0.65935
+          },
+          "t_intersection": {
+            "precision": 0.73419,
+            "recall": 0.47248,
+            "mAP50": 0.57385,
+            "mAP50-95": 0.25132
+          },
+          "x_intersection": {
+            "precision": 0.85461,
+            "recall": 0.64767,
+            "mAP50": 0.75243,
+            "mAP50-95": 0.37472
+          }
+        }
+      }
+    }
+  },
+  "primary_head": "one2many"
+}

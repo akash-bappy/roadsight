@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Rebuttal trainings on the RTX 6000 Ada workstation that trained Table 3 (see HANDOFF_RTX6000.md).
+# Rebuttal trainings on the RTX 6000 Ada workstation that trained Table 3 (README: batch 3).
 #   1. preflight: GPU, package versions and dataset/config hashes must match the paper setup
 #   2. 12 runs, one at a time: the 8 Table 3 Pareto-front configurations (R1.2) and
 #      YOLO26 s/m/l/x with AdamW (R1.5), then a retry pass for anything that failed
 #   3. check_runs.py (protocol kept, no divergence), front_located.py, control_eval.py
-#   4. packs everything needed back home into rebuttal/rtx6000_results.tar.gz (no weights)
+#   4. copies each run's small records into rebuttal/run_record/ (tracked in git; weights stay in run/)
 # Idempotent: re-running skips finished runs. FORCE=1 continues past a failed preflight.
 #   PY=/path/to/python bash rebuttal/run_rtx6000.sh
 set -u
@@ -40,15 +40,26 @@ f86ef9cbb45162e15ea25a29545365eb614de8898325bf5e58eeb213c29f4cd9  data/metadata.
 983f9eeb51c4bbf928f9aefaa1d98f9f7b464752103dc096841b6f496bdb58a1  result/baseline/baseline_results.json
 EOF
 for s in train:977 valid:210 test:229; do
-  n=$(ls data/${s%:*}/images | wc -l)
+  n=$(ls data/${s%:*}/images/*.jpg | wc -l)   # .npy disk-cache files sit beside the jpgs
   [ "$n" = "${s#*:}" ] || { echo "PREFLIGHT: data/${s%:*} has $n images, want ${s#*:}"; bad=1; }
 done
 if [ $bad = 1 ] && [ "${FORCE:-0}" != 1 ]; then echo "preflight failed; fix it or run with FORCE=1"; exit 2; fi
 echo "preflight bad=$bad" >> $ENV
 
 # ---- 2. train, one run at a time, then one retry pass ------------------------------------------
-$PY rebuttal/control_train.py --stream rtx6000 > $L/rtx6000_train.log 2>&1; echo "train exit $?"
-$PY rebuttal/control_train.py --stream rtx6000 > $L/rtx6000_retry.log 2>&1; echo "retry exit $?"
+# one worker per GPU over the same job list (claimed by flock); CUDA_VISIBLE_DEVICES keeps
+# device 0 in every args.yaml. GPUS=0 runs a single worker as before.
+GPUS=${GPUS:-0,1}
+for pass in train retry; do
+  i=0; pids=()
+  for g in ${GPUS//,/ }; do
+    rev=""; [ $i = 1 ] && rev=--reverse
+    CUDA_VISIBLE_DEVICES=$g $PY rebuttal/control_train.py --stream rtx6000 $rev \
+      > $L/rtx6000_${pass}_gpu$g.log 2>&1 &
+    pids+=($!); i=$((i+1))
+  done
+  for p in "${pids[@]}"; do wait $p; echo "$pass worker $p exit $?"; done
+done
 $PY rebuttal/control_train.py --stream rtx6000 --list | tee $L/rtx6000_list.txt
 
 # ---- 3. checks and scoring ---------------------------------------------------------------------
@@ -57,10 +68,10 @@ $PY rebuttal/front_located.py > $L/rtx6000_front_located.log 2>&1; echo "front_l
 $PY rebuttal/control_eval.py  > $L/rtx6000_control_eval.log 2>&1; echo "control_eval exit $?"
 grep -A20 "^model " $L/rtx6000_front_located.log
 
-# ---- 4. pack results for the other machine (weights stay here) ---------------------------------
-tar czf rebuttal/rtx6000_results.tar.gz --transform 's,^rebuttal/,,' \
-  $L/env_rtx6000.txt $L/rtx6000_* rebuttal/result_front rebuttal/result_control \
-  run/rebuttal-front/*/eval.json run/rebuttal-front/*/*/args.yaml run/rebuttal-front/*/*/results.csv \
-  run/rebuttal-optim/yolo26?-adamw-s0/eval.json run/rebuttal-optim/yolo26?-adamw-s0/*/args.yaml \
-  run/rebuttal-optim/yolo26?-adamw-s0/*/results.csv
-echo "packed: $PWD/rebuttal/rtx6000_results.tar.gz"
+# ---- 4. per-run records into git (run/ and *.pt are ignored; weights stay on this machine) -------
+for d in run/rebuttal-front/* run/rebuttal-optim/yolo26?-adamw-s0; do
+  n=$(basename $d); r=rebuttal/run_record/${d#run/}
+  mkdir -p $r
+  cp $d/eval.json $d/$n/args.yaml $d/$n/results.csv $d/$n/verify.json $r/ 2>/dev/null
+done
+echo "records: $PWD/rebuttal/run_record"

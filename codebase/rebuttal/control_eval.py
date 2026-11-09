@@ -50,11 +50,19 @@ def score(run):
 
 
 def main():
+    out = HERE / 'result_control' / 'control_eval.json'
+    # runs live on two machines (n and mosaic on the RTX 4500, s-x on the RTX 6000): a pair whose
+    # checkpoints are not on this machine keeps its entry from the tracked file
+    old = json.loads(out.read_text()) if out.exists() else {}
     res = {}
     for a, b in PAIRS.items():
         sa, sb = score(a), score(b)
         if sa is None or sb is None:
-            print('missing', a if sa is None else b)
+            if a in old:
+                res[a] = old[a]
+                print('kept from file (checkpoint not on this machine):', a)
+            else:
+                print('missing', a if sa is None else b)
             continue
         d = {'vs': b, 'arm': sa, 'ref': sb}
         for sp in ('test', 'val'):
@@ -63,8 +71,8 @@ def main():
                     d[f'delta_{sp}_{k}'] = sa[sp][k] - sb[sp][k]
         res[a] = d
         print(f'{a:42s} vs {b:32s} ' + ' '.join(f'{k[6:]} {v:+.3f}' for k, v in d.items() if k.startswith('delta')))
-    (HERE / 'result_control').mkdir(exist_ok=True)
-    (HERE / 'result_control' / 'control_eval.json').write_text(json.dumps(res, indent=1))
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(res, indent=1))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,76 @@
+{
+  "model": "yolov8n",
+  "weights": "/home/akashshingha/roadsight/codebase/run/rebuttal-front/yolov8n/yolov8n/weights/best.pt",
+  "end2end": false,
+  "splits": {
+    "val": {
+      "default": {
+        "mAP50-95": 0.42069680309703955,
+        "mAP50": 0.7689962930232878,
+        "precision": 0.8427280651342625,
+        "recall": 0.7168692060137373,
+        "speed_ms": {
+          "preprocess": 0.14489000175325642,
+          "inference": 0.5697355428267092,
+          "loss": 0.00019739825455915362,
+          "postprocess": 0.24031644376615685
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.98879,
+            "recall": 1.0,
+            "mAP50": 0.995,
+            "mAP50-95": 0.68686
+          },
+          "t_intersection": {
+            "precision": 0.70066,
+            "recall": 0.56422,
+            "mAP50": 0.59608,
+            "mAP50-95": 0.23533
+          },
+          "x_intersection": {
+            "precision": 0.83874,
+            "recall": 0.58639,
+            "mAP50": 0.71591,
+            "mAP50-95": 0.3399
+          }
+        }
+      }
+    },
+    "test": {
+      "default": {
+        "mAP50-95": 0.4378971282226719,
+        "mAP50": 0.7436783538665481,
+        "precision": 0.827165117391389,
+        "recall": 0.696374053448818,
+        "speed_ms": {
+          "preprocess": 0.16564339212259874,
+          "inference": 0.4141871475789485,
+          "loss": 0.0002302461218365415,
+          "postprocess": 0.2644398863789296
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.97977,
+            "recall": 0.96429,
+            "mAP50": 0.97121,
+            "mAP50-95": 0.68889
+          },
+          "t_intersection": {
+            "precision": 0.64493,
+            "recall": 0.50826,
+            "mAP50": 0.56391,
+            "mAP50-95": 0.26431
+          },
+          "x_intersection": {
+            "precision": 0.85679,
+            "recall": 0.61658,
+            "mAP50": 0.69591,
+            "mAP50-95": 0.3605
+          }
+        }
+      }
+    }
+  },
+  "primary_head": "default"
+}

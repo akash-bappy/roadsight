@@ -3,3 +3,4 @@ work/
 __pycache__/
 discarded_rtx4500/
 *.tar.gz
+.locks/

@@ -1,0 +1,14 @@
+2026-11-09T12:48:21+02:00
+ict-em018kc6
+NVIDIA RTX 6000 Ada Generation, 580.105.08, 49140 MiB
+NVIDIA RTX 6000 Ada Generation, 580.105.08, 49140 MiB
+python 3.12.3
+torch 2.13.0+cu130 cuda 13.0 cudnn 92000
+ultralytics 8.4.131
+numpy 2.3.5 scipy 1.18.1
+commit ec3848963c19f411af9b830d8541bef390a15934
+81071ffee0986edff2dd2d790da364843b66717cdc61d9491edb50790fd3345b  rtdetr-x.pt
+0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1  yolo11n.pt
+85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5  yolo11s.pt
+f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36  yolov8n.pt
+preflight bad=0

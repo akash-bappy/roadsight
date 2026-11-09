@@ -1,0 +1,13 @@
+rebuttal-front/yolov8n: ok: best epoch 81, val 0.421
+rebuttal-front/yolo11n: ok: best epoch 62, val 0.410
+rebuttal-front/yolo11s: ok: best epoch 85, val 0.416
+rebuttal-front/yolo26n: ok: best epoch 80, val 0.410
+rebuttal-front/yolo26s: ok: best epoch 62, val 0.423
+rebuttal-front/rtdetr-x: ok: best epoch 96, val 0.392
+rebuttal-front/rtdetr-l: ok: best epoch 64, val 0.450
+rebuttal-front/yolo26x: ok: best epoch 35, val 0.405
+rebuttal-optim/yolo26s-adamw-s0: ok: best epoch 48, val 0.417
+rebuttal-optim/yolo26m-adamw-s0: ok: best epoch 66, val 0.426
+rebuttal-optim/yolo26l-adamw-s0: ok: best epoch 58, val 0.430
+rebuttal-optim/yolo26x-adamw-s0: ok: best epoch 60, val 0.416
+ALL OK

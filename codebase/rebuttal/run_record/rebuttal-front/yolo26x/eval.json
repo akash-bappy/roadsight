@@ -1,0 +1,140 @@
+{
+  "model": "yolo26x",
+  "weights": "/home/akashshingha/roadsight/codebase/run/rebuttal-front/yolo26x/yolo26x/weights/best.pt",
+  "end2end": true,
+  "splits": {
+    "val": {
+      "one2one": {
+        "mAP50-95": 0.40455815802103684,
+        "mAP50": 0.7332743329190895,
+        "precision": 0.7444590848013334,
+        "recall": 0.702761306559179,
+        "speed_ms": {
+          "preprocess": 0.1529169778916098,
+          "inference": 4.421134652303798,
+          "loss": 0.00023963816818736846,
+          "postprocess": 0.04903182076911132
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.86393,
+            "recall": 1.0,
+            "mAP50": 0.98791,
+            "mAP50-95": 0.65832
+          },
+          "t_intersection": {
+            "precision": 0.59585,
+            "recall": 0.5,
+            "mAP50": 0.52533,
+            "mAP50-95": 0.21328
+          },
+          "x_intersection": {
+            "precision": 0.77361,
+            "recall": 0.60828,
+            "mAP50": 0.68658,
+            "mAP50-95": 0.34207
+          }
+        }
+      },
+      "one2many": {
+        "mAP50-95": 0.414790175556243,
+        "mAP50": 0.7433452011830335,
+        "precision": 0.7459200508521334,
+        "recall": 0.7352666719287521,
+        "speed_ms": {
+          "preprocess": 0.14977230069537956,
+          "inference": 4.397552959354861,
+          "loss": 0.00024292440641494027,
+          "postprocess": 0.25105613638602553
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.94871,
+            "recall": 0.99107,
+            "mAP50": 0.99324,
+            "mAP50-95": 0.66978
+          },
+          "t_intersection": {
+            "precision": 0.57854,
+            "recall": 0.55505,
+            "mAP50": 0.52988,
+            "mAP50-95": 0.21126
+          },
+          "x_intersection": {
+            "precision": 0.7105,
+            "recall": 0.65969,
+            "mAP50": 0.70691,
+            "mAP50-95": 0.36333
+          }
+        }
+      }
+    },
+    "test": {
+      "one2one": {
+        "mAP50-95": 0.4316118591265495,
+        "mAP50": 0.7511344528790923,
+        "precision": 0.8148139386824572,
+        "recall": 0.7029813684279625,
+        "speed_ms": {
+          "preprocess": 0.15520554556466606,
+          "inference": 4.41444739821371,
+          "loss": 0.00025834034168564074,
+          "postprocess": 0.050970397922149385
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.89535,
+            "recall": 0.92857,
+            "mAP50": 0.97333,
+            "mAP50-95": 0.64159
+          },
+          "t_intersection": {
+            "precision": 0.71848,
+            "recall": 0.52752,
+            "mAP50": 0.58063,
+            "mAP50-95": 0.26958
+          },
+          "x_intersection": {
+            "precision": 0.83061,
+            "recall": 0.65285,
+            "mAP50": 0.69945,
+            "mAP50-95": 0.38367
+          }
+        }
+      },
+      "one2many": {
+        "mAP50-95": 0.4497701694498723,
+        "mAP50": 0.7577061088885301,
+        "precision": 0.8598745459725036,
+        "recall": 0.7204656775936412,
+        "speed_ms": {
+          "preprocess": 0.16034095178004434,
+          "inference": 4.338702247945763,
+          "loss": 0.0002414972305818416,
+          "postprocess": 0.239938790360913
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.9623,
+            "recall": 0.94643,
+            "mAP50": 0.97534,
+            "mAP50-95": 0.68885
+          },
+          "t_intersection": {
+            "precision": 0.75515,
+            "recall": 0.55176,
+            "mAP50": 0.60305,
+            "mAP50-95": 0.27827
+          },
+          "x_intersection": {
+            "precision": 0.86217,
+            "recall": 0.66321,
+            "mAP50": 0.69473,
+            "mAP50-95": 0.38219
+          }
+        }
+      }
+    }
+  },
+  "primary_head": "one2many"
+}

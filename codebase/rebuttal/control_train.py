@@ -17,6 +17,7 @@ instead of silently halving the batch; run_train.sh retries failures alone.
 """
 import argparse
 import copy
+import fcntl
 import sys
 from pathlib import Path
 
@@ -50,12 +51,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--stream', choices=STREAMS, default='all')
     ap.add_argument('--list', action='store_true', help='print job status and exit')
+    ap.add_argument('--reverse', action='store_true',
+                    help='walk the job list from the end (second GPU worker; jobs are claimed by flock)')
     a = ap.parse_args()
     base = T.load_config()
     base['common']['min_batch'] = base['common']['batch']
     base['wandb'] = {'project': 'RoadSight-rebuttal', 'job_type': 'rebuttal'}
     failed = []
-    for project, family, variant, arm, ov in STREAMS[a.stream]:
+    locks = HERE / '.locks'
+    locks.mkdir(exist_ok=True)
+    jobs = STREAMS[a.stream][::-1] if a.reverse else STREAMS[a.stream]
+    for project, family, variant, arm, ov in jobs:
         cfg = copy.deepcopy(base)
         cfg['common']['project'] = str(CB / 'run' / project)
         n = cfg['families'][family]['stem'].format(v=variant) + (f'-{arm}' if arm else '')
@@ -65,13 +71,24 @@ def main():
             continue
         if done:
             continue
+        # two workers (one per GPU) share the list: a job held by the other worker is skipped;
+        # flock is released by the kernel if a worker dies, so a crash leaves no stale claim
+        lk = open(locks / f'{project}__{n}.lock', 'w')
         try:
+            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            lk.close()
+            continue
+        try:
+            if (CB / 'run' / project / n / 'eval.json').exists():   # finished while we waited
+                continue
             T.train(family, variant, cfg, arm, ov)
         except Exception as e:
             T.LOGGER.error(f'{project}/{n} failed: {e}')
             failed.append(n)
         finally:
             T._release()
+            lk.close()
     if failed:
         print('FAILED:', ' '.join(failed))
     sys.exit(1 if failed else 0)

@@ -1,0 +1,14 @@
+{
+  "name": "yolo26l-adamw-s0",
+  "model": "yolo26l.pt",
+  "epochs_run": 100,
+  "epochs_configured": 100,
+  "early_stopped": false,
+  "best_epoch": 58,
+  "batch_actual": 16,
+  "optimizer_actual": "AdamW",
+  "mosaic": 0.5,
+  "close_mosaic": 0,
+  "progloss_o2o_at_best": 0.603030303030303,
+  "progloss_o2o_final": 0.9
+}
