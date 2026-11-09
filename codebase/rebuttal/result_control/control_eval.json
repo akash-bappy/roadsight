@@ -1,0 +1,210 @@
+{
+ "rebuttal-optim/yolo26n-adamw-s0": {
+  "vs": "rebuttal-optim/yolo26n-musgd-s0",
+  "arm": {
+   "test": {
+    "all": 0.4451880622299381,
+    "located": 0.3867562197261659
+   },
+   "val": {
+    "all": 0.41858378404347085,
+    "located": 0.39076132429224236
+   }
+  },
+  "ref": {
+   "test": {
+    "all": 0.438829438892513,
+    "located": 0.3781243949218597
+   },
+   "val": {
+    "all": 0.4114671812735133,
+    "located": 0.3890839918213707
+   }
+  },
+  "delta_test_all": 0.0063586233374250956,
+  "delta_test_located": 0.008631824804306243,
+  "delta_val_all": 0.00711660276995757,
+  "delta_val_located": 0.0016773324708716508
+ },
+ "rebuttal-optim/yolo26n-adamw-s1": {
+  "vs": "rebuttal-optim/yolo26n-musgd-s1",
+  "arm": {
+   "test": {
+    "all": 0.45390080458081866,
+    "located": 0.40218513716783133
+   },
+   "val": {
+    "all": 0.41504877170938154,
+    "located": 0.38344320092829975
+   }
+  },
+  "ref": {
+   "test": {
+    "all": 0.4482206753315788,
+    "located": 0.3888172646227405
+   },
+   "val": {
+    "all": 0.4115944180065251,
+    "located": 0.3799693602100659
+   }
+  },
+  "delta_test_all": 0.005680129249239885,
+  "delta_test_located": 0.013367872545090809,
+  "delta_val_all": 0.003454353702856461,
+  "delta_val_located": 0.003473840718233867
+ },
+ "rebuttal-optim/yolo26s-adamw-s0": {
+  "vs": "paper:yolo26s",
+  "arm": {
+   "test": {
+    "all": 0.4558628275287521,
+    "located": 0.4073560245794358
+   },
+   "val": {
+    "all": 0.43663466796149036,
+    "located": 0.41389087978221734
+   }
+  },
+  "ref": {
+   "test": {
+    "all": 0.43720642556186035,
+    "located": null
+   },
+   "val": {
+    "all": 0.42475612456609435,
+    "located": null
+   }
+  },
+  "delta_test_all": 0.018656401966891778,
+  "delta_val_all": 0.011878543395396013
+ },
+ "rebuttal-optim/yolo26m-adamw-s0": {
+  "vs": "paper:yolo26m",
+  "arm": {
+   "test": {
+    "all": 0.44223661314507445,
+    "located": 0.3822522238997816
+   },
+   "val": {
+    "all": 0.4270125502693127,
+    "located": 0.3973963836746309
+   }
+  },
+  "ref": {
+   "test": {
+    "all": 0.42682814764179167,
+    "located": null
+   },
+   "val": {
+    "all": 0.41861397585428856,
+    "located": null
+   }
+  },
+  "delta_test_all": 0.015408465503282787,
+  "delta_val_all": 0.008398574415024118
+ },
+ "rebuttal-optim/yolo26l-adamw-s0": {
+  "vs": "paper:yolo26l",
+  "arm": {
+   "test": {
+    "all": 0.44823160304564585,
+    "located": 0.37289312278233594
+   },
+   "val": {
+    "all": 0.4159842537980999,
+    "located": 0.38338225975270546
+   }
+  },
+  "ref": {
+   "test": {
+    "all": 0.43171620686164963,
+    "located": null
+   },
+   "val": {
+    "all": 0.4167887829299338,
+    "located": null
+   }
+  },
+  "delta_test_all": 0.016515396183996223,
+  "delta_val_all": -0.0008045291318339309
+ },
+ "rebuttal-optim/yolo26x-adamw-s0": {
+  "vs": "paper:yolo26x",
+  "arm": {
+   "test": {
+    "all": 0.43333473733456274,
+    "located": 0.3702369732712735
+   },
+   "val": {
+    "all": 0.4326734051304429,
+    "located": 0.41693585320882065
+   }
+  },
+  "ref": {
+   "test": {
+    "all": 0.4475086307907591,
+    "located": null
+   },
+   "val": {
+    "all": 0.42768976033747574,
+    "located": null
+   }
+  },
+  "delta_test_all": -0.014173893456196351,
+  "delta_val_all": 0.004983644792967146
+ },
+ "rebuttal-mosaic/yolo26n-mosaic0-s0": {
+  "vs": "rebuttal-optim/yolo26n-musgd-s0",
+  "arm": {
+   "test": {
+    "all": 0.43181824989072737,
+    "located": 0.37630577541421684
+   },
+   "val": {
+    "all": 0.4140369813053659,
+    "located": 0.3834872818826047
+   }
+  },
+  "ref": {
+   "test": {
+    "all": 0.438829438892513,
+    "located": 0.3781243949218597
+   },
+   "val": {
+    "all": 0.4114671812735133,
+    "located": 0.3890839918213707
+   }
+  },
+  "delta_test_all": -0.007011189001785656,
+  "delta_test_located": -0.001818619507642838,
+  "delta_val_all": 0.0025698000318526426,
+  "delta_val_located": -0.005596709938765987
+ },
+ "rebuttal-mosaic/yolo26n-mosaic0-s1": {
+  "vs": "rebuttal-optim/yolo26n-musgd-s1",
+  "arm": {
+   "test": {
+    "all": 0.4262696819158539,
+    "located": 0.3641176694207346
+   },
+   "val": {
+    "all": 0.4005400551580696,
+    "located": 0.37059505438041784
+   }
+  },
+  "ref": {
+   "test": {
+    "all": 0.4482206753315788,
+    "located": 0.3888172646227405
+   },
+   "val": {
+    "all": 0.4115944180065251,
+    "located": 0.3799693602100659
+   }
+  },
+  "delta_test_all": -0.021950993415724873,
+  "delta_test_located": -0.02469959520200593,
+  "delta_val_all": -0.011054362848455457,
+  "delta_val_located": -0.009374305829648044
+ }
+}
