@@ -1,0 +1,188 @@
+{
+  "source": "codebase/data/metadata.json and kfold/kfold_split.py assignment",
+  "algorithm": {
+    "folds": 5,
+    "seed": 42,
+    "class_balance_weight": 0.5,
+    "site_grouped": true,
+    "include_test": false
+  },
+  "k": 5,
+  "folded_images": 1187,
+  "pooled_train_valid_images": 1187,
+  "test_images_excluded": 229,
+  "validation_sets_disjoint_and_complete": true,
+  "known_sites_spanning_folds": 0,
+  "strata": [
+    {
+      "season": "autumn",
+      "content": "bg",
+      "total": 30,
+      "per_fold": [
+        8,
+        2,
+        10,
+        7,
+        3
+      ]
+    },
+    {
+      "season": "autumn",
+      "content": "fg",
+      "total": 477,
+      "per_fold": [
+        105,
+        95,
+        101,
+        74,
+        102
+      ]
+    },
+    {
+      "season": "summer",
+      "content": "bg",
+      "total": 47,
+      "per_fold": [
+        8,
+        16,
+        8,
+        8,
+        7
+      ]
+    },
+    {
+      "season": "summer",
+      "content": "fg",
+      "total": 310,
+      "per_fold": [
+        61,
+        61,
+        63,
+        63,
+        62
+      ]
+    },
+    {
+      "season": "winter",
+      "content": "bg",
+      "total": 41,
+      "per_fold": [
+        9,
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "season": "winter",
+      "content": "fg",
+      "total": 282,
+      "per_fold": [
+        53,
+        58,
+        53,
+        64,
+        54
+      ]
+    }
+  ],
+  "warnings": [],
+  "folds": [
+    {
+      "fold": 0,
+      "images": 244,
+      "groups": 65,
+      "known_sites": 9,
+      "unlocated_singletons": 56,
+      "background_images": 25,
+      "seasons": {
+        "summer": 69,
+        "winter": 62,
+        "autumn": 113
+      },
+      "classes": {
+        "roundabout": 66,
+        "t_intersection": 249,
+        "x_intersection": 210
+      },
+      "instances": 525
+    },
+    {
+      "fold": 1,
+      "images": 240,
+      "groups": 51,
+      "known_sites": 9,
+      "unlocated_singletons": 42,
+      "background_images": 26,
+      "seasons": {
+        "summer": 77,
+        "winter": 66,
+        "autumn": 97
+      },
+      "classes": {
+        "roundabout": 65,
+        "t_intersection": 249,
+        "x_intersection": 210
+      },
+      "instances": 524
+    },
+    {
+      "fold": 2,
+      "images": 243,
+      "groups": 60,
+      "known_sites": 11,
+      "unlocated_singletons": 49,
+      "background_images": 26,
+      "seasons": {
+        "summer": 71,
+        "winter": 61,
+        "autumn": 111
+      },
+      "classes": {
+        "roundabout": 63,
+        "t_intersection": 252,
+        "x_intersection": 207
+      },
+      "instances": 522
+    },
+    {
+      "fold": 3,
+      "images": 224,
+      "groups": 70,
+      "known_sites": 12,
+      "unlocated_singletons": 58,
+      "background_images": 23,
+      "seasons": {
+        "summer": 71,
+        "winter": 72,
+        "autumn": 81
+      },
+      "classes": {
+        "roundabout": 61,
+        "t_intersection": 244,
+        "x_intersection": 263
+      },
+      "instances": 568
+    },
+    {
+      "fold": 4,
+      "images": 236,
+      "groups": 63,
+      "known_sites": 11,
+      "unlocated_singletons": 52,
+      "background_images": 18,
+      "seasons": {
+        "summer": 69,
+        "winter": 62,
+        "autumn": 105
+      },
+      "classes": {
+        "roundabout": 65,
+        "t_intersection": 252,
+        "x_intersection": 210
+      },
+      "instances": 527
+    }
+  ]
+}

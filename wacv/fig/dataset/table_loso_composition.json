@@ -1,0 +1,345 @@
+{
+  "source": "codebase/data/metadata.json, regrouped by `season`",
+  "design": "leave-one-season-out; the train/valid/test partition is discarded",
+  "algorithm": {
+    "val_fold_k": 7,
+    "val_share": 0.1429,
+    "seed": 42,
+    "class_balance_weight": 0.5,
+    "val_source": "the two training seasons only",
+    "grouping": "capture site, indivisible; unlocated images are singleton groups"
+  },
+  "thin_instance_threshold": 20,
+  "folds": [
+    {
+      "held_out_season": "summer",
+      "directory": "loso/summer",
+      "data_yaml": "loso/summer/data.yaml",
+      "strict_data_yaml": "loso/summer/data_strict.yaml",
+      "train_pool_images": 996,
+      "shared_sites_with_training_seasons": 7,
+      "matched_data_yaml": "loso/summer/data_matched.yaml",
+      "strict_dropped_images": 67,
+      "strict_unverifiable_images": 263,
+      "checks": {
+        "test_is_whole_season": true,
+        "held_out_season_absent_from_train_val": true,
+        "parts_partition_dataset": true,
+        "sites_spanning_train_val": 0,
+        "known_sites_in_train_val": 51
+      },
+      "parts": {
+        "train": {
+          "images": 850,
+          "background_images": 77,
+          "unlocated_images": 36,
+          "known_sites": 46,
+          "seasons": {
+            "winter": 327,
+            "autumn": 523
+          },
+          "classes": {
+            "roundabout": 230,
+            "t_intersection": 858,
+            "x_intersection": 811
+          },
+          "instances": 1899,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "val": {
+          "images": 146,
+          "background_images": 15,
+          "unlocated_images": 3,
+          "known_sites": 5,
+          "seasons": {
+            "winter": 59,
+            "autumn": 87
+          },
+          "classes": {
+            "roundabout": 22,
+            "t_intersection": 131,
+            "x_intersection": 97
+          },
+          "instances": 250,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "test": {
+          "images": 420,
+          "background_images": 55,
+          "unlocated_images": 263,
+          "known_sites": 18,
+          "seasons": {
+            "summer": 420
+          },
+          "classes": {
+            "roundabout": 124,
+            "t_intersection": 475,
+            "x_intersection": 385
+          },
+          "instances": 984,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "test_strict": {
+          "images": 353,
+          "background_images": 29,
+          "unlocated_images": 263,
+          "known_sites": 11,
+          "seasons": {
+            "summer": 353
+          },
+          "classes": {
+            "roundabout": 121,
+            "t_intersection": 398,
+            "x_intersection": 351
+          },
+          "instances": 870,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "matched": {
+          "images": 126,
+          "background_images": 16,
+          "unlocated_images": 73,
+          "known_sites": 8,
+          "seasons": {
+            "summer": 126
+          },
+          "classes": {
+            "roundabout": 42,
+            "t_intersection": 148,
+            "x_intersection": 140
+          },
+          "instances": 330,
+          "thin_classes": [],
+          "empty_classes": []
+        }
+      }
+    },
+    {
+      "held_out_season": "winter",
+      "directory": "loso/winter",
+      "data_yaml": "loso/winter/data.yaml",
+      "strict_data_yaml": "loso/winter/data_strict.yaml",
+      "train_pool_images": 1030,
+      "shared_sites_with_training_seasons": 7,
+      "matched_data_yaml": "loso/winter/data_matched.yaml",
+      "strict_dropped_images": 105,
+      "strict_unverifiable_images": 39,
+      "checks": {
+        "test_is_whole_season": true,
+        "held_out_season_absent_from_train_val": true,
+        "parts_partition_dataset": true,
+        "sites_spanning_train_val": 0,
+        "known_sites_in_train_val": 43
+      },
+      "parts": {
+        "train": {
+          "images": 883,
+          "background_images": 85,
+          "unlocated_images": 231,
+          "known_sites": 39,
+          "seasons": {
+            "summer": 361,
+            "autumn": 522
+          },
+          "classes": {
+            "roundabout": 226,
+            "t_intersection": 952,
+            "x_intersection": 714
+          },
+          "instances": 1892,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "val": {
+          "images": 147,
+          "background_images": 14,
+          "unlocated_images": 32,
+          "known_sites": 4,
+          "seasons": {
+            "summer": 59,
+            "autumn": 88
+          },
+          "classes": {
+            "roundabout": 35,
+            "t_intersection": 157,
+            "x_intersection": 116
+          },
+          "instances": 308,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "test": {
+          "images": 386,
+          "background_images": 48,
+          "unlocated_images": 39,
+          "known_sites": 26,
+          "seasons": {
+            "winter": 386
+          },
+          "classes": {
+            "roundabout": 115,
+            "t_intersection": 355,
+            "x_intersection": 463
+          },
+          "instances": 933,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "test_strict": {
+          "images": 281,
+          "background_images": 48,
+          "unlocated_images": 39,
+          "known_sites": 19,
+          "seasons": {
+            "winter": 281
+          },
+          "classes": {
+            "roundabout": 43,
+            "t_intersection": 320,
+            "x_intersection": 374
+          },
+          "instances": 737,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "matched": {
+          "images": 120,
+          "background_images": 14,
+          "unlocated_images": 13,
+          "known_sites": 10,
+          "seasons": {
+            "winter": 120
+          },
+          "classes": {
+            "roundabout": 39,
+            "t_intersection": 85,
+            "x_intersection": 108
+          },
+          "instances": 232,
+          "thin_classes": [],
+          "empty_classes": []
+        }
+      }
+    },
+    {
+      "held_out_season": "autumn",
+      "directory": "loso/autumn",
+      "data_yaml": "loso/autumn/data.yaml",
+      "strict_data_yaml": "loso/autumn/data_strict.yaml",
+      "train_pool_images": 806,
+      "shared_sites_with_training_seasons": 13,
+      "matched_data_yaml": "loso/autumn/data_matched.yaml",
+      "strict_dropped_images": 211,
+      "strict_unverifiable_images": 0,
+      "checks": {
+        "test_is_whole_season": true,
+        "held_out_season_absent_from_train_val": true,
+        "parts_partition_dataset": true,
+        "sites_spanning_train_val": 0,
+        "known_sites_in_train_val": 43
+      },
+      "parts": {
+        "train": {
+          "images": 677,
+          "background_images": 89,
+          "unlocated_images": 261,
+          "known_sites": 39,
+          "seasons": {
+            "summer": 362,
+            "winter": 315
+          },
+          "classes": {
+            "roundabout": 204,
+            "t_intersection": 711,
+            "x_intersection": 628
+          },
+          "instances": 1543,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "val": {
+          "images": 129,
+          "background_images": 14,
+          "unlocated_images": 41,
+          "known_sites": 4,
+          "seasons": {
+            "summer": 58,
+            "winter": 71
+          },
+          "classes": {
+            "roundabout": 35,
+            "t_intersection": 119,
+            "x_intersection": 220
+          },
+          "instances": 374,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "test": {
+          "images": 610,
+          "background_images": 44,
+          "unlocated_images": 0,
+          "known_sites": 32,
+          "seasons": {
+            "autumn": 610
+          },
+          "classes": {
+            "roundabout": 137,
+            "t_intersection": 634,
+            "x_intersection": 445
+          },
+          "instances": 1216,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "test_strict": {
+          "images": 399,
+          "background_images": 42,
+          "unlocated_images": 0,
+          "known_sites": 19,
+          "seasons": {
+            "autumn": 399
+          },
+          "classes": {
+            "roundabout": 20,
+            "t_intersection": 457,
+            "x_intersection": 162
+          },
+          "instances": 639,
+          "thin_classes": [],
+          "empty_classes": []
+        },
+        "matched": {
+          "images": 193,
+          "background_images": 19,
+          "unlocated_images": 0,
+          "known_sites": 11,
+          "seasons": {
+            "autumn": 193
+          },
+          "classes": {
+            "roundabout": 31,
+            "t_intersection": 203,
+            "x_intersection": 136
+          },
+          "instances": 370,
+          "thin_classes": [],
+          "empty_classes": []
+        }
+      }
+    }
+  ],
+  "pooled": {
+    "images": 1416,
+    "classes": {
+      "roundabout": 376,
+      "t_intersection": 1464,
+      "x_intersection": 1293
+    },
+    "instances": 3133
+  }
+}
