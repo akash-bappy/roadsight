@@ -1,0 +1,1 @@
+{"nodes": [{"id": "codebase_tune_result_lr0_upper_lr0_5_62e_02_fold_4_args_run_config", "label": "lr0-upper sweep run: lr0=5.62e-02, fold_4", "file_type": "document", "source_file": "codebase/tune/result/lr0-upper/lr0_5.62e-02/fold_4/args.yaml", "source_location": null, "source_url": null, "captured_at": null, "author": null, "contributor": null}], "edges": [], "hyperedges": []}
