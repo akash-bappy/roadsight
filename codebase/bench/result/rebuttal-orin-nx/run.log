@@ -1,19 +1,19 @@
 Board:   NVIDIA Jetson Orin NX Engineering Reference Developer Kit Super (orin-nx)
 Device:  cuda:0 | imgsz 640 | mAP split test | INT8 calibration train
 Clocks:  pinned -- GPU 1173 of 1173 max; CPU 1984 MHz on 8 core(s); railgate off (already pinned before the sweep started)
-Quiet:   1.1% of all cores busy at idle, loadavg 1.04 (nothing above 1%)
+Quiet:   2.0% of all cores busy at idle, loadavg 0.54 (nothing above 1%)
 Power:   NV Power Mode: MAXN_SUPER 0 | GPU 1173 of 1173 max MHz | CPU 1984 MHz
 Stack:   ultralytics 8.4.126 | torch 2.13.0+cu130 | tensorrt 10.16.2.10 | onnxruntime 1.30.0 | cuda 13.0
 Hashing the scored split... 229 images, sha256 77a1ac6415c4
 Energy:  VDD_IN, VDD_CPU_GPU_CV, VDD_SOC
 Latency: 3 pass(es) x 64 frames, 50 warmup, end to end at batch 1, conf 0.25
-Cooling: hold under 55.8C (auto: idle 52.8C + 3.0C margin), max 180s
+Cooling: hold under 60.0C (auto: idle 57.0C + 3.0C margin), max 180s
 Output:  /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/anchor-yolo26n/orin-nx.json
 
 1 pair(s) to run
 
 === [1/1] TensorRT FP16 (runs on cuda:0) ===
-  ✅ 10.757 +/- 0.071 ms e2e, p90 11.408 ms, 105.99 mJ/frame  (356s)
+  ✅ 10.283 +/- 0.042 ms e2e, p90 10.742 ms, 126.08 mJ/frame  (316s)
 
 1 row(s), 1 successful
 JSON: /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/anchor-yolo26n/orin-nx.json
@@ -22,34 +22,32 @@ Log:  /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/anchor-yolo2
 Board:   NVIDIA Jetson Orin NX Engineering Reference Developer Kit Super (orin-nx)
 Device:  cuda:0 | imgsz 640 | mAP split test | INT8 calibration train
 Clocks:  pinned -- GPU 1173 of 1173 max; CPU 1984 MHz on 8 core(s); railgate off (already pinned before the sweep started)
-Quiet:   1.7% of all cores busy at idle, loadavg 1.21 (nothing above 1%)
+Quiet:   2.1% of all cores busy at idle, loadavg 1.18 (nothing above 1%)
 Power:   NV Power Mode: MAXN_SUPER 0 | GPU 1173 of 1173 max MHz | CPU 1984 MHz
 Stack:   ultralytics 8.4.126 | torch 2.13.0+cu130 | tensorrt 10.16.2.10 | onnxruntime 1.30.0 | cuda 13.0
 Hashing the scored split... 229 images, sha256 77a1ac6415c4
 Energy:  VDD_IN, VDD_CPU_GPU_CV, VDD_SOC
 Latency: 3 pass(es) x 64 frames, 50 warmup, end to end at batch 1, conf 0.25
-Cooling: hold under 59.0C (auto: idle 56.0C + 3.0C margin), max 180s
+Cooling: hold under 60.5C (auto: idle 57.5C + 3.0C margin), max 180s
 Output:  /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/rtdetr-l/orin-nx.json
 
 4 pair(s) to run
 
 === [1/4] PyTorch FP32 (runs on cuda:0) ===
-  ✅ 112.044 +/- 0.099 ms e2e, p90 112.977 ms, 2340.49 mJ/frame  (98s)
+  ✅ 108.153 +/- 0.39 ms e2e, p90 111.286 ms, 2239.91 mJ/frame  (80s)
 
 === [2/4] TensorRT FP32 (runs on cuda:0) ===
-  cooling: 60.6C, waiting for <=59.0C
-  cooled 8.0s to 58.9C
-  ✅ 44.209 +/- 0.046 ms e2e, p90 44.563 ms, 947.68 mJ/frame  (244s)
+  cooling: 61.4C, waiting for <=60.5C
+  cooled 4.0s to 60.4C
+  ✅ 42.061 +/- 0.082 ms e2e, p90 42.611 ms, 887.92 mJ/frame  (221s)
 
 === [3/4] TensorRT FP16 (runs on cuda:0) ===
-  cooling: 59.9C, waiting for <=59.0C
-  cooled 2.0s to 59.0C
-  ✅ 26.354 +/- 0.045 ms e2e, p90 26.813 ms, 464.93 mJ/frame  (479s)
+  cooling: 60.7C, waiting for <=60.5C
+  cooled 2.0s to 60.3C
+  ✅ 24.724 +/- 0.009 ms e2e, p90 24.991 ms, 503.72 mJ/frame  (454s)
 
 === [4/4] TensorRT INT8 (runs on cuda:0) ===
-  cooling: 59.6C, waiting for <=59.0C
-  cooled 2.0s to 58.7C
-  ✅ 28.318 +/- 0.091 ms e2e, p90 28.663 ms, 457.18 mJ/frame  (1902s)
+  ✅ 27.256 +/- 0.098 ms e2e, p90 27.769 ms, 458.05 mJ/frame  (501s)
 
 4 row(s), 4 successful
 JSON: /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/rtdetr-l/orin-nx.json

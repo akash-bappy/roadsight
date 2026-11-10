@@ -1,8 +1,8 @@
 
-Benchmarks complete for /home/jetson/roadsight/codebase/bench/best.pt on /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/anchor-yolo26n/orin-nx.data-test.yaml at imgsz=640 (309.16s)
+Benchmarks complete for /home/jetson/roadsight/codebase/bench/best.pt on /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/anchor-yolo26n/orin-nx.data-test.yaml at imgsz=640 (307.96s)
 Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
 +---------------------------------------------------------------------------------------------+
 |     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS    |
 +=============================================================================================+
-| 1   TensorRT   ✅         8.0         0.4307                3.9                      256.24 |
+| 1   TensorRT   ✅         7.7         0.4302                3.57                     280.15 |
 +---------------------------------------------------------------------------------------------+
