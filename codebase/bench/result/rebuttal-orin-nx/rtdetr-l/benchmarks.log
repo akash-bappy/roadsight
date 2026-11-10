@@ -1,0 +1,32 @@
+
+Benchmarks complete for /home/jetson/roadsight/codebase/bench/rtdetr-l.pt on /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/rtdetr-l/orin-nx.data-test.yaml at imgsz=640 (29.85s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++------------------------------------------------------------------------------------------+
+|     Format    Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++==========================================================================================+
+| 1   PyTorch   ✅         63.2        0.4658                103.48                   9.66 |
++------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/roadsight/codebase/bench/rtdetr-l.pt on /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/rtdetr-l/orin-nx.data-test.yaml at imgsz=640 (196.42s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++============================================================================================+
+| 1   TensorRT   ✅         124.7       0.4653                36.49                    27.41 |
++--------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/roadsight/codebase/bench/rtdetr-l.pt on /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/rtdetr-l/orin-nx.data-test.yaml at imgsz=640 (453.90s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++-------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS  |
++===========================================================================================+
+| 1   TensorRT   ✅         64.4        0.4649                18.59                    53.8 |
++-------------------------------------------------------------------------------------------+
+
+Benchmarks complete for /home/jetson/roadsight/codebase/bench/rtdetr-l.pt on /home/jetson/roadsight/codebase/bench/result/rebuttal-orin-nx/rtdetr-l/orin-nx.data-test.yaml at imgsz=640 (1882.74s)
+Benchmarks legend:  - ✅ Success  - ❎ Export passed but validation failed  - ❌️ Export failed
++--------------------------------------------------------------------------------------------+
+|     Format     Status❔   Size (MB)   metrics/mAP50-95(B)   Inference time (ms/im)   FPS   |
++============================================================================================+
+| 1   TensorRT   ✅         52.7        0.4622                20.74                    48.21 |
++--------------------------------------------------------------------------------------------+
