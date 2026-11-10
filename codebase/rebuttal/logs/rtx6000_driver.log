@@ -1,0 +1,59 @@
+2026-11-09T12:48:21+02:00
+ict-em018kc6
+NVIDIA RTX 6000 Ada Generation, 580.105.08, 49140 MiB
+NVIDIA RTX 6000 Ada Generation, 580.105.08, 49140 MiB
+python 3.12.3
+torch 2.13.0+cu130 cuda 13.0 cudnn 92000
+ultralytics 8.4.131
+numpy 2.3.5 scipy 1.18.1
+commit ec3848963c19f411af9b830d8541bef390a15934
+81071ffee0986edff2dd2d790da364843b66717cdc61d9491edb50790fd3345b  rtdetr-x.pt
+0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1  yolo11n.pt
+85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5  yolo11s.pt
+f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36  yolov8n.pt
+train worker 306438 exit 0
+train worker 306439 exit 0
+retry worker 385907 exit 0
+retry worker 385908 exit 0
+done  rebuttal-front/yolov8n
+done  rebuttal-front/yolo11n
+done  rebuttal-front/yolo11s
+done  rebuttal-front/yolo26n
+done  rebuttal-front/yolo26s
+done  rebuttal-front/rtdetr-x
+done  rebuttal-front/rtdetr-l
+done  rebuttal-front/yolo26x
+done  rebuttal-optim/yolo26s-adamw-s0
+done  rebuttal-optim/yolo26m-adamw-s0
+done  rebuttal-optim/yolo26l-adamw-s0
+done  rebuttal-optim/yolo26x-adamw-s0
+rebuttal-front/yolov8n: ok: best epoch 81, val 0.421
+rebuttal-front/yolo11n: ok: best epoch 62, val 0.410
+rebuttal-front/yolo11s: ok: best epoch 85, val 0.416
+rebuttal-front/yolo26n: ok: best epoch 80, val 0.410
+rebuttal-front/yolo26s: ok: best epoch 62, val 0.423
+rebuttal-front/rtdetr-x: ok: best epoch 96, val 0.392
+rebuttal-front/rtdetr-l: ok: best epoch 64, val 0.450
+rebuttal-front/yolo26x: ok: best epoch 35, val 0.405
+rebuttal-optim/yolo26s-adamw-s0: ok: best epoch 48, val 0.417
+rebuttal-optim/yolo26m-adamw-s0: ok: best epoch 66, val 0.426
+rebuttal-optim/yolo26l-adamw-s0: ok: best epoch 58, val 0.430
+rebuttal-optim/yolo26x-adamw-s0: ok: best epoch 60, val 0.416
+ALL OK
+front_located exit 0
+control_eval exit 0
+model         T3    all    loc  unloc | val all    loc
+yolov8n    0.410  0.438  0.371  0.596 | val  0.421  0.396
+yolo11n    0.400  0.445  0.381  0.593 | val  0.410  0.385
+yolo11s    0.430  0.452  0.384  0.611 | val  0.416  0.388
+yolo26n    0.433  0.452  0.378  0.616 | val  0.419  0.384
+yolo26s    0.437  0.433  0.363  0.596 | val  0.438  0.406
+yolo26x    0.448  0.450  0.393  0.595 | val  0.415  0.384
+rtdetr-l   0.465  0.482  0.432  0.613 | val  0.451  0.426
+rtdetr-x   0.488  0.377  0.305  0.550 | val  0.389  0.360
+test_all_minus_located {'mean': 0.06531231085307704, 'min': 0.05018224336125948, 'max': 0.07434806822852907}
+val_all_minus_located_mean 0.028829455333989312
+rerun_minus_paper_test {'mean': 0.0021682613768568768, 'sd': 0.048225636719384866, 'max_abs': 0.11126350638609162}
+rerun_minus_paper_val {'mean': -0.013157465064228435, 'max_abs': 0.07467263870626623}
+spearman {'test_all_vs_located': 0.880952380952381, 'paper_vs_rerun_test_all': -0.07142857142857144, 'paper_vs_rerun_located': -0.023809523809523815}
+packed: /home/akashshingha/roadsight/codebase/rebuttal/rtx6000_results.tar.gz

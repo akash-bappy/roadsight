@@ -97,8 +97,12 @@ recipe:
 overrides:                  # runtime only; loso_train.py aborts on any key that
                             # changes what is measured.
   plots: false              # `cache` is inherited from train.yaml (`cache: ram`)
-                            # rather than set here — it changes mosaic sampling,
-                            # so it has to match the baseline. See kfold.yaml.
+                            # rather than set here — it changes mosaic sampling.
+                            # The LOSO runs used cache=true (= ram); the pooled
+                            # control (Table 3 yolo26n) used cache=false. Scored
+                            # against a cache=ram pooled yolo26n instead, the
+                            # LOSO-minus-pooled gaps move by <= .023 (rebuttal/
+                            # loso_pooled_cache.py). See train.yaml.
   save_json: false
   verbose: true
 

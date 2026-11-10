@@ -1,4 +1,4 @@
-"""R1.3 / R1.4 on the rebuttal LOSO checkpoints (3 seasons x 3 seeds, NMS head).
+"""R1.3 / R1.4 on the paper's LOSO checkpoints (3 seasons x 3 seeds, NMS head).
 
   R1.3  held-out mAP on the full season, on `strict` (sites shared with the training
         seasons removed) and on strict-located (also without the unlocated images,
@@ -22,7 +22,9 @@ import evalkit as ek  # noqa: E402
 
 CB = ek.CODEBASE
 LOSO = CB / 'data' / 'loso'
-RUNS = CB / 'run' / 'rebuttal-loso'
+# the paper's own LOSO checkpoints (RTX 6000; matched mAP equals loso/result_loso exactly);
+# POOLED is the Table 3 YOLO26n, the paper's pooled control
+RUNS = CB / 'run' / 'loso'
 POOLED = CB / 'run' / 'recipe' / 'yolo26n' / 'yolo26n' / 'weights' / 'best.pt'
 WORK = HERE / 'work'
 SEASONS = ['summer', 'winter', 'autumn']
@@ -87,7 +89,7 @@ def main():
         for w in sorted(RUNS.glob(f'{season}-seed_*/weights/best.pt')):
             run = w.parent.parent.name
             rec, vmap = ek.capture(w, fold / 'data.yaml', 'test',
-                                   cache=WORK / 'cache' / f'loso-{run}.npz', workdir=WORK / 'val')
+                                   cache=WORK / 'cache' / f'{RUNS.name}-{run}.npz', workdir=WORK / 'val')
             recs[run] = rec
             d = {'plain': ek.evaluate(rec)['map'], 'strict': ek.evaluate(rec, strict)['map'],
                  'strict_located': ek.evaluate(rec, strict_loc)['map'],

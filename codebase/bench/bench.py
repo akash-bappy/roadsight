@@ -1120,6 +1120,17 @@ def measure_latency(model, frames, imgsz, device, pk, conf, warmup, repeats,
 # ------------------------------------------------------------------------ worker
 
 
+def is_rtdetr(weights):
+    """Does this checkpoint end in an RT-DETR decoder (NMS-free, unlike the YOLO heads)?"""
+    try:
+        import torch
+        ckpt = torch.load(weights, map_location='cpu', weights_only=False)
+        m = ckpt.get('ema') or ckpt.get('model')
+        return type(m.model[-1]).__name__ == 'RTDETRDecoder'
+    except Exception:
+        return 'rtdetr' in Path(weights).name.lower()
+
+
 def worker(args):
     """Benchmark one (format, precision) pair and print one JSON row."""
     from ultralytics.utils import LOGGER
@@ -1190,7 +1201,11 @@ def worker(args):
     # model's own `end2end` flag is no witness, since the validator sets it on a
     # copy.
     native = getattr(caught.get('model'), 'model', None)
-    if args.worker_format == '-' and native is not None:
+    if is_rtdetr(args.model):
+        # RT-DETR's decoder emits 300 set predictions with no NMS on any format; the shape
+        # test below would otherwise call it "in-graph end2end NMS"
+        row['nms_path'] = 'NMS-free (RT-DETR decoder)'
+    elif args.worker_format == '-' and native is not None:
         one2one = hasattr(native.model[-1], 'one2one_cv2')
         row['nms_path'] = ('native end2end head' if one2one and HEAD_KWARGS['nms'] is False
                            else 'raw head + ultralytics NMS')
@@ -1526,6 +1541,8 @@ def main():
     for path in (args.model, args.data):
         if not Path(path).is_file():
             raise SystemExit(f'not found: {path}')
+    # workers run with cwd=--out, so a relative path would resolve against the wrong dir
+    args.model, args.data = str(Path(args.model).resolve()), str(Path(args.data).resolve())
     if args.worker_format:
         args.cooldown_temp, _ = resolve_cooldown(args.cooldown_temp,
                                                  args.cooldown_margin)

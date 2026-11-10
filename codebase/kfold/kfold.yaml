@@ -127,8 +127,10 @@ overrides:
                             # read. Affects artifacts only, not metrics.
                             # `cache` is deliberately NOT here: it is set once in
                             # train.yaml (`cache: ram`) and inherited, because it
-                            # changes mosaic sampling and so has to match the
-                            # baseline. See the comment there.
+                            # changes mosaic sampling and so has to match across
+                            # the compared k-fold arms (all ran at cache=true =
+                            # ram). The Table 3 model zoo ran at cache=false; see
+                            # the comment in train.yaml.
   save_json: false
   verbose: true
 

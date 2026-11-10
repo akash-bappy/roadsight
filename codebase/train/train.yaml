@@ -39,6 +39,16 @@ common:
                             # those in preference to the jpg in EVERY later run
                             # regardless of that run's own cache setting, with
                             # no staleness check. Don't use it here.
+                            #
+                            # The released numbers do NOT all share this value:
+                            # this key arrived on 2026-09-18 (b1e901c), after
+                            # the model zoo (Table 3, run/recipe) was trained at
+                            # Ultralytics' default cache=false. K-fold and LOSO
+                            # always ran at cache=true (= ram). To regenerate
+                            # Table 3, pass cache=false; on the RTX 6000 Ada
+                            # that reproduces it bit for bit (checked on
+                            # yolov8n). Exact args per model:
+                            # result/baseline/args/.
 
   eval_splits: [val, test]  # FINAL VALIDATION IS ON TEST. Per-epoch validation
                             # is still val — that is what selects best.pt, and

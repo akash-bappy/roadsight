@@ -1,0 +1,108 @@
+{
+ "pooled_cache_false": "run/recipe/yolo26n/yolo26n/weights/best.pt",
+ "pooled_cache_ram": "run/rebuttal-front/yolo26n/yolo26n/weights/best.pt",
+ "seasons": {
+  "summer": {
+   "pooled_false": {
+    "matched": 0.4914202653517303,
+    "matched_located": 0.44078979034409155,
+    "gap": {
+     "mean": -0.28180812282097945,
+     "sd": 0.040738898043869015,
+     "n": 3
+    },
+    "gap_located": {
+     "mean": -0.041797867076488325,
+     "sd": 0.01877684102756685,
+     "n": 3
+    }
+   },
+   "pooled_ram": {
+    "matched": 0.5090755798186642,
+    "matched_located": 0.4349637989149956,
+    "gap": {
+     "mean": -0.29946343728791347,
+     "sd": 0.04073889804386904,
+     "n": 3
+    },
+    "gap_located": {
+     "mean": -0.03597187564739237,
+     "sd": 0.01877684102756685,
+     "n": 3
+    }
+   },
+   "pooled_ram_minus_false": {
+    "matched": 0.01765531446693397,
+    "matched_located": -0.005825991429095956
+   }
+  },
+  "winter": {
+   "pooled_false": {
+    "matched": 0.39370942418541194,
+    "matched_located": 0.3937095041022984,
+    "gap": {
+     "mean": -0.3177621407011412,
+     "sd": 0.026399945728105098,
+     "n": 3
+    },
+    "gap_located": {
+     "mean": -0.31774498342280416,
+     "sd": 0.026395158278156597,
+     "n": 3
+    }
+   },
+   "pooled_ram": {
+    "matched": 0.39049239910083244,
+    "matched_located": 0.3904990545454211,
+    "gap": {
+     "mean": -0.3145451156165618,
+     "sd": 0.026399945728105105,
+     "n": 3
+    },
+    "gap_located": {
+     "mean": -0.31453453386592695,
+     "sd": 0.026395158278156597,
+     "n": 3
+    }
+   },
+   "pooled_ram_minus_false": {
+    "matched": -0.0032170250845794945,
+    "matched_located": -0.0032104495568772706
+   }
+  },
+  "autumn": {
+   "pooled_false": {
+    "matched": 0.3699913569279452,
+    "matched_located": 0.3699913569279452,
+    "gap": {
+     "mean": -0.08053215517607314,
+     "sd": 0.014122247530315872,
+     "n": 3
+    },
+    "gap_located": {
+     "mean": -0.08053215517607314,
+     "sd": 0.014122247530315872,
+     "n": 3
+    }
+   },
+   "pooled_ram": {
+    "matched": 0.3929387044015616,
+    "matched_located": 0.3929387044015616,
+    "gap": {
+     "mean": -0.10347950264968951,
+     "sd": 0.014122247530315872,
+     "n": 3
+    },
+    "gap_located": {
+     "mean": -0.10347950264968951,
+     "sd": 0.014122247530315872,
+     "n": 3
+    }
+   },
+   "pooled_ram_minus_false": {
+    "matched": 0.022947347473616375,
+    "matched_located": 0.022947347473616375
+   }
+  }
+ }
+}

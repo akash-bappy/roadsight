@@ -82,11 +82,24 @@ dataset fingerprint. Two things to know when comparing:
 
 ## Reproducibility notes
 
-- **Not bit-exact.** Each configuration is one training run, and Ultralytics'
-  deterministic mode is warn-only, so a re-run matches within run-to-run noise
-  (k-fold sd ≈ .016 mAP50-95), not to the last digit.
+- **`cache` differs between results.** The model zoo (Table 3, `run/recipe`) was
+  trained before `train.yaml` set `cache: ram`, so at Ultralytics' default
+  `cache=false`. K-fold and LOSO ran at `cache=true` (= `ram`). This is not a runtime
+  knob: at `ram`, mosaic draws its companion images from the whole dataset, otherwise
+  from a 64-image recency buffer, so training follows a different path. To regenerate
+  the model zoo, run `train/train.py` with `cache=false` and the per-model args in
+  [`result/baseline/args/`](result/baseline/args/). The LOSO pooled control is the
+  `cache=false` zoo `yolo26n`; against a `cache=ram` pooled `yolo26n`, the
+  LOSO-minus-pooled gaps move by at most .023 (`rebuttal/loso_pooled_cache.py`).
+- **Determinism.** Each configuration is one training run. With the same configuration
+  on the same machine, a re-run is bit-exact: `yolov8n` at `cache=false` on the RTX 6000
+  Ada reproduces its Table 3 run in every epoch. On another GPU, or with a different
+  `cache`, expect run-to-run noise (k-fold sd ≈ .016 mAP50-95) instead.
 - **`rtdetr-x`.** Its first run diverged (NaN from epoch ~27); the reported number is a
-  second run. That run's name mentions `lr1e4`, optimizer 'adamw', and `mosaic 0` (the default is mosaic 0.5). 
+  second run (`rtdetr-x-lr1e4`): AdamW, `lr0` 1e-4, momentum 0.9, `warmup_bias_lr` 0,
+  mosaic 0. Setting `optimizer=AdamW` alone leaves momentum at 0.937 and
+  `warmup_bias_lr` at 0.1, so pass all four (see
+  [`result/baseline/args/rtdetr-x-lr1e4.yaml`](result/baseline/args/rtdetr-x-lr1e4.yaml)).
 - **Edge-benchmark checkpoint.** `bench/best.pt` is a separate training run of the
   `yolo26n` recipe (2026-09-16, Ultralytics 8.4.60, `cache: False`), not the model-zoo
   checkpoint. On test it scores mAP50-95 .452 through `one2many` and .429 through

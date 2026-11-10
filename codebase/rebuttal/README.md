@@ -39,7 +39,7 @@ folder is the source of record for every number in Part F.
 |---|---|---|---|
 | `evalkit.py` | all | `capture()` records per-image GT and predictions from one `model.val()`; `evaluate()` recomputes AP on image subsets, merged classes, box strata, ignore regions; `error_breakdown()` | (library) |
 | `near_dup.py` | R1.2 | nearest train/val neighbour of each test image (ResNet-50 cosine, pHash) | `result_test/near_dup.json` |
-| `test_analyses.py` | R1.2, R1.6, R2.5 | 10 re-run k-fold YOLO26n checkpoints on test: located vs unlocated, T+X merged, AP50/75, errors and confusion, pitch strata, centre strata, horizontal and vertical shifts | `result_test/test_analyses.json` |
+| `test_analyses.py` | R1.2, R1.6, R2.5 | the paper's 10 k-fold YOLO26n checkpoints (`run/kfold-baseline`) on test: located vs unlocated, T+X merged, AP50/75, errors and confusion, pitch strata, centre strata, horizontal and vertical shifts | `result_test/test_analyses.json` |
 | `kfold_located.py` | R1.2 | paired YOLO26n minus RT-DETR-l (k-fold re-run) on all vs located test images | `result_test/kfold_located.json` |
 | `make_loso_config.py` | R1.3, R1.4 | writes `loso_rebuttal.yaml` (LOSO protocol of the paper, plus the `strict` variant, rebuttal output paths) | `loso_rebuttal.yaml` |
 | `run_gpu.sh` | R1.3, R1.4, R1.5 | batch 1: 9 LOSO runs and the YOLO26n optimiser control (`optim_control.py`) | `run/rebuttal-loso`, `run/rebuttal-optim`, `result_loso/` |
@@ -48,41 +48,43 @@ folder is the source of record for every number in Part F.
 | `run_train.sh` | R1.5 | batch 2 driver: two GPU streams, a retry pass, then `control_eval.py` | `logs/control_*.log` |
 | `run_rtx6000.sh` | R1.2, R1.5 | batch 3, **runs on the RTX 6000 Ada**: preflight (GPU, versions, config and data hashes, image counts), then `control_train.py --stream rtx6000` = the 8 Table 3 Pareto-front configurations (rtdetr-x AdamW lr 1e-4) and YOLO26 s/m/l/x AdamW, one worker per GPU (jobs claimed by flock); then check, score, copy records | `run/rebuttal-front`, `run/rebuttal-optim`, `run_record/` |
 | `check_runs.py` | R1.2, R1.5 | per run: paper protocol in `args.yaml`, 100 epochs, no non-finite loss, no validation collapse | `logs/rtx6000_check.txt` |
-| `front_located.py` | R1.2 | located-only test/val scores of the 8 front models, beside the rerun's all-image score and the Table 3 number (reproduction check) | `result_front/front_located.json` |
+| `front_located.py` | R1.2 | `--table3`: located-only test/val scores of all 17 original Table 3 checkpoints (`run/recipe`); default: the 8 batch-3 reruns (superseded) | `result_front/table3_located.json`, `front_located.json` |
 | `run_front.sh` | (superseded) | batch 3 on the RTX 4500, discarded (below) | `discarded_rtx4500/` |
+| `loso_pooled_cache.py` | R1.3 | LOSO minus pooled gap against the paper's pooled control (`cache=false`) and a `cache=ram` pooled yolo26n (`run/rebuttal-front/yolo26n`), since the LOSO arms ran at `cache=true` | `result_loso/loso_pooled_cache.json` |
+| `../bench/run_rebuttal_orin.sh` | R1.5 | ON the Orin NX (MAXN SUPER): YOLO26n TensorRT FP16 anchor (paper 10.195 ms), then the Table 3 RT-DETR-l as PyTorch and TensorRT FP32/FP16/INT8 through `bench.py`; `rebuttal_summary.py` writes latency, FPS, power, mAP, the 30 FPS check and the ratio to YOLO26n. Needs `bench/rtdetr-l.pt` (git-ignored, sha256-checked) | `bench/result/rebuttal-orin-nx/` (`summary.md`) |
+| `run_table3cfg.sh` | R1.5, F.6 | batch 4 on the RTX 6000: YOLO26 s/m/l/x AdamW with `cache=false` (the Table 3 setting) and a yolov8n `cache=false` reproduction check, one worker per GPU; check; records | `run/rebuttal-optim-c0`, `run/rebuttal-repro`, `run_record/` |
 | `control_eval.py` | R1.5 | AdamW minus MuSGD (n paired by seed; s-x against the Table 3 number) and mosaic 0 minus 0.5, on all and located test/val images | `result_control/control_eval.json` |
 
 Re-running a script reuses `work/cache/*.npz`; delete the cache to force new inference.
 
-## Status (2026-11-09; all batches done)
+## Status (2026-11-09; all batches done, all analyses on the paper's own checkpoints)
 
 | Item | Status | Headline (details in rebuttal.tex Part F) |
 |---|---|---|
-| R1.2 leakage | done | 45 unlocated test images have near-duplicate frames in train/val. Test mAP50-95 0.447 all vs 0.389 located (k-fold YOLO26n, 10 runs). YOLO26n vs RT-DETR-l unchanged. Validation shows the same (0.411 vs 0.389), so checkpoint selection is affected too. |
-| R1.2 Table 3 | done (RTX 6000) | 8 Pareto-front configurations retrained on the Table 3 machine (`result_front/front_located.json`): all minus located 0.050 to 0.074 (mean 0.065), Spearman all vs located 0.88. **Table 3 not reproduced on its own machine**: rerun minus Table 3 SD 0.048, max_abs 0.111 (RT-DETR-x 0.377 vs 0.488); the other 7 are +0.018 on average (SD 0.016). The other 9 keep the k-fold estimate (0.058) |
-| R1.3 site overlap | done | strict minus full: summer -0.010, winter +0.049, autumn -0.040; winter still hardest on unseen sites (0.117) |
-| R1.3 x R1.2 | done | summer LOSO minus pooled gap is -0.289 on matched but -0.031 on matched-located: mostly leakage. Winter -0.323 either way |
-| R1.4 scale, altitude | done | winter lowest in every area tertile and in the same altitude band (>=70 m: 0.036 vs 0.276 / 0.295) |
+| R1.2 leakage | done | 45 unlocated test images have near-duplicate frames in train/val. Test mAP50-95 0.449 all vs 0.391 located (paper's k-fold YOLO26n, 10 runs). YOLO26n vs RT-DETR-l unchanged (-0.002 all, +0.002 located). Validation shows the same (Table 3 YOLO26n 0.410 vs 0.384), so checkpoint selection is affected too. |
+| R1.2 Table 3 | done (original checkpoints) | all 17 Table 3 models (`result_front/table3_located.json`): all minus located 0.049 to 0.098 (mean 0.066), Spearman 0.95; no model leaves a Pareto front, the both-front set and the YOLO26n selection are unchanged. Table 3 reproduces bit-for-bit with `cache=false` (yolov8n, `run/rebuttal-repro`); the batch-3 reruns differed because they used `cache=ram` (train.yaml since b1e901c) and, for RT-DETR-x, momentum 0.937 / warmup bias lr 0.1 |
+| R1.3 site overlap | done | full minus strict: summer +0.007, winter -0.046, autumn +0.036; winter still hardest on unseen sites (0.128) |
+| R1.3 x R1.2 | done | summer LOSO minus pooled gap is -0.282 on matched but -0.042 on matched-located: mostly leakage. Winter -0.318 either way. With a `cache=ram` pooled control (the LOSO arms' setting) the gaps are -0.299 / -0.315 / -0.103 (summer located -0.036): at most 0.023 apart |
+| R1.4 scale, altitude | done | winter lowest in every area tertile and in the same altitude band (>=70 m: 0.055 vs 0.229 / 0.316) |
 | R1.5 optimiser n | done | AdamW minus MuSGD +0.006 test (both seeds), +0.009/+0.013 on located test images |
-| R1.5 optimiser s-x | done (RTX 6000) | AdamW minus Table 3 MuSGD, test all: s -0.009, m +0.022, l +0.013, x -0.013 (val: -0.000, +0.015, +0.027, -0.009). The RTX 4500 values (s +0.019, m +0.015, l +0.017, x -0.015) are superseded |
+| R1.5 optimiser s-x | done (RTX 6000, `cache=false`) | AdamW minus the original Table 3 MuSGD checkpoint, test all: s -0.010, m +0.013, l +0.012, x -0.032 (mean -0.004); val +0.001, +0.022, +0.011, -0.004. The `cache=ram` arms (rebuttal-optim) and the RTX 4500 arms are superseded |
 | R1.5 mosaic | done | YOLO26n mosaic 0 minus 0.5: test -0.007, -0.022 (2 seeds). RT-DETR (no mosaic) is not favoured |
-| R1.6 T-class errors | done | misses ~25% and box extent dominate; T/X confusion minor |
+| R1.6 T-class errors | done | misses (~22-23%) and box extent dominate; T/X confusion minor |
 | R2.5 centre prior | done | horizontal shifts do not lower mAP (vertical control does slightly) |
 
 ## Not run on purpose
 
-- **The 9 Table 3 configurations off both Pareto fronts.** Zoo checkpoints are lost: they are not in this
-  repository, in `~/Documents/roadsight`, or in the copy on `/media/ubuntu/ssd/github/roadsight`
-  (searched 2026-11-08; `RoadSight--CVC27/todo_results/task2/README.md` records the same).
-  Table 3 and the validation table (`todo_results/task3/val_zoo.md`) are on record, so only a
-  located-only rescoring is missing. Decided 2026-11-09 (option 2): retrain only the 8 front
-  configurations; the k-fold shift stands in for the rest. Latency is not remeasured.
-- **Batch 3 on the RTX 4500 (discarded 2026-11-09).** The 7 front reruns on this machine
-  (torch 2.15.0) did not reproduce Table 3. Rerun minus Table 3 on test had SD 0.033 against
-  a seed SD of 0.014; RT-DETR-x came out 0.426 against 0.488, and RT-DETR-l diverged at epoch
-  36. Kept for the record only: `run/discarded-rtx4500/`, `discarded_rtx4500/`. Batch 3 moved
-  to the RTX 6000 that trained Table 3, together with the s-x AdamW runs, which are compared
-  with Table 3.
+- **Retraining Table 3, k-fold or LOSO.** The paper's checkpoints are on the RTX 6000 (found
+  2026-11-09; the earlier search covered only the RTX 4500 machine and an SSD copy): Table 3 in
+  `run/recipe/` (RT-DETR-x = `rtdetr-x-lr1e4`), k-fold in `run/kfold-baseline` and
+  `run/kfold-rtdetr-l`, LOSO in `run/loso`, pooled control = `run/recipe/yolo26n`. Each reproduces
+  its published number exactly. The reruns made before (RTX 2080 k-fold, RTX 4500 LOSO and front,
+  batch 3 front on the RTX 6000) are superseded; their records stay in `run_record/` and
+  `discarded_rtx4500/`.
+- **Anything compared with Table 3 must use `cache=false`** and copy the optimiser arguments from
+  `result/baseline/args/` (copies of `run/recipe/*/*/args.yaml`); `train.yaml` has `cache: ram` since
+  2026-09-18 (b1e901c), as its comment and `codebase/readme.md` now say. The k-fold and LOSO
+  checkpoints used `cache: true` (= ram) and match the current recipe.
 - Anything whose result is already in a result file or document: check
   `RoadSight--CVC27/todo_results/` and `codebase/result/` before training.
 

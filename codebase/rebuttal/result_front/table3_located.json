@@ -1,0 +1,1027 @@
+{
+ "models": {
+  "yolov8n": {
+   "run": "recipe/yolov8n",
+   "paper": {
+    "test": 0.4095301280329803,
+    "val": 0.41706696542259836
+   },
+   "test": {
+    "all": {
+     "map": 0.4095301280329803,
+     "ap": {
+      "roundabout": 0.6227783107402465,
+      "t_intersection": 0.24883504217239277,
+      "x_intersection": 0.35697703118630153
+     }
+    },
+    "located": {
+     "map": 0.3384711981575836,
+     "ap": {
+      "roundabout": 0.5435330546265329,
+      "t_intersection": 0.193824555554682,
+      "x_intersection": 0.2780559842915357
+     }
+    },
+    "unlocated": {
+     "map": 0.5673919671557424,
+     "ap": {
+      "roundabout": 0.718737470852734,
+      "t_intersection": 0.41545781262006115,
+      "x_intersection": 0.567980617994432
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.41706696542259836,
+     "ap": {
+      "roundabout": 0.6617435563377364,
+      "t_intersection": 0.26131946252225946,
+      "x_intersection": 0.3281378774077994
+     }
+    },
+    "located": {
+     "map": 0.3883995533379432,
+     "ap": {
+      "roundabout": 0.6575240898412151,
+      "t_intersection": 0.2482434297295301,
+      "x_intersection": 0.25943114044308474
+     }
+    },
+    "unlocated": {
+     "map": 0.5201060719765782,
+     "ap": {
+      "roundabout": 0.6975461538461538,
+      "t_intersection": 0.3632094115938631,
+      "x_intersection": 0.49956265048971743
+     }
+    }
+   }
+  },
+  "yolov8s": {
+   "run": "recipe/yolov8s",
+   "paper": {
+    "test": 0.4257956477454493,
+    "val": 0.41947078897355145
+   },
+   "test": {
+    "all": {
+     "map": 0.4257956477454493,
+     "ap": {
+      "roundabout": 0.6593393018388606,
+      "t_intersection": 0.23606169801319027,
+      "x_intersection": 0.3819859433842974
+     }
+    },
+    "located": {
+     "map": 0.3513281378598617,
+     "ap": {
+      "roundabout": 0.5675014334301868,
+      "t_intersection": 0.17243760394952265,
+      "x_intersection": 0.3140453761998755
+     }
+    },
+    "unlocated": {
+     "map": 0.5839308918230546,
+     "ap": {
+      "roundabout": 0.7570702875555817,
+      "t_intersection": 0.4086824683943563,
+      "x_intersection": 0.5860399195192262
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.41947078897355145,
+     "ap": {
+      "roundabout": 0.6685933789081567,
+      "t_intersection": 0.23285281912238398,
+      "x_intersection": 0.35696616889011323
+     }
+    },
+    "located": {
+     "map": 0.4048473883239541,
+     "ap": {
+      "roundabout": 0.6805785692700134,
+      "t_intersection": 0.22857892673431493,
+      "x_intersection": 0.30538466896753386
+     }
+    },
+    "unlocated": {
+     "map": 0.4810591948518844,
+     "ap": {
+      "roundabout": 0.617926948051948,
+      "t_intersection": 0.30788270942019164,
+      "x_intersection": 0.5173679270835134
+     }
+    }
+   }
+  },
+  "yolov8m": {
+   "run": "recipe/yolov8m",
+   "paper": {
+    "test": 0.4193040927832936,
+    "val": 0.4212365915790901
+   },
+   "test": {
+    "all": {
+     "map": 0.4193040927832936,
+     "ap": {
+      "roundabout": 0.6092607032261044,
+      "t_intersection": 0.28685746863240896,
+      "x_intersection": 0.3617941064913674
+     }
+    },
+    "located": {
+     "map": 0.3458977645636478,
+     "ap": {
+      "roundabout": 0.5290417826617826,
+      "t_intersection": 0.23226352105574835,
+      "x_intersection": 0.2763879899734124
+     }
+    },
+    "unlocated": {
+     "map": 0.5884250871768781,
+     "ap": {
+      "roundabout": 0.699011210286351,
+      "t_intersection": 0.45080855643764906,
+      "x_intersection": 0.6154554948066342
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.4212365915790901,
+     "ap": {
+      "roundabout": 0.6500377922576102,
+      "t_intersection": 0.27048179560876145,
+      "x_intersection": 0.34319018687089853
+     }
+    },
+    "located": {
+     "map": 0.39798396765569954,
+     "ap": {
+      "roundabout": 0.6640134595962993,
+      "t_intersection": 0.26006107686233887,
+      "x_intersection": 0.26987736650846017
+     }
+    },
+    "unlocated": {
+     "map": 0.5111569309592566,
+     "ap": {
+      "roundabout": 0.6170678571428571,
+      "t_intersection": 0.3799414687379471,
+      "x_intersection": 0.5364614669969658
+     }
+    }
+   }
+  },
+  "yolov8l": {
+   "run": "recipe/yolov8l",
+   "paper": {
+    "test": 0.419891987333056,
+    "val": 0.4231892787542222
+   },
+   "test": {
+    "all": {
+     "map": 0.419891987333056,
+     "ap": {
+      "roundabout": 0.6648177870624601,
+      "t_intersection": 0.23682923422084312,
+      "x_intersection": 0.3580289407158645
+     }
+    },
+    "located": {
+     "map": 0.3533511213094572,
+     "ap": {
+      "roundabout": 0.603146445025552,
+      "t_intersection": 0.1670303635836406,
+      "x_intersection": 0.2898765553191786
+     }
+    },
+    "unlocated": {
+     "map": 0.5659936633417458,
+     "ap": {
+      "roundabout": 0.7219522838717514,
+      "t_intersection": 0.4125833522580208,
+      "x_intersection": 0.5634453538954649
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.4231892787542222,
+     "ap": {
+      "roundabout": 0.6703234555294298,
+      "t_intersection": 0.2407910514776493,
+      "x_intersection": 0.3584533292555875
+     }
+    },
+    "located": {
+     "map": 0.39759210930007605,
+     "ap": {
+      "roundabout": 0.6783863165408897,
+      "t_intersection": 0.22145063216983263,
+      "x_intersection": 0.2929393791895058
+     }
+    },
+    "unlocated": {
+     "map": 0.5086750668175273,
+     "ap": {
+      "roundabout": 0.623010606060606,
+      "t_intersection": 0.3593530467131771,
+      "x_intersection": 0.5436615476787985
+     }
+    }
+   }
+  },
+  "yolov8x": {
+   "run": "recipe/yolov8x",
+   "paper": {
+    "test": 0.4017222963622345,
+    "val": 0.42526034882003644
+   },
+   "test": {
+    "all": {
+     "map": 0.4017222963622345,
+     "ap": {
+      "roundabout": 0.6291976784712351,
+      "t_intersection": 0.21922305105468035,
+      "x_intersection": 0.3567461595607882
+     }
+    },
+    "located": {
+     "map": 0.3508069434976122,
+     "ap": {
+      "roundabout": 0.5750623289973367,
+      "t_intersection": 0.16741261259709703,
+      "x_intersection": 0.3099458888984028
+     }
+    },
+    "unlocated": {
+     "map": 0.5259407559851459,
+     "ap": {
+      "roundabout": 0.6928387973899257,
+      "t_intersection": 0.38029740719607863,
+      "x_intersection": 0.5046860633694331
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.42526034882003644,
+     "ap": {
+      "roundabout": 0.6404297603891652,
+      "t_intersection": 0.25886860338072526,
+      "x_intersection": 0.37648268269021884
+     }
+    },
+    "located": {
+     "map": 0.41338536033949846,
+     "ap": {
+      "roundabout": 0.6556707161110206,
+      "t_intersection": 0.24700381304377572,
+      "x_intersection": 0.3374815518636992
+     }
+    },
+    "unlocated": {
+     "map": 0.4787750753783446,
+     "ap": {
+      "roundabout": 0.5823666666666667,
+      "t_intersection": 0.3648937413761437,
+      "x_intersection": 0.48906481809222313
+     }
+    }
+   }
+  },
+  "yolo11n": {
+   "run": "recipe/yolo11n",
+   "paper": {
+    "test": 0.40045692268972854,
+    "val": 0.423661472221507
+   },
+   "test": {
+    "all": {
+     "map": 0.40045692268972854,
+     "ap": {
+      "roundabout": 0.6096192978150915,
+      "t_intersection": 0.24508964015161464,
+      "x_intersection": 0.3466618301024794
+     }
+    },
+    "located": {
+     "map": 0.3023322948765017,
+     "ap": {
+      "roundabout": 0.4695018809787026,
+      "t_intersection": 0.17889713466410817,
+      "x_intersection": 0.2585978689866944
+     }
+    },
+    "unlocated": {
+     "map": 0.5849610639223803,
+     "ap": {
+      "roundabout": 0.7406087012987014,
+      "t_intersection": 0.4439574686382538,
+      "x_intersection": 0.5703170218301854
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.423661472221507,
+     "ap": {
+      "roundabout": 0.664257764948417,
+      "t_intersection": 0.24633023087399106,
+      "x_intersection": 0.36039642084211265
+     }
+    },
+    "located": {
+     "map": 0.3935463395272282,
+     "ap": {
+      "roundabout": 0.6573981844572735,
+      "t_intersection": 0.225973645709363,
+      "x_intersection": 0.29726718841504784
+     }
+    },
+    "unlocated": {
+     "map": 0.5434241400567345,
+     "ap": {
+      "roundabout": 0.7025219696969697,
+      "t_intersection": 0.3861018090158542,
+      "x_intersection": 0.5416486414573793
+     }
+    }
+   }
+  },
+  "yolo11s": {
+   "run": "recipe/yolo11s",
+   "paper": {
+    "test": 0.4301766994526433,
+    "val": 0.4387021337466152
+   },
+   "test": {
+    "all": {
+     "map": 0.4301766994526433,
+     "ap": {
+      "roundabout": 0.6645167568059619,
+      "t_intersection": 0.2573845515018798,
+      "x_intersection": 0.3686287900500882
+     }
+    },
+    "located": {
+     "map": 0.36431695830782657,
+     "ap": {
+      "roundabout": 0.5919358592556868,
+      "t_intersection": 0.19311177996075068,
+      "x_intersection": 0.3079032357070425
+     }
+    },
+    "unlocated": {
+     "map": 0.5780535538395977,
+     "ap": {
+      "roundabout": 0.7379538935723147,
+      "t_intersection": 0.4458904123522488,
+      "x_intersection": 0.5503163555942299
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.4387021337466152,
+     "ap": {
+      "roundabout": 0.6679829021973231,
+      "t_intersection": 0.27859450738621844,
+      "x_intersection": 0.36952899165630404
+     }
+    },
+    "located": {
+     "map": 0.41747590166792053,
+     "ap": {
+      "roundabout": 0.6678684049378105,
+      "t_intersection": 0.26909599024907116,
+      "x_intersection": 0.3154633098168799
+     }
+    },
+    "unlocated": {
+     "map": 0.5258858052143165,
+     "ap": {
+      "roundabout": 0.6917679425837321,
+      "t_intersection": 0.3732528453536892,
+      "x_intersection": 0.512636627705528
+     }
+    }
+   }
+  },
+  "yolo11m": {
+   "run": "recipe/yolo11m",
+   "paper": {
+    "test": 0.42469968168008265,
+    "val": 0.4197846470014911
+   },
+   "test": {
+    "all": {
+     "map": 0.42469968168008265,
+     "ap": {
+      "roundabout": 0.6802185638010677,
+      "t_intersection": 0.24809090646518978,
+      "x_intersection": 0.3457895747739907
+     }
+    },
+    "located": {
+     "map": 0.355766449330611,
+     "ap": {
+      "roundabout": 0.6152675914587206,
+      "t_intersection": 0.18791532410272568,
+      "x_intersection": 0.2641164324303868
+     }
+    },
+    "unlocated": {
+     "map": 0.5861704374862072,
+     "ap": {
+      "roundabout": 0.7513661784511785,
+      "t_intersection": 0.41928751264244457,
+      "x_intersection": 0.5878576213649989
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.4197846470014911,
+     "ap": {
+      "roundabout": 0.6711485305850167,
+      "t_intersection": 0.24125802523596523,
+      "x_intersection": 0.3469473851834911
+     }
+    },
+    "located": {
+     "map": 0.3855101502178158,
+     "ap": {
+      "roundabout": 0.6726815695483587,
+      "t_intersection": 0.22293431971297753,
+      "x_intersection": 0.2609145613921112
+     }
+    },
+    "unlocated": {
+     "map": 0.5461252878273295,
+     "ap": {
+      "roundabout": 0.6855297619047619,
+      "t_intersection": 0.3886066559654715,
+      "x_intersection": 0.5642394456117552
+     }
+    }
+   }
+  },
+  "yolo11l": {
+   "run": "recipe/yolo11l",
+   "paper": {
+    "test": 0.42130539482339846,
+    "val": 0.43601632824339176
+   },
+   "test": {
+    "all": {
+     "map": 0.42130539482339846,
+     "ap": {
+      "roundabout": 0.6655780508238456,
+      "t_intersection": 0.23714208917149504,
+      "x_intersection": 0.36119604447485465
+     }
+    },
+    "located": {
+     "map": 0.36329694096904314,
+     "ap": {
+      "roundabout": 0.622269128420599,
+      "t_intersection": 0.17937134287924644,
+      "x_intersection": 0.28825035160728385
+     }
+    },
+    "unlocated": {
+     "map": 0.5780934141496624,
+     "ap": {
+      "roundabout": 0.7304546394218808,
+      "t_intersection": 0.4175127049443237,
+      "x_intersection": 0.586312898082783
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.43601632824339176,
+     "ap": {
+      "roundabout": 0.6885842150883743,
+      "t_intersection": 0.25880873893545386,
+      "x_intersection": 0.36065603070634694
+     }
+    },
+    "located": {
+     "map": 0.4097478713496803,
+     "ap": {
+      "roundabout": 0.6978245888733113,
+      "t_intersection": 0.23865424302544552,
+      "x_intersection": 0.292764782150284
+     }
+    },
+    "unlocated": {
+     "map": 0.5438006020923267,
+     "ap": {
+      "roundabout": 0.6756401515151514,
+      "t_intersection": 0.4019982815452895,
+      "x_intersection": 0.5537633732165389
+     }
+    }
+   }
+  },
+  "yolo11x": {
+   "run": "recipe/yolo11x",
+   "paper": {
+    "test": 0.41384520199528674,
+    "val": 0.4022333146854765
+   },
+   "test": {
+    "all": {
+     "map": 0.41384520199528674,
+     "ap": {
+      "roundabout": 0.6641636264379558,
+      "t_intersection": 0.21688421230734498,
+      "x_intersection": 0.36048776724055953
+     }
+    },
+    "located": {
+     "map": 0.3505304190363373,
+     "ap": {
+      "roundabout": 0.6190558683932966,
+      "t_intersection": 0.1515734287365177,
+      "x_intersection": 0.2809619599791977
+     }
+    },
+    "unlocated": {
+     "map": 0.5722501082012657,
+     "ap": {
+      "roundabout": 0.7161225383141763,
+      "t_intersection": 0.4004183736942692,
+      "x_intersection": 0.6002094125953518
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.4022333146854765,
+     "ap": {
+      "roundabout": 0.6495545618243579,
+      "t_intersection": 0.233779195901647,
+      "x_intersection": 0.3233661863304245
+     }
+    },
+    "located": {
+     "map": 0.3702269969815223,
+     "ap": {
+      "roundabout": 0.6570976069037188,
+      "t_intersection": 0.2072058472308219,
+      "x_intersection": 0.2463775368100262
+     }
+    },
+    "unlocated": {
+     "map": 0.5304138273771466,
+     "ap": {
+      "roundabout": 0.6503285714285714,
+      "t_intersection": 0.40965441765803456,
+      "x_intersection": 0.5312584930448341
+     }
+    }
+   }
+  },
+  "yolo26n": {
+   "run": "recipe/yolo26n",
+   "paper": {
+    "test": 0.43301283435646204,
+    "val": 0.4100252924870702
+   },
+   "test": {
+    "all": {
+     "map": 0.43301283435646204,
+     "ap": {
+      "roundabout": 0.662569241441336,
+      "t_intersection": 0.25958528688061955,
+      "x_intersection": 0.3768839747474305
+     }
+    },
+    "located": {
+     "map": 0.37147289650015186,
+     "ap": {
+      "roundabout": 0.6094739675179893,
+      "t_intersection": 0.1938088508348737,
+      "x_intersection": 0.31113587114759256
+     }
+    },
+    "unlocated": {
+     "map": 0.586240682050415,
+     "ap": {
+      "roundabout": 0.7230269841269841,
+      "t_intersection": 0.45694524222342936,
+      "x_intersection": 0.5787498198008318
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.4100252924870702,
+     "ap": {
+      "roundabout": 0.6742870377281969,
+      "t_intersection": 0.24573778099188165,
+      "x_intersection": 0.3100510587411319
+     }
+    },
+    "located": {
+     "map": 0.3836041735725224,
+     "ap": {
+      "roundabout": 0.679666335516715,
+      "t_intersection": 0.2226599760559483,
+      "x_intersection": 0.248486209144904
+     }
+    },
+    "unlocated": {
+     "map": 0.5170063852739534,
+     "ap": {
+      "roundabout": 0.6611,
+      "t_intersection": 0.38409280157400866,
+      "x_intersection": 0.5058263542478516
+     }
+    }
+   }
+  },
+  "yolo26s": {
+   "run": "recipe/yolo26s",
+   "paper": {
+    "test": 0.43720642556186035,
+    "val": 0.42475612456609435
+   },
+   "test": {
+    "all": {
+     "map": 0.43720642556186035,
+     "ap": {
+      "roundabout": 0.6688581078458378,
+      "t_intersection": 0.265264090582152,
+      "x_intersection": 0.37749707825759127
+     }
+    },
+    "located": {
+     "map": 0.37441650204644916,
+     "ap": {
+      "roundabout": 0.6190743037011948,
+      "t_intersection": 0.193826688056781,
+      "x_intersection": 0.3103485143813718
+     }
+    },
+    "unlocated": {
+     "map": 0.5869399916410153,
+     "ap": {
+      "roundabout": 0.729878087480545,
+      "t_intersection": 0.4595959361549281,
+      "x_intersection": 0.5713459512875725
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.42475612456609435,
+     "ap": {
+      "roundabout": 0.6521131026241938,
+      "t_intersection": 0.2553852611425726,
+      "x_intersection": 0.3667700099315164
+     }
+    },
+    "located": {
+     "map": 0.401149226635359,
+     "ap": {
+      "roundabout": 0.6576111792440281,
+      "t_intersection": 0.23439401185970793,
+      "x_intersection": 0.311442488802341
+     }
+    },
+    "unlocated": {
+     "map": 0.5182340888435886,
+     "ap": {
+      "roundabout": 0.6406928571428572,
+      "t_intersection": 0.3943091154852082,
+      "x_intersection": 0.5197002939027002
+     }
+    }
+   }
+  },
+  "yolo26m": {
+   "run": "recipe/yolo26m",
+   "paper": {
+    "test": 0.42682814764179167,
+    "val": 0.41861397585428856
+   },
+   "test": {
+    "all": {
+     "map": 0.42682814764179167,
+     "ap": {
+      "roundabout": 0.6660981171580114,
+      "t_intersection": 0.26925485617292344,
+      "x_intersection": 0.34513146959444024
+     }
+    },
+    "located": {
+     "map": 0.35460698215805236,
+     "ap": {
+      "roundabout": 0.6015311118610603,
+      "t_intersection": 0.2041274947545658,
+      "x_intersection": 0.25816233985853076
+     }
+    },
+    "unlocated": {
+     "map": 0.5964871590122086,
+     "ap": {
+      "roundabout": 0.7413410000054738,
+      "t_intersection": 0.44415834366182994,
+      "x_intersection": 0.6039621333693223
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.41861397585428856,
+     "ap": {
+      "roundabout": 0.6709270407078356,
+      "t_intersection": 0.2572985330786549,
+      "x_intersection": 0.32761635377637505
+     }
+    },
+    "located": {
+     "map": 0.38594874306185767,
+     "ap": {
+      "roundabout": 0.6861694745802146,
+      "t_intersection": 0.2334084327225173,
+      "x_intersection": 0.23826832188284114
+     }
+    },
+    "unlocated": {
+     "map": 0.534341478292762,
+     "ap": {
+      "roundabout": 0.6204253526645769,
+      "t_intersection": 0.41639520873862984,
+      "x_intersection": 0.5662038734750794
+     }
+    }
+   }
+  },
+  "yolo26l": {
+   "run": "recipe/yolo26l",
+   "paper": {
+    "test": 0.43171620686164963,
+    "val": 0.4167887829299338
+   },
+   "test": {
+    "all": {
+     "map": 0.43171620686164963,
+     "ap": {
+      "roundabout": 0.650246783844859,
+      "t_intersection": 0.2869271828464691,
+      "x_intersection": 0.3579746538936208
+     }
+    },
+    "located": {
+     "map": 0.37458967326350584,
+     "ap": {
+      "roundabout": 0.6084569819196821,
+      "t_intersection": 0.23433838477208715,
+      "x_intersection": 0.28097365309874833
+     }
+    },
+    "unlocated": {
+     "map": 0.5897833079415365,
+     "ap": {
+      "roundabout": 0.7123573710646077,
+      "t_intersection": 0.4487437920205729,
+      "x_intersection": 0.6082487607394291
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.4167887829299338,
+     "ap": {
+      "roundabout": 0.674951696848821,
+      "t_intersection": 0.21527147539137634,
+      "x_intersection": 0.36014317654960426
+     }
+    },
+    "located": {
+     "map": 0.3857098620813432,
+     "ap": {
+      "roundabout": 0.6755639256353342,
+      "t_intersection": 0.19276020202286398,
+      "x_intersection": 0.2888054585858316
+     }
+    },
+    "unlocated": {
+     "map": 0.5352902072516106,
+     "ap": {
+      "roundabout": 0.6868606060606061,
+      "t_intersection": 0.35929073236704817,
+      "x_intersection": 0.5597192833271772
+     }
+    }
+   }
+  },
+  "yolo26x": {
+   "run": "recipe/yolo26x",
+   "paper": {
+    "test": 0.4475086307907591,
+    "val": 0.42768976033747574
+   },
+   "test": {
+    "all": {
+     "map": 0.4475086307907591,
+     "ap": {
+      "roundabout": 0.6840038768015728,
+      "t_intersection": 0.2836871018576971,
+      "x_intersection": 0.37483491371300737
+     }
+    },
+    "located": {
+     "map": 0.37818470658520364,
+     "ap": {
+      "roundabout": 0.6116022862195276,
+      "t_intersection": 0.22538554238040337,
+      "x_intersection": 0.29756629115567984
+     }
+    },
+    "unlocated": {
+     "map": 0.6057742853071156,
+     "ap": {
+      "roundabout": 0.7591167095766551,
+      "t_intersection": 0.4545566891001431,
+      "x_intersection": 0.603649457244549
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.42768976033747574,
+     "ap": {
+      "roundabout": 0.7002279314959253,
+      "t_intersection": 0.2608054295443358,
+      "x_intersection": 0.3220359199721662
+     }
+    },
+    "located": {
+     "map": 0.40179951717963897,
+     "ap": {
+      "roundabout": 0.7110469412553037,
+      "t_intersection": 0.23787262545365925,
+      "x_intersection": 0.2564789848299539
+     }
+    },
+    "unlocated": {
+     "map": 0.5293888744731986,
+     "ap": {
+      "roundabout": 0.6658238095238095,
+      "t_intersection": 0.4015933933614225,
+      "x_intersection": 0.5207494205343639
+     }
+    }
+   }
+  },
+  "rtdetr-l": {
+   "run": "recipe/rtdetr-l",
+   "paper": {
+    "test": 0.46531384950190324,
+    "val": 0.45801282651903613
+   },
+   "test": {
+    "all": {
+     "map": 0.46531384950190324,
+     "ap": {
+      "roundabout": 0.7048988570016619,
+      "t_intersection": 0.2910688715648309,
+      "x_intersection": 0.39997381993921677
+     }
+    },
+    "located": {
+     "map": 0.4059688608657674,
+     "ap": {
+      "roundabout": 0.6520258558373543,
+      "t_intersection": 0.2306063934646044,
+      "x_intersection": 0.3352743332953433
+     }
+    },
+    "unlocated": {
+     "map": 0.6067376212898167,
+     "ap": {
+      "roundabout": 0.7617007628290361,
+      "t_intersection": 0.46704846358663066,
+      "x_intersection": 0.5914636374537834
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.45801282651903613,
+     "ap": {
+      "roundabout": 0.6809893900038932,
+      "t_intersection": 0.2855109441280767,
+      "x_intersection": 0.40753814542513833
+     }
+    },
+    "located": {
+     "map": 0.43333287297353584,
+     "ap": {
+      "roundabout": 0.6879778444620704,
+      "t_intersection": 0.2692949943561166,
+      "x_intersection": 0.34272578010242044
+     }
+    },
+    "unlocated": {
+     "map": 0.5489311840487673,
+     "ap": {
+      "roundabout": 0.669180840266714,
+      "t_intersection": 0.39230432050887354,
+      "x_intersection": 0.5853083913707147
+     }
+    }
+   }
+  },
+  "rtdetr-x": {
+   "run": "recipe/rtdetr-x-lr1e4",
+   "paper": {
+    "test": 0.4880591158094044,
+    "val": 0.46375208473787766
+   },
+   "test": {
+    "all": {
+     "map": 0.4880591158094044,
+     "ap": {
+      "roundabout": 0.6868904957162943,
+      "t_intersection": 0.3263337949485676,
+      "x_intersection": 0.4509530567633515
+     }
+    },
+    "located": {
+     "map": 0.43909496226883493,
+     "ap": {
+      "roundabout": 0.6328883676345606,
+      "t_intersection": 0.2924290165267327,
+      "x_intersection": 0.3919675026452116
+     }
+    },
+    "unlocated": {
+     "map": 0.6013312481996895,
+     "ap": {
+      "roundabout": 0.7366418544706913,
+      "t_intersection": 0.43939036606393583,
+      "x_intersection": 0.6279615240644412
+     }
+    }
+   },
+   "val": {
+    "all": {
+     "map": 0.46375208473787766,
+     "ap": {
+      "roundabout": 0.6946378464420865,
+      "t_intersection": 0.303185714106038,
+      "x_intersection": 0.39343269366550865
+     }
+    },
+    "located": {
+     "map": 0.4412709900142832,
+     "ap": {
+      "roundabout": 0.7133979381017741,
+      "t_intersection": 0.2844009375320389,
+      "x_intersection": 0.32601409440903645
+     }
+    },
+    "unlocated": {
+     "map": 0.5504512341135734,
+     "ap": {
+      "roundabout": 0.6451868424788285,
+      "t_intersection": 0.4220471783199612,
+      "x_intersection": 0.5841196815419305
+     }
+    }
+   }
+  }
+ },
+ "test_all_minus_located": {
+  "mean": 0.06599649716620803,
+  "min": 0.04896415354056949,
+  "max": 0.09812462781322684
+ },
+ "val_all_minus_located_mean": 0.025572334862345752,
+ "rerun_minus_paper_test": {
+  "mean": 0.0,
+  "sd": 0.0,
+  "max_abs": 0.0
+ },
+ "rerun_minus_paper_val": {
+  "mean": 0.0,
+  "max_abs": 0.0
+ },
+ "spearman": {
+  "test_all_vs_located": 0.9460784313725492,
+  "paper_vs_rerun_test_all": 1.0,
+  "paper_vs_rerun_located": 0.9460784313725492
+ }
+}

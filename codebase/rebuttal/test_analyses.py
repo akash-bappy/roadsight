@@ -1,4 +1,4 @@
-"""Rebuttal analyses on the official test split with the ten k-fold YOLO26n checkpoints
+"""Rebuttal analyses on the official test split with the paper's ten k-fold YOLO26n checkpoints
 (5 folds x 2 seeds, NMS head). Inference only; the dataset is read, never written.
 
   R1.2  test mAP on located images (site-disjoint by construction) vs the 45 unlocated
@@ -21,7 +21,9 @@ sys.path.insert(0, str(HERE))
 import evalkit as ek  # noqa: E402
 
 CB = ek.CODEBASE
-CKPTS = sorted((CB / 'run' / 'kfold-baseline-rtx2080').glob('fold_*-seed_*/weights/best.pt'))
+# the paper's own k-fold checkpoints (RTX 6000; per-fold test mAP equals kfold/result exactly)
+KF = 'kfold-baseline'
+CKPTS = sorted((CB / 'run' / KF).glob('fold_*-seed_*/weights/best.pt'))
 TEST = CB / 'data' / 'test'
 WORK = HERE / 'work'
 OUT = HERE / 'result_test'
@@ -99,7 +101,7 @@ def main():
     for w in CKPTS:
         run = w.parent.parent.name
         rec, vmap = ek.capture(w, CB / 'data' / 'data.yaml', 'test',
-                               cache=WORK / 'cache' / f'{run}.npz', workdir=WORK / 'val')
+                               cache=WORK / 'cache' / f'{KF}-{run}.npz', workdir=WORK / 'val')
         d = {'val_map': vmap,
              'all': ek.evaluate(rec), 'located': ek.evaluate(rec, located),
              'unlocated': ek.evaluate(rec, unlocated),
@@ -111,7 +113,7 @@ def main():
         d['errors'], d['confusion'] = eb, cm.tolist()
         d['shift'] = {}
         for yml, ign, tag in shifted:
-            r2, v2 = ek.capture(w, yml, 'test', cache=WORK / 'cache' / f'{run}-{tag}.npz',
+            r2, v2 = ek.capture(w, yml, 'test', cache=WORK / 'cache' / f'{KF}-{run}-{tag}.npz',
                                 workdir=WORK / 'val')
             d['shift'][tag] = {'val_map': v2, 'map_ignore': ek.evaluate(r2, ignore=ign)['map']}
         per[run] = d

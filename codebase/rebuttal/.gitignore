@@ -4,3 +4,8 @@ __pycache__/
 discarded_rtx4500/
 *.tar.gz
 .locks/
+# keep the analysis/driver logs (repo-wide *.log is ignored); the per-GPU training logs are
+# progress-bar noise that duplicates run_record/*/results.csv
+!logs/*.log
+logs/*_train_gpu*.log
+logs/*_retry_gpu*.log

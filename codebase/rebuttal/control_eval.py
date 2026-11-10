@@ -1,8 +1,8 @@
 """R1.5 control deltas (batch 2 plus the YOLO26n optimiser runs of batch 1).
 
   optimiser  AdamW minus MuSGD. n: paired by seed (run/rebuttal-optim). s/m/l/x: AdamW run
-             minus the paper's Table 3 MuSGD number (baseline_results.json, other GPU, one run),
-             so read against the seed SD 0.014.
+             (cache=false, as Table 3) minus the original Table 3 MuSGD checkpoint (run/recipe),
+             one seed each, so read against the seed SD 0.014.
   mosaic     YOLO26n mosaic 0 minus mosaic 0.5, paired by seed.
 
 Each arm is rescored from its checkpoint on test and validation, all and located images, NMS
@@ -22,7 +22,10 @@ CB = ek.CODEBASE
 RUN = CB / 'run'
 PAPER = json.loads((CB / 'result' / 'baseline' / 'baseline_results.json').read_text())['models']
 PAIRS = {f'rebuttal-optim/yolo26n-adamw-s{s}': f'rebuttal-optim/yolo26n-musgd-s{s}' for s in (0, 1)}
-PAIRS.update({f'rebuttal-optim/yolo26{v}-adamw-s0': f'paper:yolo26{v}' for v in 'smlx'})
+# s-x: AdamW at Table 3's cache=false against the original Table 3 MuSGD checkpoint (run/recipe),
+# so located deltas exist too. The earlier cache=ram arms (rebuttal-optim/yolo26?-adamw-s0) were
+# confounded by the cache change and are superseded.
+PAIRS.update({f'rebuttal-optim-c0/yolo26{v}-adamw-s0': f'recipe/yolo26{v}' for v in 'smlx'})
 PAIRS.update({f'rebuttal-mosaic/yolo26n-mosaic0-s{s}': f'rebuttal-optim/yolo26n-musgd-s{s}' for s in (0, 1)})
 
 

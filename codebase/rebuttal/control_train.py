@@ -42,9 +42,18 @@ FRONT_SMALL = [(Z, 'yolov8', 'n', '', {}), (Z, 'yolo11', 'n', '', {}), (Z, 'yolo
                (Z, 'yolo26', 'n', '', {}), (Z, 'yolo26', 's', '', {})]
 # YOLO26 s-x AdamW are compared with Table 3 MuSGD, so they are also re-run on the RTX 6000
 ADAMW_SX = [('rebuttal-optim', 'yolo26', v, 'adamw-s0', {'seed': 0, **ADAMW}) for v in ('s', 'm', 'l', 'x')]
+# batch 4 (2026-11-09): Table 3 was trained with cache=false (train.yaml moved to cache=ram on
+# 2026-09-18, b1e901c, which changes mosaic sampling). The original Table 3 checkpoints are in
+# run/recipe/, so the R1.5 s-x partners are those runs; the AdamW arms must share cache=false.
+# yolov8n with cache=false checks that this machine reproduces a Table 3 run.
+C0 = {'cache': False}
+ADAMW_SX_C0 = [('rebuttal-optim-c0', 'yolo26', v, 'adamw-s0', {'seed': 0, **ADAMW, **C0})
+               for v in ('x', 'l', 'm', 's')]
+REPRO = [('rebuttal-repro', 'yolov8', 'n', '', dict(C0))]
 STREAMS = {'big': BIG, 'small': SMALL, 'all': BIG + SMALL,
            'front_big': FRONT_BIG, 'front_small': FRONT_SMALL, 'front': FRONT_BIG + FRONT_SMALL,
-           'adamw_sx': ADAMW_SX, 'rtx6000': FRONT_SMALL + FRONT_BIG + ADAMW_SX}
+           'adamw_sx': ADAMW_SX, 'rtx6000': FRONT_SMALL + FRONT_BIG + ADAMW_SX,
+           'table3cfg': ADAMW_SX_C0 + REPRO}
 
 
 def main():

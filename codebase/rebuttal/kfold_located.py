@@ -1,5 +1,5 @@
 """R1.2 consequence for the model comparison: the paired k-fold difference YOLO26n minus
-RT-DETR-l (re-run checkpoints) on all 229 test images and on the 184 located ones.
+RT-DETR-l (the paper's k-fold checkpoints) on all 229 test images and on the 184 located ones.
 Seeds are averaged within a fold, then the mean over folds is taken, as in kfold_analysis.
 
     YOLO_CONFIG_DIR=rebuttal/.ultralytics python rebuttal/kfold_located.py   # from codebase/
@@ -15,7 +15,8 @@ sys.path.insert(0, str(HERE))
 import evalkit as ek  # noqa: E402
 
 CB = ek.CODEBASE
-ARMS = {'yolo26n': 'kfold-baseline-rtx2080', 'rtdetr-l': 'kfold-rtdetr-l-rtx2080'}
+# the paper's own k-fold checkpoints (RTX 6000; per-fold test mAP equals kfold/result exactly)
+ARMS = {'yolo26n': 'kfold-baseline', 'rtdetr-l': 'kfold-rtdetr-l'}
 
 
 def main():
@@ -26,7 +27,7 @@ def main():
         for w in sorted((CB / 'run' / d).glob('fold_*-seed_*/weights/best.pt')):
             run = w.parent.parent.name
             rec, _ = ek.capture(w, CB / 'data' / 'data.yaml', 'test',
-                                cache=HERE / 'work' / 'cache' / f'{run if arm == "yolo26n" else arm + "-" + run}.npz',
+                                cache=HERE / 'work' / 'cache' / f'{d}-{run}.npz',
                                 workdir=HERE / 'work' / 'val')
             f = run.split('-')[0]
             for subset, ims in (('all', None), ('located', located)):

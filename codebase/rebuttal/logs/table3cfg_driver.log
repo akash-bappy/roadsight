@@ -1,0 +1,11 @@
+train worker 572444 exit 0
+train worker 572445 exit 0
+retry worker 624574 exit 0
+retry worker 624575 exit 0
+rebuttal-optim-c0/yolo26x-adamw-s0: ok: best epoch 41, val 0.423
+rebuttal-optim-c0/yolo26l-adamw-s0: ok: best epoch 93, val 0.429
+rebuttal-optim-c0/yolo26m-adamw-s0: ok: best epoch 48, val 0.426
+rebuttal-optim-c0/yolo26s-adamw-s0: ok: best epoch 43, val 0.420
+rebuttal-repro/yolov8n: ok: best epoch 44, val 0.417
+ALL OK
+done table3cfg
