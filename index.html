@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <meta name="title" content="ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices">
+  <meta name="title" content="ROADSIGHT: A Multi-Season UAV Dataset and Benchmark for Road Intersection Detection with Real-Time Embedded Inference">
   <meta name="description" content="ROADSIGHT: 1,416 UAV images of road junctions across three seasons and 62 sites, annotated for three intersection types, with a site-grouped evaluation protocol and edge benchmarks on Jetson Orin and Raspberry Pi 5.">
-  <meta name="keywords" content="road intersection detection, UAV dataset, edge AI, YOLO26, RT-DETR, seasonal robustness, domain shift, aerial imagery, Jetson Orin">
-  <meta name="author" content="Anonymous">
+  <meta name="keywords" content="UAV imagery, aerial object detection, seasonal domain shift, winter conditions, road intersection detection, spatial cross-validation, intelligent transportation systems, YOLO26, RT-DETR, Jetson Orin">
+  <meta name="author" content="Akash Shingha Bappy, Siva Ariram, Timo Mäenpää, Juha Röning">
   <meta name="robots" content="index, follow">
   <meta name="language" content="English">
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="ROADSIGHT">
-  <meta property="og:title" content="ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices">
+  <meta property="og:title" content="ROADSIGHT: A Multi-Season UAV Dataset and Benchmark for Road Intersection Detection with Real-Time Embedded Inference">
   <meta property="og:description" content="A multi-season UAV intersection dataset, a leakage-safe evaluation protocol, and the seasonal generalisation gap it exposes.">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices">
+  <meta name="twitter:title" content="ROADSIGHT: A Multi-Season UAV Dataset and Benchmark for Road Intersection Detection with Real-Time Embedded Inference">
   <meta name="twitter:description" content="Multi-season UAV intersection dataset, leakage-safe splits, and the seasonal generalisation gap.">
 
   <title>ROADSIGHT | Project Page</title>
@@ -61,9 +61,13 @@
       <div class="works-list">
         <div class="work-item" style="cursor:default;">
           <div class="work-info">
-            <h5>Anonymous Authors</h5>
-            <p>Affiliation withheld for double-blind review.</p>
-            <span class="work-venue">Under double-blind review</span>
+            <h5>Akash Shingha Bappy, Siva Ariram, Timo Mäenpää, Juha Röning</h5>
+            <p>University of Oulu, Finland<br>
+              <a href="mailto:akash.bappy@oulu.fi">akash.bappy@oulu.fi</a>,
+              <a href="mailto:siva.ariram@oulu.fi">siva.ariram@oulu.fi</a>,
+              <a href="mailto:timo.maenpaa@oulu.fi">timo.maenpaa@oulu.fi</a>,
+              <a href="mailto:juha.roning@oulu.fi">juha.roning@oulu.fi</a></p>
+            <span class="work-venue">Computer Vision Conference (CVC) 2027</span>
           </div>
         </div>
       </div>
@@ -76,12 +80,18 @@
         <div class="container is-max-desktop">
           <div class="columns is-centered">
             <div class="column has-text-centered">
-              <h1 class="title is-1 publication-title">ROADSIGHT: A Multi-Season UAV Dataset for Real-Time Road Intersection Detection on Edge Devices</h1>
+              <h1 class="title is-1 publication-title">ROADSIGHT: A Multi-Season UAV Dataset and Benchmark for Road Intersection Detection with Real-Time Embedded Inference</h1>
               <div class="is-size-5 publication-authors">
-                <span class="author-block">Anonymous Authors</span>
+                <span class="author-block">Akash Shingha Bappy,</span>
+                <span class="author-block">Siva Ariram,</span>
+                <span class="author-block">Timo Mäenpää,</span>
+                <span class="author-block">Juha Röning</span>
               </div>
               <div class="is-size-6 publication-authors">
-                <span class="author-block">Affiliation withheld for double-blind review</span>
+                <span class="author-block">University of Oulu, Finland</span>
+              </div>
+              <div class="is-size-6 publication-authors">
+                <span class="author-block"><strong>Computer Vision Conference (CVC) 2027</strong>, Amsterdam, 15&ndash;16 April 2027</span>
               </div>
 
               <div class="column has-text-centered">
@@ -93,13 +103,13 @@
                     </a>
                   </span>
                   <span class="link-block">
-                    <a href="https://anonymous.4open.science/r/roadsight-139F/codebase/data" target="_blank" class="external-link button is-normal is-rounded is-dark">
+                    <a href="https://github.com/akashshingha850/roadsight/tree/master/codebase/data" target="_blank" class="external-link button is-normal is-rounded is-dark">
                       <span class="icon"><i class="fas fa-database"></i></span>
                       <span>Dataset</span>
                     </a>
                   </span>
                   <span class="link-block">
-                    <a href="https://anonymous.4open.science/r/roadsight-139F" target="_blank" class="external-link button is-normal is-rounded is-dark">
+                    <a href="https://github.com/akashshingha850/roadsight" target="_blank" class="external-link button is-normal is-rounded is-dark">
                       <span class="icon"><i class="fab fa-github"></i></span>
                       <span>Codebase</span>
                     </a>
@@ -131,29 +141,26 @@
             <h2 class="title is-3">Abstract</h2>
             <div class="content has-text-justified">
               <p>
-                Road junctions are the nodes that structure a transport network, and keeping an inventory of them
-                current is a standing problem for mapping and infrastructure maintenance. Aerial imagery is the
-                natural sensor, but existing aerial detection datasets rarely annotate junctions by
-                <em>type</em>, rarely span seasons, and are rarely split in a way that survives scrutiny.
+                Detecting road intersections in unmanned aerial vehicle (UAV) imagery supports aerial mapping,
+                infrastructure monitoring and intelligent transportation. At northern latitudes, snow cover and
+                vegetation change how the same intersection appears from the air, but existing aerial datasets target
+                vehicles or generic road scenes and seldom capture this variation. We introduce <strong>ROADSIGHT</strong>,
+                to our knowledge the first UAV dataset with intersection-type annotations collected under varied seasonal
+                conditions. It comprises <strong>1,416 RGB images</strong> captured in Finland under summer, autumn and
+                winter conditions, with <strong>3,133 bounding boxes</strong> for roundabouts, T-intersections and
+                X-intersections. We use site-disjoint training, validation and test splits to prevent spatial leakage.
+                Each image also includes metadata on capture period and, where available, its site and flight parameters.
               </p>
               <p>
-                We introduce <strong>ROADSIGHT</strong>, a UAV dataset of <strong>1,416 images</strong> captured
-                over <strong>62 sites</strong> in Finland across <strong>summer, winter and autumn</strong>,
-                annotated with <strong>3,133 instances</strong> in three classes — <em>roundabout</em>,
-                <em>t_intersection</em> and <em>x_intersection</em>. Season is an image-level attribute, never a
-                class. Because a drone orbits a junction and returns tens of near-identical frames, the split is
-                <strong>grouped by capture site</strong> and stratified on season and foreground/background; a
-                random split scores a detector on scenes it has already memorised.
-              </p>
-              <p>
-                Against a predeclared selection rule over a 17-configuration sweep, <code>yolo26n</code> reaches
-                89% of the test mAP<sub>50:95</sub> of the sweep's most accurate model (<code>rtdetr-x</code>) at
-                2.5% of its GFLOPs, and runs end to end at <strong>98 FPS on a Jetson Orin NX</strong> (TensorRT FP16)
-                and 15 FPS on a Raspberry Pi 5. The pooled numbers
-                are not the interesting part. Held out an entire season, the same recipe loses up to
-                <strong>.318 mAP<sub>50:95</sub></strong> against a pooled control scored on identical images,
-                collapsing to <strong>.076 on winter</strong>. Season generalisation, not pooled accuracy, is the
-                open problem this dataset exposes.
+                We benchmark 17 YOLO and RT-DETR configurations. RT-DETR-x achieves the highest test mean average
+                precision (mAP<sub>50:95</sub> of 0.488), but real-time use also depends on latency. We therefore select
+                YOLO26n, whose cross-validated accuracy is not distinguishable from that of RT-DETR-l in a paired
+                comparison at one-thirteenth of its parameters. <strong>Generalization across these conditions is the
+                dominant challenge</strong>: withholding one period from training reduces accuracy on it by 0.08 to 0.32
+                mAP<sub>50:95</sub>, and without winter training images, winter accuracy falls to 0.082. With TensorRT at
+                half precision, YOLO26n processes <strong>86 and 98 frames per second</strong>, excluding image capture and
+                decoding, on the NVIDIA Jetson Orin Nano and Orin NX, respectively, above the 30 frames per second
+                commonly used as the real-time criterion.
               </p>
             </div>
           </div>
@@ -407,9 +414,9 @@
         <div class="content">
           <p>
             The dataset is released under
-            <a href="https://anonymous.4open.science/r/roadsight-139F/LICENSE-DATASET" target="_blank">CC BY 4.0</a>;
+            <a href="https://github.com/akashshingha850/roadsight/blob/master/LICENSE-DATASET" target="_blank">CC BY 4.0</a>;
             the code under
-            <a href="https://anonymous.4open.science/r/roadsight-139F/LICENSE" target="_blank">AGPL-3.0</a>,
+            <a href="https://github.com/akashshingha850/roadsight/blob/master/LICENSE" target="_blank">AGPL-3.0</a>,
             inherited from Ultralytics. GPS coordinates are withheld by design — only the clustered site id is
             released, and re-deriving precise capture locations is not permitted.
           </p>
@@ -426,12 +433,15 @@
       <div class="hero-body">
         <div class="container is-max-desktop">
             <h2 class="title is-3">BibTeX</h2>
-            <pre id="bibtex-code"><code>@misc{anonymous2026roadsight,
-  title        = {RoadSight: A Multi-Season UAV Dataset for Real-Time Road
-                  Intersection Detection on Edge Devices},
-  author       = {Anonymous},
-  year         = {2026},
-  note         = {Dataset and code. Under double-blind review.}
+            <pre id="bibtex-code"><code>@inproceedings{bappy2027roadsight,
+  title     = {{ROADSIGHT}: A Multi-Season {UAV} Dataset and Benchmark for Road
+               Intersection Detection with Real-Time Embedded Inference},
+  author    = {Bappy, Akash Shingha and Ariram, Siva and M{\"a}enp{\"a}{\"a}, Timo
+               and R{\"o}ning, Juha},
+  booktitle = {Proceedings of the Computer Vision Conference (CVC 2027)},
+  address   = {Amsterdam, The Netherlands},
+  year      = {2027},
+  note      = {To appear}
 }</code></pre>
         </div>
       </div>
@@ -446,8 +456,8 @@
                 This project page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>, which was adopted from the <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page. 
                 <!-- You are free to borrow the source code of this website, we just ask that you link back to this page in the footer. <br>  -->
                 This website is licensed under a <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
-                The <a href="https://anonymous.4open.science/r/roadsight-139F/LICENSE-DATASET" target="_blank">dataset</a> is CC BY 4.0 and the
-                <a href="https://anonymous.4open.science/r/roadsight-139F/LICENSE" target="_blank">code</a> is AGPL-3.0.
+                The <a href="https://github.com/akashshingha850/roadsight/blob/master/LICENSE-DATASET" target="_blank">dataset</a> is CC BY 4.0 and the
+                <a href="https://github.com/akashshingha850/roadsight/blob/master/LICENSE" target="_blank">code</a> is AGPL-3.0.
               </p>
             </div>
           </div>
