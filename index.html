@@ -25,6 +25,7 @@
   <link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
   <link rel="stylesheet" href="static/css/bulma.min.css">
   <link rel="stylesheet" href="static/css/index.css">
+  <link rel="stylesheet" href="static/css/overview.css">
   <link rel="preload" href="static/css/bulma-carousel.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <link rel="preload" href="static/css/bulma-slider.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <link rel="preload" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -39,6 +40,7 @@
   <script defer src="static/js/bulma-carousel.min.js"></script>
   <script defer src="static/js/bulma-slider.min.js"></script>
   <script defer src="static/js/index.js"></script>
+  <script defer src="static/js/overview.js"></script>
 </head>
 <body>
   <button class="scroll-to-top" onclick="scrollToTop()" title="Scroll to top" aria-label="Scroll to top">
@@ -97,7 +99,20 @@
     <section class="hero teaser">
       <div class="container is-fluid" style="max-width: 1600px;">
         <div class="hero-body">
-          <img src="static/images/overview.png" alt="RoadSight pipeline: acquisition, preprocessing, annotation and split, then model zoo, cross-validation, season transfer and edge benchmark" loading="eager">
+          <div class="rs-flow" id="rs-flow" role="region" aria-label="RoadSight pipeline overview, an eight step animated walkthrough">
+            <div class="rs-shell">
+              <nav class="rs-rail" aria-label="Pipeline steps">
+                <div class="rs-rail-list"></div>
+                <div class="rs-ctrl">
+                  <button class="rs-btn" type="button" data-act="prev" aria-label="Previous step">&#9664;</button>
+                  <button class="rs-btn" type="button" data-act="play" aria-label="Pause" aria-pressed="true">&#10074;&#10074;</button>
+                  <button class="rs-btn" type="button" data-act="next" aria-label="Next step">&#9654;</button>
+                </div>
+              </nav>
+              <div class="rs-stage"><div class="rs-stage-body" aria-live="off"></div></div>
+            </div>
+            <noscript><img src="static/images/overview.png" alt="RoadSight pipeline: acquisition, preprocessing, annotation and split, then model zoo, cross-validation, season transfer and edge benchmark"></noscript>
+          </div>
           <h2 class="subtitle has-text-centered">
             From capture to deployment: 1,416 UAV frames over 62 Finnish sites and three seasons, split by site to stop near-duplicate leakage, then evaluated for accuracy, season transfer and on-device latency.
           </h2>
