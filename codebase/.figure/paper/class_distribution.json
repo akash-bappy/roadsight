@@ -1,0 +1,23 @@
+{
+  "chart": "horizontal_bar",
+  "measure": "instances",
+  "classes": [
+    "intersection",
+    "x_intersection",
+    "t_intersection",
+    "roundabout"
+  ],
+  "counts": [
+    222,
+    251,
+    293,
+    319
+  ],
+  "total": 1085,
+  "percent": [
+    20.46,
+    23.13,
+    27.0,
+    29.4
+  ]
+}

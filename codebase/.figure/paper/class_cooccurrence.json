@@ -1,0 +1,36 @@
+{
+  "chart": "matrix",
+  "classes": [
+    "intersection",
+    "roundabout",
+    "t_intersection",
+    "x_intersection"
+  ],
+  "note": "diagonal = images containing the class; off-diagonal = images with both",
+  "matrix": [
+    [
+      167,
+      36,
+      0,
+      0
+    ],
+    [
+      36,
+      319,
+      58,
+      166
+    ],
+    [
+      0,
+      58,
+      241,
+      31
+    ],
+    [
+      0,
+      166,
+      31,
+      176
+    ]
+  ]
+}

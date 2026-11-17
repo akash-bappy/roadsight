@@ -1,0 +1,30 @@
+{
+  "chart": "grouped_bar",
+  "measure": "instances",
+  "classes": [
+    "intersection",
+    "roundabout",
+    "t_intersection",
+    "x_intersection"
+  ],
+  "series": {
+    "train": [
+      182,
+      256,
+      239,
+      201
+    ],
+    "valid": [
+      21,
+      31,
+      26,
+      30
+    ],
+    "test": [
+      19,
+      32,
+      28,
+      20
+    ]
+  }
+}

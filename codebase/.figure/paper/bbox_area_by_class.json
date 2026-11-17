@@ -1,0 +1,41 @@
+{
+  "chart": "boxplot",
+  "measure": "bbox_areas_px",
+  "scale": "log",
+  "classes": [
+    "intersection",
+    "roundabout",
+    "t_intersection",
+    "x_intersection"
+  ],
+  "stats_by_class": {
+    "intersection": {
+      "mean": 39664.62162162162,
+      "std": 26174.885276792065,
+      "min": 2790.0,
+      "max": 187460.0,
+      "median": 35257.5
+    },
+    "roundabout": {
+      "mean": 114322.6645768025,
+      "std": 86316.22046504497,
+      "min": 4758.0,
+      "max": 364455.0,
+      "median": 84546.0
+    },
+    "t_intersection": {
+      "mean": 53654.862910921496,
+      "std": 67083.5467245969,
+      "min": 2944.0,
+      "max": 307816.0,
+      "median": 26350.0
+    },
+    "x_intersection": {
+      "mean": 8724.239043824702,
+      "std": 9911.858833563136,
+      "min": 1408.0,
+      "max": 95025.0,
+      "median": 6996.0
+    }
+  }
+}

@@ -40,4 +40,5 @@ codebase/data/**/*.npy
 *.bin
 *.torchscript
 **/best_*_model/
+/codebase/kfold/split_*/
 !/codebase/bench/best.pt

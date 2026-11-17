@@ -1,0 +1,17 @@
+{
+  "chart": "horizontal_bar",
+  "measure": "instances",
+  "classes": [
+    "roundabout",
+    "t_intersection",
+    "x_intersection",
+    "intersection"
+  ],
+  "counts": [
+    319,
+    293,
+    251,
+    222
+  ],
+  "total": 1085
+}

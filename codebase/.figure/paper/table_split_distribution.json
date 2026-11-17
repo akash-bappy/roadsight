@@ -1,0 +1,62 @@
+{
+  "classes": [
+    "intersection",
+    "roundabout",
+    "t_intersection",
+    "x_intersection"
+  ],
+  "class_ids": {
+    "intersection": 0,
+    "roundabout": 1,
+    "t_intersection": 2,
+    "x_intersection": 3
+  },
+  "per_split": {
+    "train": {
+      "images": 562,
+      "annotated": 513,
+      "background": 49,
+      "instances": {
+        "intersection": 182,
+        "roundabout": 256,
+        "t_intersection": 239,
+        "x_intersection": 201
+      },
+      "total_instances": 878
+    },
+    "valid": {
+      "images": 70,
+      "annotated": 64,
+      "background": 6,
+      "instances": {
+        "intersection": 21,
+        "roundabout": 31,
+        "t_intersection": 26,
+        "x_intersection": 30
+      },
+      "total_instances": 108
+    },
+    "test": {
+      "images": 70,
+      "annotated": 64,
+      "background": 6,
+      "instances": {
+        "intersection": 19,
+        "roundabout": 32,
+        "t_intersection": 28,
+        "x_intersection": 20
+      },
+      "total_instances": 99
+    }
+  },
+  "totals": {
+    "images": 702,
+    "instances": {
+      "intersection": 222,
+      "roundabout": 319,
+      "t_intersection": 293,
+      "x_intersection": 251
+    },
+    "total_instances": 1085
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "chart": "histogram",
+  "objects_per_image": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "image_counts": [
+    322,
+    198,
+    117,
+    4
+  ],
+  "mean": 1.693,
+  "median": 1.0
+}

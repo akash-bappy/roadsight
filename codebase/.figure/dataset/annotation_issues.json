@@ -1,0 +1,15 @@
+{
+  "chart": "stacked_bar",
+  "total_issues": 2,
+  "descriptions": {
+    "coord_out_of_range": "Coordinate outside the normalized [0, 1] range"
+  },
+  "issues": {
+    "coord_out_of_range": {
+      "count": 2,
+      "by_split": {
+        "train": 2
+      }
+    }
+  }
+}

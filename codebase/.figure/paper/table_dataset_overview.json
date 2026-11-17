@@ -1,0 +1,62 @@
+{
+  "total_images": 702,
+  "images_with_classes": 641,
+  "background_images": 61,
+  "total_annotations": 1085,
+  "num_classes": 4,
+  "class_names": [
+    "intersection",
+    "roundabout",
+    "t_intersection",
+    "x_intersection"
+  ],
+  "instances_per_image": {
+    "mean": 1.6926677067082683,
+    "std": 0.7844585741999194,
+    "min": 1.0,
+    "max": 4.0,
+    "median": 1.0
+  },
+  "dataset_type": "Object Detection",
+  "image_format": "JPEG",
+  "annotation_format": "YOLO object detection (normalized bounding boxes)",
+  "image_resolution": "960 x 640 pixels",
+  "aspect_ratio": "3:2 (1.50:1)",
+  "color_space": "RGB",
+  "color_channels": 3,
+  "bit_depth": "8-bit per channel",
+  "file_size_kb": {
+    "min": 67.8,
+    "max": 241.3,
+    "avg": 148.5,
+    "median": 145.0,
+    "total_files": 702
+  },
+  "training_resolution": "640 x 640 pixels (resized)",
+  "resolutions": {
+    "960x640": 702
+  },
+  "pixel_modes": {
+    "RGB": 702
+  },
+  "file_formats": {
+    "JPEG": 702
+  },
+  "validation": {
+    "total_issues": 2,
+    "clean": false,
+    "issues": {
+      "coord_out_of_range": {
+        "count": 2,
+        "by_split": {
+          "train": 2
+        },
+        "examples": [
+          "train/labels/0007.txt (line 1)",
+          "train/labels/0600.txt (line 2)"
+        ],
+        "truncated": false
+      }
+    }
+  }
+}

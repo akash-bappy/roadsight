@@ -1,0 +1,75 @@
+{
+  "chart": "boxplot_pair",
+  "measure": [
+    "widths_px",
+    "heights_px"
+  ],
+  "classes": [
+    "intersection",
+    "roundabout",
+    "t_intersection",
+    "x_intersection"
+  ],
+  "stats_by_class": {
+    "widths_px": {
+      "intersection": {
+        "mean": 244.86036036036037,
+        "std": 91.76931201059082,
+        "min": 25.0,
+        "max": 721.0,
+        "median": 242.0
+      },
+      "roundabout": {
+        "mean": 361.16614420062695,
+        "std": 154.09576668898174,
+        "min": 26.0,
+        "max": 719.0,
+        "median": 336.0
+      },
+      "t_intersection": {
+        "mean": 265.8711945392492,
+        "std": 191.38599515884562,
+        "min": 29.0,
+        "max": 872.0,
+        "median": 200.0
+      },
+      "x_intersection": {
+        "mean": 97.86454183266932,
+        "std": 58.5691743577579,
+        "min": 32.0,
+        "max": 538.0,
+        "median": 89.0
+      }
+    },
+    "heights_px": {
+      "intersection": {
+        "mean": 152.04954954954954,
+        "std": 62.205575159130035,
+        "min": 28.0,
+        "max": 342.0,
+        "median": 146.5
+      },
+      "roundabout": {
+        "mean": 288.2131661442006,
+        "std": 118.95761349255402,
+        "min": 59.0,
+        "max": 608.0,
+        "median": 266.0
+      },
+      "t_intersection": {
+        "mean": 164.54901023890784,
+        "std": 80.74329766271877,
+        "min": 32.0,
+        "max": 471.0,
+        "median": 151.0
+      },
+      "x_intersection": {
+        "mean": 87.57370517928287,
+        "std": 44.4096013834462,
+        "min": 16.0,
+        "max": 245.0,
+        "median": 80.0
+      }
+    }
+  }
+}

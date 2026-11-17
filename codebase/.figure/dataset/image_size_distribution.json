@@ -1,0 +1,26 @@
+{
+  "chart": "bar_and_scatter",
+  "resolutions": {
+    "960x640": 702
+  },
+  "modes": {
+    "RGB": 702
+  },
+  "formats": {
+    "JPEG": 702
+  },
+  "width": {
+    "mean": 960.0,
+    "std": 0.0,
+    "min": 960.0,
+    "max": 960.0,
+    "median": 960.0
+  },
+  "height": {
+    "mean": 640.0,
+    "std": 0.0,
+    "min": 640.0,
+    "max": 640.0,
+    "median": 640.0
+  }
+}

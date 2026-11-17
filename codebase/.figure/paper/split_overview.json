@@ -1,0 +1,18 @@
+{
+  "chart": "bar",
+  "splits": [
+    "train",
+    "valid",
+    "test"
+  ],
+  "images": [
+    562,
+    70,
+    70
+  ],
+  "instances": [
+    878,
+    108,
+    99
+  ]
+}

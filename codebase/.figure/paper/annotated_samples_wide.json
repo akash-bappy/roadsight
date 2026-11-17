@@ -1,0 +1,214 @@
+{
+  "chart": "image_montage",
+  "page_width_in": 7.05,
+  "note": "qualitative examples; boxes in YOLO-normalised cx cy w h",
+  "samples": [
+    {
+      "image": "0229.jpg",
+      "split": "train",
+      "instances": [
+        {
+          "class": "roundabout",
+          "bbox_cxcywh": [
+            0.9313,
+            0.5508,
+            0.1375,
+            0.3984
+          ]
+        },
+        {
+          "class": "x_intersection",
+          "bbox_cxcywh": [
+            0.0755,
+            0.5805,
+            0.1062,
+            0.2422
+          ]
+        },
+        {
+          "class": "t_intersection",
+          "bbox_cxcywh": [
+            0.8042,
+            0.05,
+            0.0958,
+            0.05
+          ]
+        }
+      ]
+    },
+    {
+      "image": "0143.jpg",
+      "split": "train",
+      "instances": [
+        {
+          "class": "roundabout",
+          "bbox_cxcywh": [
+            0.5073,
+            0.4969,
+            0.5708,
+            0.6422
+          ]
+        },
+        {
+          "class": "intersection",
+          "bbox_cxcywh": [
+            0.5594,
+            0.1195,
+            0.2698,
+            0.0953
+          ]
+        }
+      ]
+    },
+    {
+      "image": "0253.jpg",
+      "split": "train",
+      "instances": [
+        {
+          "class": "roundabout",
+          "bbox_cxcywh": [
+            0.7135,
+            0.1781,
+            0.2604,
+            0.2906
+          ]
+        },
+        {
+          "class": "x_intersection",
+          "bbox_cxcywh": [
+            0.7083,
+            0.0133,
+            0.1021,
+            0.0266
+          ]
+        },
+        {
+          "class": "t_intersection",
+          "bbox_cxcywh": [
+            0.2219,
+            0.1578,
+            0.0594,
+            0.1406
+          ]
+        }
+      ]
+    },
+    {
+      "image": "0254.jpg",
+      "split": "train",
+      "instances": [
+        {
+          "class": "roundabout",
+          "bbox_cxcywh": [
+            0.699,
+            0.2234,
+            0.2479,
+            0.2719
+          ]
+        },
+        {
+          "class": "x_intersection",
+          "bbox_cxcywh": [
+            0.962,
+            0.2625,
+            0.049,
+            0.0906
+          ]
+        },
+        {
+          "class": "t_intersection",
+          "bbox_cxcywh": [
+            0.1698,
+            0.2516,
+            0.049,
+            0.1453
+          ]
+        },
+        {
+          "class": "x_intersection",
+          "bbox_cxcywh": [
+            0.6948,
+            0.0625,
+            0.0833,
+            0.0406
+          ]
+        }
+      ]
+    },
+    {
+      "image": "0255.jpg",
+      "split": "train",
+      "instances": [
+        {
+          "class": "x_intersection",
+          "bbox_cxcywh": [
+            0.6958,
+            0.1352,
+            0.1,
+            0.0594
+          ]
+        },
+        {
+          "class": "x_intersection",
+          "bbox_cxcywh": [
+            0.9755,
+            0.3734,
+            0.049,
+            0.1359
+          ]
+        },
+        {
+          "class": "t_intersection",
+          "bbox_cxcywh": [
+            0.1297,
+            0.3484,
+            0.051,
+            0.1516
+          ]
+        },
+        {
+          "class": "roundabout",
+          "bbox_cxcywh": [
+            0.7052,
+            0.3602,
+            0.3302,
+            0.3609
+          ]
+        }
+      ]
+    },
+    {
+      "image": "0257.jpg",
+      "split": "train",
+      "instances": [
+        {
+          "class": "x_intersection",
+          "bbox_cxcywh": [
+            0.7026,
+            0.3328,
+            0.1156,
+            0.0672
+          ]
+        },
+        {
+          "class": "roundabout",
+          "bbox_cxcywh": [
+            0.699,
+            0.632,
+            0.3979,
+            0.5188
+          ]
+        },
+        {
+          "class": "t_intersection",
+          "bbox_cxcywh": [
+            0.0443,
+            0.6031,
+            0.0604,
+            0.2125
+          ]
+        }
+      ]
+    }
+  ]
+}

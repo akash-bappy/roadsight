@@ -1,0 +1,34 @@
+{
+  "chart": "stacked_bar",
+  "classes": [
+    "intersection",
+    "roundabout",
+    "t_intersection",
+    "x_intersection"
+  ],
+  "thresholds": {
+    "small": "< 0.33% of frame area",
+    "medium": "0.33\u20133.00% of frame area",
+    "large": ">= 3.00% of frame area"
+  },
+  "counts": {
+    "small": [
+      0,
+      0,
+      0,
+      6
+    ],
+    "medium": [
+      47,
+      11,
+      92,
+      235
+    ],
+    "large": [
+      175,
+      308,
+      201,
+      10
+    ]
+  }
+}

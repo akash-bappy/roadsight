@@ -1,0 +1,18 @@
+{
+  "chart": "stacked_bar",
+  "splits": [
+    "train",
+    "valid",
+    "test"
+  ],
+  "annotated": [
+    513,
+    64,
+    64
+  ],
+  "background": [
+    49,
+    6,
+    6
+  ]
+}
