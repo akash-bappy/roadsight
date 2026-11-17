@@ -45,35 +45,6 @@
     <i class="fas fa-chevron-up"></i>
   </button>
 
-  <div class="more-works-container">
-    <button class="more-works-btn" onclick="toggleMoreWorks()" title="Author information">
-      <i class="fas fa-users"></i>
-      Authors
-      <i class="fas fa-chevron-down dropdown-arrow"></i>
-    </button>
-    <div class="more-works-dropdown" id="moreWorksDropdown">
-      <div class="dropdown-header">
-        <h4>Author Information</h4>
-        <button class="close-btn" onclick="toggleMoreWorks()">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div class="works-list">
-        <div class="work-item" style="cursor:default;">
-          <div class="work-info">
-            <h5>Akash Shingha Bappy, Siva Ariram, Timo Mäenpää, Juha Röning</h5>
-            <p>University of Oulu, Finland<br>
-              <a href="mailto:akash.bappy@oulu.fi">akash.bappy@oulu.fi</a>,
-              <a href="mailto:siva.ariram@oulu.fi">siva.ariram@oulu.fi</a>,
-              <a href="mailto:timo.maenpaa@oulu.fi">timo.maenpaa@oulu.fi</a>,
-              <a href="mailto:juha.roning@oulu.fi">juha.roning@oulu.fi</a></p>
-            <span class="work-venue">Computer Vision Conference (CVC) 2027</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <main id="main-content">
     <section class="hero">
       <div class="hero-body">
@@ -82,10 +53,10 @@
             <div class="column has-text-centered">
               <h1 class="title is-1 publication-title">ROADSIGHT: A Multi-Season UAV Dataset and Benchmark for Road Intersection Detection with Real-Time Embedded Inference</h1>
               <div class="is-size-5 publication-authors">
-                <span class="author-block">Akash Shingha Bappy,</span>
-                <span class="author-block">Siva Ariram,</span>
-                <span class="author-block">Timo Mäenpää,</span>
-                <span class="author-block">Juha Röning</span>
+                <span class="author-block"><a href="#author-bappy">Akash Shingha Bappy</a>,</span>
+                <span class="author-block"><a href="#author-ariram">Siva Ariram</a>,</span>
+                <span class="author-block"><a href="#author-maenpaa">Timo Mäenpää</a>,</span>
+                <span class="author-block"><a href="#author-roning">Juha Röning</a></span>
               </div>
               <div class="is-size-6 publication-authors">
                 <span class="author-block">University of Oulu, Finland</span>
@@ -443,6 +414,96 @@
   year      = {2027},
   note      = {To appear}
 }</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="authors">
+      <div class="container is-max-desktop">
+        <h2 class="title is-3 has-text-centered">Authors</h2>
+        <!-- Empty role/bio paragraphs and links with an empty href are hidden by CSS; fill them in to show them.
+             Desktop: hovering a card opens its bio sideways. Mobile: the chevron opens it downward. -->
+        <div class="authors-grid">
+          <article class="author-card" id="author-bappy">
+            <div class="author-main">
+              <span class="author-avatar" aria-hidden="true">AB</span>
+              <h3 class="author-name">Akash Shingha Bappy</h3>
+              <p class="author-tag"><span>Researcher</span><span>BISG Robotics</span></p>
+              <p class="author-role">Researcher, BISG</p>
+              <p class="author-affil">University of Oulu, Finland</p>
+              <a class="author-email" href="mailto:akash.bappy@oulu.fi">akash.bappy@oulu.fi</a>
+              <div class="author-links">
+                <a href="" target="_blank" rel="noopener" title="University profile" aria-label="Akash Shingha Bappy, University profile"><i class="fas fa-university"></i></a>
+                <a href="https://scholar.google.com/citations?user=nMtVaBEAAAAJ&amp;hl=en" target="_blank" rel="noopener" title="Google Scholar" aria-label="Akash Shingha Bappy, Google Scholar"><i class="ai ai-google-scholar"></i></a>
+                <a href="https://orcid.org/0009-0006-8022-9471" target="_blank" rel="noopener" title="ORCID" aria-label="Akash Shingha Bappy, ORCID"><i class="ai ai-orcid"></i></a>
+                <a href="https://www.linkedin.com/in/akashshingha/" target="_blank" rel="noopener" title="LinkedIn" aria-label="Akash Shingha Bappy, LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="https://github.com/akashshingha850" target="_blank" rel="noopener" title="GitHub" aria-label="Akash Shingha Bappy, GitHub"><i class="fab fa-github"></i></a>
+                <a href="" target="_blank" rel="noopener" title="Personal website" aria-label="Akash Shingha Bappy, Personal website"><i class="fas fa-globe"></i></a>
+              </div>
+            </div>
+            <p class="author-bio">Works on autonomous UAV systems, edge AI and aerial mapping. MSc (University of Oulu, 2025); BSc (KUET, Bangladesh). His master&rsquo;s thesis, carried out at VTT, won second prize in the NNF Master Thesis Prize 2025, and ROADSIGHT extends it.</p>
+            <button class="author-bio-toggle" type="button" aria-expanded="false" aria-label="Show bio of Akash Shingha Bappy"><i class="fas fa-chevron-down"></i></button>
+          </article>
+          <article class="author-card" id="author-ariram">
+            <div class="author-main">
+              <span class="author-avatar" aria-hidden="true">SA</span>
+              <h3 class="author-name">Siva Ariram</h3>
+              <p class="author-tag"><span>Postdoc</span><span>BISG Robotics</span></p>
+              <p class="author-role">Postdoctoral Researcher, BISG</p>
+              <p class="author-affil">University of Oulu, Finland</p>
+              <a class="author-email" href="mailto:siva.ariram@oulu.fi">siva.ariram@oulu.fi</a>
+              <div class="author-links">
+                <a href="https://www.oulu.fi/en/researchers/siva-ariram" target="_blank" rel="noopener" title="University profile" aria-label="Siva Ariram, University profile"><i class="fas fa-university"></i></a>
+                <a href="https://scholar.google.com/citations?user=aOeFa8MAAAAJ&amp;hl=en" target="_blank" rel="noopener" title="Google Scholar" aria-label="Siva Ariram, Google Scholar"><i class="ai ai-google-scholar"></i></a>
+                <a href="https://orcid.org/0000-0002-4068-8327" target="_blank" rel="noopener" title="ORCID" aria-label="Siva Ariram, ORCID"><i class="ai ai-orcid"></i></a>
+                <a href="https://www.linkedin.com/in/siva-ariram-22348080" target="_blank" rel="noopener" title="LinkedIn" aria-label="Siva Ariram, LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="" target="_blank" rel="noopener" title="GitHub" aria-label="Siva Ariram, GitHub"><i class="fab fa-github"></i></a>
+                <a href="" target="_blank" rel="noopener" title="Personal website" aria-label="Siva Ariram, Personal website"><i class="fas fa-globe"></i></a>
+              </div>
+            </div>
+            <p class="author-bio">Control Engineering and Robotics researcher at BISG since 2017. D.Sc. (Tech.) from the University of Oulu (2024) on vision-guided autonomous ground vehicles. Works on vision-guided robotics, UAV perception and deep learning.</p>
+            <button class="author-bio-toggle" type="button" aria-expanded="false" aria-label="Show bio of Siva Ariram"><i class="fas fa-chevron-down"></i></button>
+          </article>
+          <article class="author-card" id="author-maenpaa">
+            <div class="author-main">
+              <span class="author-avatar" aria-hidden="true">TM</span>
+              <h3 class="author-name">Timo Mäenpää</h3>
+              <p class="author-tag"><span>PhD Researcher</span><span>BISG Robotics</span></p>
+              <p class="author-role">Doctoral Researcher, BISG</p>
+              <p class="author-affil">University of Oulu, Finland</p>
+              <a class="author-email" href="mailto:timo.maenpaa@oulu.fi">timo.maenpaa@oulu.fi</a>
+              <div class="author-links">
+                <a href="" target="_blank" rel="noopener" title="University profile" aria-label="Timo Mäenpää, University profile"><i class="fas fa-university"></i></a>
+                <a href="" target="_blank" rel="noopener" title="Google Scholar" aria-label="Timo Mäenpää, Google Scholar"><i class="ai ai-google-scholar"></i></a>
+                <a href="https://orcid.org/0009-0000-0177-9560" target="_blank" rel="noopener" title="ORCID" aria-label="Timo Mäenpää, ORCID"><i class="ai ai-orcid"></i></a>
+                <a href="https://www.linkedin.com/in/tpmaenpaa" target="_blank" rel="noopener" title="LinkedIn" aria-label="Timo Mäenpää, LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="https://github.com/Aspor" target="_blank" rel="noopener" title="GitHub" aria-label="Timo Mäenpää, GitHub"><i class="fab fa-github"></i></a>
+                <a href="" target="_blank" rel="noopener" title="Personal website" aria-label="Timo Mäenpää, Personal website"><i class="fas fa-globe"></i></a>
+              </div>
+            </div>
+            <p class="author-bio">Doctoral Researcher in the Biomimetics and Intelligent Systems Group (BISG) at the University of Oulu, working on software for robotic systems. Published work includes a tmpfs-based middleware for robotics applications.</p>
+            <button class="author-bio-toggle" type="button" aria-expanded="false" aria-label="Show bio of Timo Mäenpää"><i class="fas fa-chevron-down"></i></button>
+          </article>
+          <article class="author-card" id="author-roning">
+            <div class="author-main">
+              <span class="author-avatar" aria-hidden="true">JR</span>
+              <h3 class="author-name">Juha Röning</h3>
+              <p class="author-tag"><span>Professor</span><span>BISG Robotics</span></p>
+              <p class="author-role">Professor of Embedded Systems</p>
+              <p class="author-affil">University of Oulu, Finland</p>
+              <a class="author-email" href="mailto:juha.roning@oulu.fi">juha.roning@oulu.fi</a>
+              <div class="author-links">
+                <a href="https://www.oulu.fi/en/researchers/juha-roning" target="_blank" rel="noopener" title="University profile" aria-label="Juha Röning, University profile"><i class="fas fa-university"></i></a>
+                <a href="https://scholar.google.fi/citations?user=YfqKDU4AAAAJ&amp;hl=en" target="_blank" rel="noopener" title="Google Scholar" aria-label="Juha Röning, Google Scholar"><i class="ai ai-google-scholar"></i></a>
+                <a href="https://orcid.org/0000-0001-9993-8602" target="_blank" rel="noopener" title="ORCID" aria-label="Juha Röning, ORCID"><i class="ai ai-orcid"></i></a>
+                <a href="https://www.linkedin.com/in/juha-r%C3%B6ning-098a6/" target="_blank" rel="noopener" title="LinkedIn" aria-label="Juha Röning, LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="" target="_blank" rel="noopener" title="GitHub" aria-label="Juha Röning, GitHub"><i class="fab fa-github"></i></a>
+                <a href="" target="_blank" rel="noopener" title="Personal website" aria-label="Juha Röning, Personal website"><i class="fas fa-globe"></i></a>
+              </div>
+            </div>
+            <p class="author-bio">Professor of Embedded Systems at the University of Oulu, working with the Biomimetics and Intelligent Systems Group (BISG). SPIE Fellow, holder of two patents and author of more than 300 publications in computer vision, robotics, signal analysis and software security.</p>
+            <button class="author-bio-toggle" type="button" aria-expanded="false" aria-label="Show bio of Juha Röning"><i class="fas fa-chevron-down"></i></button>
+          </article>
         </div>
       </div>
     </section>
