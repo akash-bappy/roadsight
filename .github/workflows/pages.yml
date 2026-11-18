@@ -1,0 +1,64 @@
+name: Deploy project page
+
+# Publishes the project page whenever the website branch changes.
+# Only index.html and static/ are deployed; everything else on the branch
+# (codebase/, graphify-out/, drafts) never reaches the public site.
+
+on:
+  push:
+    branches: [website]
+    paths:
+      - index.html
+      - static/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage site files
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r static _site/static
+          touch _site/.nojekyll
+
+      # The site is public even though the repository is private. Drone photos
+      # carry GPS position and capture time in EXIF/XMP, which must not be
+      # released, so the deploy stops if any staged file still contains them.
+      - name: Block location and capture-time metadata
+        run: |
+          pattern='GpsLatitude|GpsLongtitude|GPSLatitude|GPSLongitude|drone-dji|xmp:CreateDate|DateTimeOriginal'
+          if hits=$(grep -rlaE "$pattern" _site); then
+            echo "::error::Location or capture-time metadata found in:"
+            echo "$hits"
+            echo "Strip the EXIF/XMP from these files before publishing."
+            exit 1
+          fi
+          echo "No location or capture-time metadata in $(find _site -type f | wc -l) files."
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
