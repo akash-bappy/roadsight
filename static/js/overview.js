@@ -44,6 +44,8 @@
   function esc(s) { return String(s); }
   function fmt(n) { return n.toLocaleString('en-US'); }
   function chip(h) { return '<span class="rs-chip">' + h + '</span>'; }
+  /* Fact card: a heading and exactly two short lines. */
+  function card(i, head, l1, l2) { return '<div class="rs-check" style="--i:' + i + '"><b>' + head + '</b><span>' + l1 + '</span><span>' + l2 + '</span></div>'; }
   function boxSvg(boxes, base) {
     var W = 960, H = 640, out = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
     boxes.forEach(function (b, i) {
@@ -56,55 +58,67 @@
   function frameCard(f, i, withBoxes) {
     var cap = f.season.charAt(0).toUpperCase() + f.season.slice(1);
     return '<div class="rs-card" style="--i:' + i + '"><div class="lab"><span class="rs-dot" style="background:' + SEASON[f.season] + '"></span>' + cap + '</div>' +
-      '<div class="rs-img' + (withBoxes ? '' : ' rs-scan') + '" style="--i:' + i + '"><img src="' + IMG + f.img + '" alt="' + cap + ' UAV frame of a road junction" loading="lazy">' +
+      '<div class="rs-img"><img src="' + IMG + f.img + '" alt="' + cap + ' UAV frame of a road junction" loading="lazy">' +
       (withBoxes ? boxSvg(f.boxes, i) : '') + '</div></div>';
+  }
+
+  /* Acquisition collage: each season is shown as an image set, the front frame
+     over two plain dashed frames offset behind it, as in the paper's overview
+     figure. */
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function seasonStack(f, i) {
+    var cap = f.season.charAt(0).toUpperCase() + f.season.slice(1);
+    return '<div class="rs-season" style="--i:' + i + '"><div class="rs-pill">' + cap + '</div>' +
+      '<div class="rs-stack"><span class="rs-layer b2"></span><span class="rs-layer b1"></span>' +
+      '<div class="rs-layer front"><img src="' + IMG + f.img + '" alt="' + cap + ' UAV frame of a road junction" loading="lazy">' +
+      '</div></div></div>';
   }
 
   /* ------------------------------------------------------------- scenes */
   var STEPS = [
-    { g: 1, t: 'Capture', h: 'Capture', sub: 'A DJI Phantom 4 RTK flew over road junctions in Finland through three seasons, so the same kind of junction appears under summer foliage, autumn colour and winter snow.',
+    { g: 1, t: 'Acquisition', h: 'Acquisition', sub: 'A DJI Phantom 4 RTK with a 20 MP RGB camera flew over road junctions in Finland. The same kind of junction appears under summer foliage, autumn colour and winter snow.',
       scene: function () {
-        return '<div class="rs-row rs-cols3 rs-cap">' + FRAMES.map(function (f, i) { return frameCard(f, i, false); }).join('') + '</div>' +
-          '<div class="rs-row rs-cols3 rs-cap" style="margin-top:12px">' +
-          '<div class="rs-card" style="--i:3"><div class="rs-big" data-count="1416">0</div><div class="rs-stat">UAV images across <b>62 sites</b> in Finland</div></div>' +
-          '<div class="rs-card" style="--i:4"><div class="rs-big" style="font-size:24px;line-height:1.2">DJI Phantom 4 RTK</div><div class="rs-stat">20 MP RGB camera</div></div>' +
-          '<div class="rs-card" style="--i:5"><div class="rs-big" style="font-size:24px;line-height:1.2">&asymp; 75 m altitude</div><div class="rs-stat">median, gimbal &minus;60&deg; to &minus;90&deg;</div></div></div>';
-      }, foot: [chip('<b>3</b> seasons'), chip('<b>1,416</b> images'), chip('<b>62</b> sites')] },
+        return '<div class="rs-row rs-cols3 rs-cap">' + FRAMES.map(seasonStack).join('') + '</div>' +
+          '<div class="rs-checks rs-acq">' +
+          card(0, 'Three seasons, 1,416 images', 'Labelled by visual appearance', 'Vegetation, snow cover, illumination') +
+          card(1, '62 capture sites', 'Each junction orbited for viewpoints', 'Median 10 frames per site, up to 83') +
+          card(2, 'Flight geometry', 'Median altitude about 75 m', 'Oblique &minus;60&deg; and nadir &minus;90&deg; views') + '</div>';
+      }, foot: [] },
 
-    { g: 1, t: 'Preprocess', h: 'Preprocess', sub: 'Each 20 MP frame is screened, stripped of location data and resampled to a size detectors can train on.',
+    { g: 1, t: 'Preprocessing', h: 'Preprocessing', sub: 'Each 20 MP frame is screened, stripped of location data and resampled to a size detectors can train on.',
       scene: function () {
         return '<div class="rs-pre"><div class="big"><div class="rs-img" style="aspect-ratio:3/2"><img src="' + IMG + 'winter.jpg" alt="Original winter frame" loading="lazy"></div><div class="rs-dim">Original 5472 &times; 3648 px</div></div>' +
           '<div class="rs-arrow"><svg viewBox="0 0 120 28"><path d="M4 14 H108 M98 6 L110 14 L98 22" fill="none" stroke="#64748b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Lanczos resample<br>3:2 aspect ratio</div>' +
           '<div class="small"><div class="rs-img" style="aspect-ratio:3/2"><img src="' + IMG + 'winter.jpg" alt="Resized winter frame" loading="lazy"></div><div class="rs-dim">Resized 960 &times; 640 px</div></div></div>' +
-          '<div class="rs-checks"><div class="rs-check" style="--i:0"><b>Screening</b>Drop unusable frames, keep 147 backgrounds</div>' +
-          '<div class="rs-check" style="--i:1"><b>Geo-privacy</b>Lat/lon withheld, 75 m site ID retained</div>' +
-          '<div class="rs-check" style="--i:2"><b>Encoding</b>JPEG q75, 4:2:0, no colour correction</div></div>';
-      }, foot: [chip('5472 &times; 3648 &rarr; <b>960 &times; 640</b>'), chip('<b>147</b> background frames kept')] },
+          '<div class="rs-checks">' + card(0, 'Screening', 'Unusable frames removed', '147 background frames kept') +
+          card(1, 'Geo-privacy', 'GPS coordinates withheld', 'Only a 75 m site ID is released') +
+          card(2, 'Encoding', 'JPEG quality 75, 4:2:0 chroma', 'No colour correction applied') + '</div>';
+      }, foot: [] },
 
-    { g: 1, t: 'Annotate', h: 'Annotate', sub: 'Every junction is boxed with one of three intersection types.',
+    { g: 1, t: 'Annotation', h: 'Annotation', sub: 'Every junction is boxed with one of three intersection types.',
       scene: function () {
         return '<div class="rs-row rs-cols3">' + FRAMES.map(function (f, i) { return frameCard(f, i, true); }).join('') + '</div>' +
           '<div class="rs-legend"><span><i style="border-color:' + CLS.roundabout + '"></i>roundabout</span><span><i style="border-color:' + CLS.t_intersection + '"></i>t_intersection</span><span><i style="border-color:' + CLS.x_intersection + '"></i>x_intersection</span></div>';
       }, foot: [chip('<b>3,133</b> boxes'), chip('<b>376</b> roundabouts'), chip('<b>1,464</b> T'), chip('<b>1,293</b> X')] },
 
-    { g: 1, t: 'Split', h: 'Split by site', sub: 'Frames from one site never cross splits, so near-duplicate views of the same junction cannot leak from training into testing.',
+    { g: 1, t: 'Dataset Split', h: 'Dataset Split', sub: 'Frames from one site never cross splits, so near-duplicate views of the same junction cannot leak from training into testing.',
       scene: function () { return splitScene(); }, foot: [chip('Train <b>977</b>'), chip('Valid <b>210</b>'), chip('Test <b>229</b> images')] },
 
-    { g: 2, t: 'Model zoo', h: 'Model zoo', sub: 'Seventeen YOLO and RT-DETR configurations, scored on the held-out test split against total latency per image. YOLO26n is carried forward.',
+    { g: 2, t: 'Model Zoo', h: 'Model Zoo', sub: 'Seventeen YOLO and RT-DETR configurations, scored on the held-out test split against total latency per image. YOLO26n is carried forward.',
       scene: function () { return zooScene(); }, foot: [chip('<b>17</b> configurations'), chip('RT-DETR-x best: <b>0.488</b> mAP'), chip('YOLO26n: <b>0.433</b> mAP at <b>0.61 ms</b>')] },
 
     { g: 2, t: 'Cross-validation', h: 'Cross-validation', sub: 'Five site-grouped folds show how much a single split can mislead.',
       scene: function () { return cvScene(); }, foot: [chip('5-fold mean <b>0.4487</b>'), chip('95% CI <b>0.4193 to 0.4782</b>'), chip('Single run <b>0.4330</b>')] },
 
-    { g: 2, t: 'Season transfer', h: 'Season transfer', sub: 'Leave one season out of training and test on it. Accuracy drops sharply, most of all for winter.',
+    { g: 2, t: 'Season Transfer', h: 'Season Transfer', sub: 'Leave one season out of training and test on it. Accuracy drops sharply, most of all for winter.',
       scene: function () { return seasonScene(); }, foot: [chip('Winter <b>0.394 &rarr; 0.076</b>'), chip('Summer <b>0.491 &rarr; 0.210</b>'), chip('Autumn <b>0.370 &rarr; 0.289</b>')] },
 
-    { g: 2, t: 'Edge benchmark', h: 'Edge benchmark', sub: 'End-to-end speed of YOLO26n on embedded boards for each deployment runtime. The dashed line marks 30 FPS.',
+    { g: 2, t: 'Edge Benchmark', h: 'Edge Benchmark', sub: 'End-to-end speed of YOLO26n on embedded boards for each deployment runtime. The dashed line marks 30 FPS.',
       scene: function () { return benchScene(); }, foot: [chip('TensorRT: <b>86</b> and <b>98</b> FPS'), chip('Orin Nano and Orin NX'), chip('Above the <b>30 FPS</b> real-time line')] }
   ];
 
   function splitScene() {
-    var W = 760, labW = 70, totW = 70, barW = W - labW - totW, rowH = 24, gap = 6, grpGap = 22, y = 30, out = '';
+    var W = 760, labW = 100, totW = 70, barW = W - labW - totW, rowH = 24, gap = 6, grpGap = 22, y = 30, out = '';
     var cols = ['#2563eb', '#7c3aed', '#94a3b8'], names = ['Train', 'Valid', 'Test'];
     out += '<g class="rs-fadein">';
     names.forEach(function (n, i) { out += '<rect x="' + (labW + i * 90) + '" y="4" width="12" height="12" rx="2" fill="' + cols[i] + '"/><text x="' + (labW + i * 90 + 18) + '" y="14">' + n + '</text>'; });
@@ -112,7 +126,8 @@
     var d = 0, H;
     SPLIT.forEach(function (s, si) {
       if (si === 3) { out += '<line class="grid" x1="' + labW + '" x2="' + W + '" y1="' + (y - 11) + '" y2="' + (y - 11) + '"/>'; }
-      out += '<text x="0" y="' + (y + rowH + 2) + '" class="ttl">' + s.k + '</text>';
+      out += '<text x="0" y="' + (y + rowH - 4) + '" class="ttl">' + s.k + '</text>';
+      if (si < 3) out += '<text class="rs-fadein" style="--d:.6s;font-size:11px" x="0" y="' + (y + rowH + 11) + '">' + (Math.round(sum(s.img) / sum(SPLIT[3].img) * 1000) / 10) + '% of images</text>';
       [['img', 'images'], ['ins', 'instances']].forEach(function (r, ri) {
         var vals = s[r[0]], tot = vals[0] + vals[1] + vals[2], x = labW, yy = y + ri * (rowH + gap);
         vals.forEach(function (v, i) {
@@ -219,10 +234,17 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cur = -1, playing = !reduce, timer = null, visible = false, hovering = false;
 
-  var html = '', lastG = 0;
-  STEPS.forEach(function (s, i) {
-    if (s.g !== lastG) { html += '<div class="rs-group g' + s.g + '">' + (s.g === 1 ? 'Dataset construction' : 'Model evaluation') + '</div>'; lastG = s.g; }
-    html += '<button class="rs-step g' + s.g + '" type="button" data-i="' + i + '" aria-label="Step ' + (i + 1) + ': ' + s.t + '"><span class="n">' + (i + 1) + '</span><span class="t">' + s.t + '</span><span class="bar"></span></button>';
+  /* Horizontal timeline: one group per phase, a node per step, and a connector
+     from each node to the next that fills while the step plays. */
+  var html = '';
+  [1, 2].forEach(function (g) {
+    var n = STEPS.filter(function (s) { return s.g === g; }).length;
+    html += '<div class="rs-group g' + g + '" style="--n:' + n + '"><div class="rs-group-lab">' + (g === 1 ? 'Dataset construction' : 'Model evaluation') + '</div><div class="rs-group-steps">';
+    STEPS.forEach(function (s, i) {
+      if (s.g !== g) return;
+      html += '<button class="rs-step g' + s.g + (i === STEPS.length - 1 ? ' last' : '') + '" type="button" data-i="' + i + '" aria-label="Step ' + (i + 1) + ': ' + s.t + '"><span class="bar"></span><span class="n">' + (i + 1) + '</span><span class="t">' + s.t + '</span></button>';
+    });
+    html += '</div></div>';
   });
   rail.innerHTML = html;
   var btns = rail.querySelectorAll('.rs-step');
@@ -239,7 +261,8 @@
     cur = (i + STEPS.length) % STEPS.length;
     var s = STEPS[cur];
     stage.innerHTML = '<div class="rs-head"><h3>' + s.h + '</h3><span class="tag g' + s.g + '">Step ' + (cur + 1) + ' of ' + STEPS.length + '</span></div>' +
-      '<p class="rs-sub">' + s.sub + '</p><div class="rs-scene">' + s.scene() + '</div><div class="rs-foot">' + s.foot.join('') + '</div>';
+      '<p class="rs-sub">' + s.sub + '</p><div class="rs-scene">' + s.scene() + '</div>' +
+      (s.foot.length ? '<div class="rs-foot">' + s.foot.join('') + '</div>' : '');
     btns.forEach(function (b, k) {
       b.classList.toggle('active', k === cur); b.classList.toggle('done', k < cur);
       b.classList.remove('playing'); b.style.setProperty('--dur', DUR + 'ms');
@@ -269,8 +292,8 @@
   root.addEventListener('mouseenter', function () { hovering = true; schedule(); });
   root.addEventListener('mouseleave', function () { hovering = false; schedule(); });
   root.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { show(cur + 1); e.preventDefault(); }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { show(cur - 1); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { show(cur + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { show(cur - 1); e.preventDefault(); }
   });
 
   setPlaying(playing);
