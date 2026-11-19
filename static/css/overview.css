@@ -48,13 +48,7 @@
 .rs-step.active .n { transform: scale(1.25); }
 .rs-step.active.g1 .n { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px #dbeafe; }
 .rs-step.active.g2 .n { background: var(--accent2); border-color: var(--accent2); box-shadow: 0 0 0 4px #ffedd5; }
-.rs-ctrl { flex: none; display: flex; gap: 8px; }
-.rs-btn {
-  border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; height: 34px; min-width: 34px;
-  padding: 0 12px; cursor: pointer; font: 600 13px inherit; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-}
-.rs-btn:hover { background: #f1f5f9; }
-.rs-btn:focus-visible, .rs-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rs-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Stage */
 .rs-stage { order: 1; position: relative; padding: 22px 26px 20px; display: flex; flex-direction: column; min-width: 0; }
@@ -124,8 +118,8 @@
 
 /* Preprocess */
 /* Resize figure */
-.rs-svg.rs-resize { max-width: 800px; margin-left: auto; margin-right: auto; } /* height close to the collage and annotation rows */
-.rs-svg .rs-dimt { font-size: 11px; fill: #6d7b88; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.rs-svg.rs-resize { max-width: 850px; margin-left: auto; margin-right: auto; } /* height close to the collage and annotation rows */
+.rs-svg .rs-dimt { font-size: 12.5px; fill: #6d7b88; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 .rs-orig { transform-box: fill-box; transform-origin: 0 0; }
 /* the copy stays hidden until its move starts, so it never shows while the collage photo glides in */
 .rs-fly {
@@ -169,8 +163,8 @@
 .rs-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; border: 3px solid; background: transparent; vertical-align: -1px; }
 
 /* SVG charts */
-.rs-svg { width: 100%; max-width: 760px; height: auto; display: block; margin-left: auto; margin-right: auto; } /* charts keep their designed size instead of growing with the panel */
-.rs-svg text { font-family: inherit; fill: var(--muted); font-size: 12px; }
+.rs-svg { width: 100%; height: auto; display: block; margin-left: auto; margin-right: auto; } /* charts are drawn at the panel width (see CW in overview.js) */
+.rs-svg text { font-family: inherit; fill: var(--muted); font-size: 14px; }
 .rs-svg .ttl { fill: var(--ink); font-weight: 700; }
 .rs-svg .axis { stroke: #cbd5e1; stroke-width: 1; }
 .rs-svg .grid { stroke: #eef2f7; stroke-width: 1; }
@@ -205,7 +199,6 @@
   .rs-rail { flex-wrap: wrap; padding: 10px 10px 6px; row-gap: 6px; }
   .rs-rail-list { flex-basis: 100%; }
   .rs-step .t { font-size: 11px; }
-  .rs-ctrl { margin-left: auto; }
   .rs-stage { order: 1; padding: 16px 14px; min-height: 0; }
   .rs-head h3 { font-size: 20px; }
   .rs-cols3 { grid-template-columns: 1fr; }

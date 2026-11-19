@@ -200,7 +200,7 @@
   }
 
   function splitScene() {
-    var W = 760, labW = 100, totW = 70, barW = W - labW - totW, rowH = 26, gap = 6, grpGap = 34, y = 30, out = '';
+    var W = CW(), labW = 116, totW = 86, barW = W - labW - totW, rowH = 26, gap = 6, grpGap = 34, y = 30, out = '';
     var cols = ['#1d4ed8', '#60a5fa', '#bfdbfe'], ink = ['#fff', '#0f172a', '#1e3a8a'], names = ['Train', 'Valid', 'Test'], rid = 0, defs = '';
     out += '<g class="rs-fadein">';
     names.forEach(function (n, i) { out += '<rect x="' + (labW + i * 90) + '" y="4" width="12" height="12" rx="2" fill="' + cols[i] + '"/><text x="' + (labW + i * 90 + 18) + '" y="14">' + n + '</text>'; });
@@ -209,7 +209,7 @@
     SPLIT.forEach(function (s, si) {
       if (si === 3) { out += '<line class="grid" x1="' + labW + '" x2="' + W + '" y1="' + (y - 11) + '" y2="' + (y - 11) + '"/>'; }
       out += '<text x="0" y="' + (y + rowH - 4) + '" class="ttl">' + s.k + '</text>';
-      if (si < 3) out += '<text class="rs-fadein" style="--d:.6s;font-size:11px" x="0" y="' + (y + rowH + 11) + '">' + (Math.round(sum(s.img) / sum(SPLIT[3].img) * 1000) / 10) + '% of images</text>';
+      if (si < 3) out += '<text class="rs-fadein" style="--d:.6s;font-size:12.5px" x="0" y="' + (y + rowH + 11) + '">' + (Math.round(sum(s.img) / sum(SPLIT[3].img) * 1000) / 10) + '% of images</text>';
       [['img', 'images'], ['ins', 'instances']].forEach(function (r, ri) {
         /* one continuous left-to-right fill per row: train, then valid, then test;
            each segment's duration is proportional to its width, so the speed is constant */
@@ -224,7 +224,7 @@
           out += '<rect class="rs-grow" style="--d:' + t.toFixed(3) + 's;animation-duration:' + dur.toFixed(3) + 's;animation-timing-function:linear" x="' + x + '" y="' + yy + '" width="' + (w + .5) + '" height="' + rowH + '" fill="' + cols[i] + '"/>';
           if (i) out += '<line class="rs-fadein" style="--d:' + t.toFixed(3) + 's" x1="' + x + '" x2="' + x + '" y1="' + yy + '" y2="' + (yy + rowH) + '" stroke="#fff" stroke-width="1.5"/>';
           t += dur;
-          if (w > 30) lab += '<text class="rs-fadein" style="--d:' + t.toFixed(3) + 's;fill:' + ink[i] + ';font-weight:700;font-size:11px" x="' + (x + w / 2) + '" y="' + (yy + rowH / 2 + 4) + '" text-anchor="middle">' + fmt(v) + '</text>';
+          if (w > 34) lab += '<text class="rs-fadein" style="--d:' + t.toFixed(3) + 's;fill:' + ink[i] + ';font-weight:700;font-size:12.5px" x="' + (x + w / 2) + '" y="' + (yy + rowH / 2 + 4) + '" text-anchor="middle">' + fmt(v) + '</text>';
           x += w;
         });
         out += '</g>' + lab;
@@ -238,7 +238,7 @@
   }
 
   function zooScene() {
-    var W = 760, H = 386, L = 54, R = 16, T = 14, B = 46, out = '';
+    var W = CW(), H = 386, L = 58, R = 18, T = 14, B = 46, out = '';
     var x0 = Math.log(.5), x1 = Math.log(8), y0 = .38, y1 = .5;
     function X(v) { return L + (Math.log(v) - x0) / (x1 - x0) * (W - L - R); }
     function Y(v) { return T + (y1 - v) / (y1 - y0) * (H - T - B); }
@@ -250,7 +250,7 @@
     /* timed by model scale, not by line length: all n models appear together, then s, m,
        l and x (TR / 4 apart). Each line segment draws in the interval between its two
        scales, so RT-DETR (l and x only) joins at the l step instead of starting with n. */
-    var size = { n: 4, s: 5.2, m: 6.4, l: 7.6, x: 9 }, SC = 'nsmlx', fams = {}, lg = '', lx = L + 8, D0 = .2, TR = 1.5, STEP = TR / 4;
+    var size = { n: 4.5, s: 5.75, m: 7, l: 8.25, x: 9.5 }, SC = 'nsmlx', fams = {}, lg = '', lx = L + 8, D0 = .2, TR = 1.5, STEP = TR / 4;
     ZOO.forEach(function (m) { var f = m[0].indexOf('rtdetr') === 0 ? 'rtdetr' : m[0].replace(/[nsmlx]$/, ''); (fams[f] = fams[f] || []).push(m); });
     function tOf(m) { return D0 + SC.indexOf(m[0].charAt(m[0].length - 1)) * STEP; }
     Object.keys(FAM).forEach(function (f) {
@@ -258,29 +258,29 @@
       for (var j = 1; j < ms.length; j++) {
         var t0 = tOf(ms[j - 1]), t1 = tOf(ms[j]);
         out += '<path class="rs-trace" style="--d:' + t0.toFixed(3) + 's;animation-duration:' + (t1 - t0).toFixed(3) + 's;animation-timing-function:linear" pathLength="100" d="M' +
-          X(ms[j - 1][2]) + ' ' + Y(ms[j - 1][1]) + ' L' + X(ms[j][2]) + ' ' + Y(ms[j][1]) + '" fill="none" stroke="' + FAM[f] + '" stroke-width="1.5" stroke-opacity=".45"/>';
+          X(ms[j - 1][2]) + ' ' + Y(ms[j - 1][1]) + ' L' + X(ms[j][2]) + ' ' + Y(ms[j][1]) + '" fill="none" stroke="' + FAM[f] + '" stroke-width="2" stroke-opacity=".45"/>';
       }
       ms.forEach(function (m) {
         var v = m[0].charAt(m[0].length - 1);
         out += '<circle class="rs-pop" style="--d:' + tOf(m).toFixed(3) + 's" cx="' + X(m[2]) + '" cy="' + Y(m[1]) + '" r="' + size[v] + '" fill="' + FAM[f] + '" fill-opacity=".9" stroke="#fff" stroke-width="1.2"><title>' + m[0] + ': mAP ' + m[1] + ', ' + m[2] + ' ms</title></circle>';
       });
-      lg += '<circle cx="' + lx + '" cy="' + (T + 8) + '" r="5" fill="' + FAM[f] + '"/><text x="' + (lx + 10) + '" y="' + (T + 12) + '">' + FAMNAME[f] + '</text>'; lx += 90;
+      lg += '<circle cx="' + lx + '" cy="' + (T + 8) + '" r="5" fill="' + FAM[f] + '"/><text x="' + (lx + 10) + '" y="' + (T + 12) + '">' + FAMNAME[f] + '</text>'; lx += 100;
     });
     /* scale key: real dot sizes from n to x */
-    lg += '<text x="' + (lx + 4) + '" y="' + (T + 12) + '">model scale</text><text x="' + (lx + 84) + '" y="' + (T + 12) + '">n</text>';
-    var kx = lx + 100;
+    lg += '<text x="' + (lx + 4) + '" y="' + (T + 12) + '">model scale</text><text x="' + (lx + 94) + '" y="' + (T + 12) + '">n</text>';
+    var kx = lx + 110;
     ['n', 's', 'm', 'l', 'x'].forEach(function (k) { kx += size[k]; lg += '<circle cx="' + kx + '" cy="' + (T + 8) + '" r="' + size[k] + '" fill="#94a3b8"/>'; kx += size[k] + 4; });
     lg += '<text x="' + (kx + 2) + '" y="' + (T + 12) + '">x</text>';
     lg = '<g class="rs-fadein" style="--d:.1s">' + lg + '</g>';
     var yn = ZOO[10], tEnd = D0 + TR + .15;
-    out += '<circle class="rs-ring" style="--d:' + tEnd + 's" cx="' + X(yn[2]) + '" cy="' + Y(yn[1]) + '" r="11"/>' +
-           '<text class="rs-fadein rs-halo" style="--d:' + (tEnd + .15) + 's" x="' + (X(yn[2]) - 12) + '" y="' + (Y(yn[1]) - 30) + '"><tspan class="rs-callout">Selected: YOLO26n</tspan> &middot; 0.433 at 0.61 ms</text>' +
+    out += '<circle class="rs-ring" style="--d:' + tEnd + 's" cx="' + X(yn[2]) + '" cy="' + Y(yn[1]) + '" r="13"/>' +
+           '<text class="rs-fadein rs-halo" style="--d:' + (tEnd + .15) + 's" x="' + (X(yn[2]) - 12) + '" y="' + (Y(yn[1]) - 32) + '"><tspan class="rs-callout">Selected: YOLO26n</tspan> &middot; 0.433 at 0.61 ms</text>' +
            '<text class="rs-fadein rs-halo" style="--d:' + (tEnd + .25) + 's" x="' + (X(7.45) - 16) + '" y="' + (Y(.4881) + 4) + '" text-anchor="end"><tspan class="rs-callout">Most accurate: RT-DETR-x</tspan> &middot; 0.488 at 7.45 ms</text>';
     return '<svg class="rs-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Accuracy versus latency for 17 detectors">' + out + lg + '</svg>';
   }
 
   function cvScene() {
-    var W = 760, H = 405, L = 90, R = 24, a = .41, b = .49, y1 = 90, y2 = 270, ax = 340, out = '';
+    var W = CW(), H = 405, L = 96, R = 24, a = .41, b = .49, y1 = 90, y2 = 270, ax = 340, out = '';
     function X(v) { return L + (v - a) / (b - a) * (W - L - R); }
     [.42, .44, .46, .48].forEach(function (t) { out += '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="10" y2="' + ax + '"/><text x="' + X(t) + '" y="' + (ax + 22) + '" text-anchor="middle">' + t.toFixed(2) + '</text>'; });
     out += '<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + ax + '" y2="' + ax + '"/><text x="' + ((L + W - R) / 2) + '" y="' + (ax + 48) + '" text-anchor="middle">mAP50:95 on the held-out test split</text>';
@@ -292,44 +292,44 @@
     var xm = X(KMEAN), xa = X(KCI[0]), xb = X(KCI[1]), gy0 = y1 + 8, gy1 = y2 - 10;
     /* 1. the single-split result, as usually reported */
     out += '<text class="rs-fadein ttl" style="--d:.1s" x="0" y="' + (y1 + 6) + '">single run</text>' +
-           '<circle class="rs-soft" style="--d:.15s" cx="' + X(KSINGLE) + '" cy="' + y1 + '" r="8" fill="#ea580c"/>' +
+           '<circle class="rs-soft" style="--d:.15s" cx="' + X(KSINGLE) + '" cy="' + y1 + '" r="9" fill="#ea580c"/>' +
            '<text class="rs-fadein rs-callout" style="--d:.35s" x="' + X(KSINGLE) + '" y="' + (y1 - 22) + '" text-anchor="middle">0.4330</text>';
     /* 2. the mean lands, then the 95% band expands outward from it at a steady pace and each
           fold dot appears the moment the band's edge reaches it (the band reveals the folds) */
     var B0 = .85, BD = .55;
     function lin(attr, from, to) { return reduce ? '' : '<animate attributeName="' + attr + '" from="' + from + '" to="' + to + '" begin="' + B0 + 's" dur="' + BD + 's" fill="freeze"/>'; }
     out += '<text class="rs-fadein ttl" style="--d:.6s" x="0" y="' + (y2 + 6) + '">5-fold</text>' +
-           '<rect x="' + (reduce ? xa : xm) + '" y="' + (y2 - 10) + '" width="' + (reduce ? xb - xa : 0) + '" height="20" rx="10" fill="#bfdbfe">' +
+           '<rect x="' + (reduce ? xa : xm) + '" y="' + (y2 - 11) + '" width="' + (reduce ? xb - xa : 0) + '" height="22" rx="11" fill="#bfdbfe">' +
              lin('x', xm, xa) + lin('width', 0, xb - xa) + '</rect>';
     FOLDS.forEach(function (v, i) {
       var xv = X(v), p = xv < xm ? (xm - xv) / (xm - xa) : (xv - xm) / (xb - xm), t = B0 + BD * Math.min(1, p) - .1;
-      out += '<circle class="rs-soft" style="--d:' + t.toFixed(3) + 's;animation-duration:.35s" cx="' + xv + '" cy="' + y2 + '" r="5" fill="#2563eb" fill-opacity=".7"><title>fold ' + (i + 1) + ': ' + v + '</title></circle>';
+      out += '<circle class="rs-soft" style="--d:' + t.toFixed(3) + 's;animation-duration:.35s" cx="' + xv + '" cy="' + y2 + '" r="6" fill="#2563eb" fill-opacity=".7"><title>fold ' + (i + 1) + ': ' + v + '</title></circle>';
     });
-    out += '<circle class="rs-soft" style="--d:.7s" cx="' + xm + '" cy="' + y2 + '" r="9" fill="#2563eb" stroke="#fff" stroke-width="2"/>' +
+    out += '<circle class="rs-soft" style="--d:.7s" cx="' + xm + '" cy="' + y2 + '" r="10" fill="#2563eb" stroke="#fff" stroke-width="2"/>' +
            '<text class="rs-fadein rs-callout" style="--d:.85s" x="' + xm + '" y="' + (y2 - 30) + '" text-anchor="middle">0.4487 mean</text>' +
-           '<text class="rs-fadein" style="--d:' + (B0 + BD) + 's" x="' + xm + '" y="' + (y2 + 31) + '" text-anchor="middle">95% CI [0.4193, 0.4782]</text>';
+           '<text class="rs-fadein" style="--d:' + (B0 + BD) + 's" x="' + xm + '" y="' + (y2 + 33) + '" text-anchor="middle">95% CI [0.4193, 0.4782]</text>';
     /* 4. where the single run falls against the cross-validated estimate */
     out += '<line x1="' + X(KSINGLE) + '" x2="' + X(KSINGLE) + '" y1="' + gy0 + '" y2="' + (reduce ? gy1 : gy0) + '" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="4 4" opacity=".6">' +
              grow('y2', gy0, gy1, 1.55, .5) + '</line>' +
-           '<circle class="rs-soft" style="--d:2.0s" cx="' + X(KSINGLE) + '" cy="' + y2 + '" r="4" fill="none" stroke="#ea580c" stroke-width="2"/>';
+           '<circle class="rs-soft" style="--d:2.0s" cx="' + X(KSINGLE) + '" cy="' + y2 + '" r="5" fill="none" stroke="#ea580c" stroke-width="2"/>';
     return '<svg class="rs-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Five-fold cross-validation mean and interval versus a single run">' + out + '</svg>';
   }
   function seasonScene() {
-    var W = 760, H = 405, L = 90, R = 30, ax = 342, out = '';
+    var W = CW(), H = 405, L = 96, R = 30, ax = 342, out = '';
     function X(v) { return L + v / .55 * (W - L - R); }
     [0, .1, .2, .3, .4, .5].forEach(function (t) { out += '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="30" y2="' + ax + '"/><text x="' + X(t) + '" y="' + (ax + 22) + '" text-anchor="middle">' + t.toFixed(1) + '</text>'; });
     out += '<text x="' + ((L + W - R) / 2) + '" y="' + (ax + 46) + '" text-anchor="middle">mAP50:95 on the held-out season</text>';
-    out += '<circle cx="' + (L + 6) + '" cy="10" r="5" fill="#ea580c"/><text x="' + (L + 16) + '" y="14">season held out of training</text><circle cx="' + (L + 200) + '" cy="10" r="5" fill="#2563eb"/><text x="' + (L + 210) + '" y="14">trained on all seasons</text>';
+    out += '<circle cx="' + (L + 6) + '" cy="10" r="5" fill="#ea580c"/><text x="' + (L + 16) + '" y="14">season held out of training</text><circle cx="' + (L + 236) + '" cy="10" r="5" fill="#2563eb"/><text x="' + (L + 246) + '" y="14">trained on all seasons</text>';
     /* all seasons together: the all-seasons score appears, then a dot slides left to the
        held-out score (turning orange) with the grey bar trailing it; then the drop is labelled */
     LOSO.forEach(function (r, i) {
       var y = 92 + i * 104, d = .2, xa = X(r[2]), xh = X(r[1]);
       out += '<text x="0" y="' + (y + 4) + '" class="ttl">' + r[0] + '</text>' +
-        '<line class="rs-growl" style="--d:' + (d + .35) + 's" x1="' + xh + '" x2="' + xa + '" y1="' + y + '" y2="' + y + '" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>' +
-        '<circle class="rs-pop" style="--d:' + d + 's" cx="' + xa + '" cy="' + y + '" r="9" fill="#2563eb"/>' +
-        '<text class="rs-fadein rs-callout" style="--d:' + (d + .15) + 's" x="' + xa + '" y="' + (y - 16) + '" text-anchor="middle">' + r[2].toFixed(2) + '</text>' +
-        '<circle class="rs-slide" style="--d:' + (d + .35) + 's;--dx:' + (xa - xh).toFixed(1) + 'px" cx="' + xh + '" cy="' + y + '" r="9" fill="#ea580c"/>' +
-        '<text class="rs-fadein rs-callout" style="--d:' + (d + 1.05) + 's" x="' + xh + '" y="' + (y - 16) + '" text-anchor="middle">' + r[1].toFixed(2) + '</text>' +
+        '<line class="rs-growl" style="--d:' + (d + .35) + 's" x1="' + xh + '" x2="' + xa + '" y1="' + y + '" y2="' + y + '" stroke="#cbd5e1" stroke-width="9" stroke-linecap="round"/>' +
+        '<circle class="rs-pop" style="--d:' + d + 's" cx="' + xa + '" cy="' + y + '" r="10" fill="#2563eb"/>' +
+        '<text class="rs-fadein rs-callout" style="--d:' + (d + .15) + 's" x="' + xa + '" y="' + (y - 18) + '" text-anchor="middle">' + r[2].toFixed(2) + '</text>' +
+        '<circle class="rs-slide" style="--d:' + (d + .35) + 's;--dx:' + (xa - xh).toFixed(1) + 'px" cx="' + xh + '" cy="' + y + '" r="10" fill="#ea580c"/>' +
+        '<text class="rs-fadein rs-callout" style="--d:' + (d + 1.05) + 's" x="' + xh + '" y="' + (y - 18) + '" text-anchor="middle">' + r[1].toFixed(2) + '</text>' +
         '<text class="rs-fadein" style="--d:' + (d + 1.15) + 's;fill:#b91c1c;font-weight:700" x="' + (xa + 18) + '" y="' + (y + 4) + '">&minus;' + (r[2] - r[1]).toFixed(2) + '</text>';
     });
     return '<svg class="rs-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Accuracy when each season is held out of training versus trained on all seasons">' + out + '</svg>';
@@ -340,7 +340,7 @@
      the Pi 5, no NVIDIA GPU) is left out of that group and the remaining bars are centred,
      so the group has no gap; the step caption states why. */
   function benchScene() {
-    var GROW = .8, W = 760, H = 386, L = 46, R = 10, T = 28, B = 40, out = '', n = BENCH.length, gw = (W - L - R) / n, bw = gw / 4.2;
+    var GROW = .8, W = CW(), H = 386, L = 50, R = 10, T = 30, B = 42, out = '', n = BENCH.length, gw = (W - L - R) / n, bw = Math.min(gw / 4.2, 32);
     var lmax = Math.log10(150);
     function Y(v) { return T + (1 - Math.log10(Math.max(v, 1)) / lmax) * (H - T - B); }
     [1, 3, 10, 30, 100].forEach(function (t) { out += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (L - 8) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + t + '</text>'; });
@@ -354,13 +354,13 @@
         if (v == null) return;
         var x = gx + (k++ - (have - 1) / 2) * (bw + 3) - bw / 2, y = Y(v), d = .45 + j * GROW / 2;
         out += '<rect class="rs-growy" style="--d:' + d + 's;animation-duration:' + GROW + 's;animation-timing-function:cubic-bezier(.45,0,.55,1)" x="' + x + '" y="' + y + '" width="' + bw + '" height="' + (H - B - y) + '" rx="3" fill="' + BOARDS[j][1] + '"><title>' + BOARDS[j][0] + ', ' + f[0] + ' ' + PREC[i][j] + ': ' + v + ' FPS</title></rect>' +
-               '<text class="rs-fadein rs-halo" style="--d:' + (d + .6) + 's;font-weight:700;font-size:11px;fill:#1e293b" x="' + (x + bw / 2) + '" y="' + (y - 4) + '" text-anchor="middle">' + Math.round(v) + '</text>';
+               '<text class="rs-fadein rs-halo" style="--d:' + (d + .6) + 's;font-weight:700;font-size:12.5px;fill:#1e293b" x="' + (x + bw / 2) + '" y="' + (y - 4) + '" text-anchor="middle">' + Math.round(v) + '</text>';
       });
-      out += '</g><text x="' + gx + '" y="' + (H - B + 18) + '" text-anchor="middle" class="ttl" style="font-size:12px">' + f[0] + '</text>' +
-        '<text x="' + gx + '" y="' + (H - B + 32) + '" text-anchor="middle" style="font-size:10.5px">' + precLabel(i) + '</text>';
+      out += '</g><text x="' + gx + '" y="' + (H - B + 19) + '" text-anchor="middle" class="ttl" style="font-size:14px">' + f[0] + '</text>' +
+        '<text x="' + gx + '" y="' + (H - B + 35) + '" text-anchor="middle" style="font-size:12px">' + precLabel(i) + '</text>';
     });
     var lx = L + 6;
-    BOARDS.forEach(function (b, j) { out += '<g class="rs-fadein" style="--d:' + (.45 + j * GROW / 2) + 's"><rect x="' + lx + '" y="6" width="12" height="12" rx="2" fill="' + b[1] + '"/><text x="' + (lx + 18) + '" y="16">' + b[0] + '</text></g>'; lx += 100; });
+    BOARDS.forEach(function (b, j) { out += '<g class="rs-fadein" style="--d:' + (.45 + j * GROW / 2) + 's"><rect x="' + lx + '" y="6" width="12" height="12" rx="2" fill="' + b[1] + '"/><text x="' + (lx + 18) + '" y="16">' + b[0] + '</text></g>'; lx += 110; });
     return '<svg class="rs-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Frames per second per deployment runtime on three boards; TensorRT on the Jetson boards only">' + out + '</svg>';
   }
 
@@ -368,8 +368,9 @@
 
   /* ------------------------------------------------------------ chrome */
   var rail = root.querySelector('.rs-rail-list'), stage = root.querySelector('.rs-stage-body');
-  var btnPlay = root.querySelector('[data-act=play]'), btnPrev = root.querySelector('[data-act=prev]'), btnNext = root.querySelector('[data-act=next]');
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Plays on its own (paused on hover, off for reduced motion); the timeline
+     dots and the arrow keys switch steps. */
   var cur = -1, playing = !reduce, timer = null, visible = false, hovering = false;
 
   /* Horizontal timeline: one group per phase (named in the stage tag, coloured
@@ -387,6 +388,11 @@
   });
   rail.innerHTML = html;
   var btns = rail.querySelectorAll('.rs-step');
+
+  /* Charts are drawn at the panel's real width (one viewBox unit per pixel), so they fill
+     the panel instead of a fixed 760 px column and their text renders at its CSS size. */
+  function CW() { return Math.max(640, Math.min(1600, Math.round(stage.clientWidth || 760))); }
+  var drawnW = 0;
 
   function counters() {
     stage.querySelectorAll('[data-count]').forEach(function (el) {
@@ -424,7 +430,7 @@
     if (!reduce && prev === 0 && cur === 1) src = stage.querySelectorAll('.rs-layer.front')[1];
     if (!reduce && prev === 1 && cur === 2) src = stage.querySelector('.rs-fly');
     if (src) from = src.getBoundingClientRect();
-    stage.innerHTML = stepHtml(cur);
+    drawnW = CW(); stage.innerHTML = stepHtml(cur);
     if (from && cur === 1) flipFromCollage(from);
     if (from && cur === 2) flipIntoAnnotation(from);
     btns.forEach(function (b, k) {
@@ -445,14 +451,8 @@
       timer = setTimeout(function () { show(cur + 1); }, DUR);
     }
   }
-  function setPlaying(p) {
-    playing = p; btnPlay.setAttribute('aria-pressed', p); btnPlay.innerHTML = p ? '&#10074;&#10074;' : '&#9654;'; btnPlay.setAttribute('aria-label', p ? 'Pause' : 'Play'); schedule();
-  }
 
   rail.addEventListener('click', function (e) { var b = e.target.closest('.rs-step'); if (b) { show(+b.dataset.i); } });
-  btnPrev.addEventListener('click', function () { show(cur - 1); });
-  btnNext.addEventListener('click', function () { show(cur + 1); });
-  btnPlay.addEventListener('click', function () { setPlaying(!playing); });
   root.addEventListener('mouseenter', function () { hovering = true; schedule(); });
   root.addEventListener('mouseleave', function () { hovering = false; schedule(); });
   root.addEventListener('keydown', function (e) {
@@ -460,11 +460,13 @@
     if (e.key === 'ArrowLeft') { show(cur - 1); e.preventDefault(); }
   });
 
-  setPlaying(playing);
   show(0);
   fit();
   var fitT = null;
-  window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(fit, 150); });
+  window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(function () {
+    if (Math.abs(CW() - drawnW) > 8) { drawnW = CW(); stage.innerHTML = stepHtml(cur); counters(); }
+    fit();
+  }, 150); });
   window.addEventListener('load', fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   if ('IntersectionObserver' in window) {
