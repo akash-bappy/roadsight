@@ -1,0 +1,957 @@
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4993.6±745.0 MB/s, size: 153.9 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 80.0Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.4it/s 0.1s<5.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.6it/s 0.2s<2.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 4/15 6.7it/s 0.4s<1.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 8.2it/s 0.6s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 8/15 9.2it/s 0.7s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 9.5it/s 0.9s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 10.2it/s 1.1s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 14/15 10.8it/s 1.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.4it/s 1.3s
+                   all        229        467      0.799      0.729       0.78      0.465
+Speed: 0.2ms preprocess, 4.6ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4048.0±1119.7 MB/s, size: 141.5 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.0it/s 0.2s<7.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 3/15 4.6it/s 0.3s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 6.6it/s 0.5s<1.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 8.1it/s 0.7s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 7.4it/s 1.0s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 8.4it/s 1.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 9.5it/s 1.4s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 10.0it/s 1.5s
+                   all        229        467       0.82      0.759      0.774      0.463
+Speed: 0.2ms preprocess, 5.2ms inference, 0.0ms loss, 0.1ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4403.3±293.8 MB/s, size: 142.5 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.0it/s 0.1s<6.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 3/15 4.6it/s 0.3s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 6.7it/s 0.5s<1.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 8.2it/s 0.7s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 9.2it/s 0.9s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 9.7it/s 1.0s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 10.3it/s 1.2s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.4it/s 1.3s
+                   all        229        467      0.835      0.776      0.809      0.474
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.1ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4670.5±725.8 MB/s, size: 137.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 1.9it/s 0.2s<7.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.2it/s 0.3s<3.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 4/15 6.3it/s 0.4s<1.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 7.9it/s 0.6s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 8/15 9.0it/s 0.8s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 9.4it/s 1.0s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 10.1it/s 1.1s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 14/15 10.7it/s 1.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.2it/s 1.3s
+                   all        229        467      0.833      0.749      0.788      0.466
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3721.9±1754.4 MB/s, size: 151.9 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 192.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.7it/s 0.1s<2.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 15.2it/s 0.2s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 22.2it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 32.9it/s 0.5s
+                   all        229        467      0.888       0.72      0.773      0.427
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2893.9±1436.7 MB/s, size: 127.6 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.0it/s 0.1s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 15.5it/s 0.2s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 22.2it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 36.8it/s 0.4s
+                   all        229        467      0.865      0.744      0.791      0.466
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2054.9±162.1 MB/s, size: 152.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.3it/s 0.1s<2.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 15.9it/s 0.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 23.1it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 37.8it/s 0.4s
+                   all        229        467      0.892      0.731      0.796      0.469
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3633.9±1762.3 MB/s, size: 145.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.2it/s 0.1s<2.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 15.8it/s 0.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 22.4it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 37.0it/s 0.4s
+                   all        229        467      0.859      0.745      0.796       0.47
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3382.9±1505.2 MB/s, size: 137.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.1it/s 0.1s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 15.4it/s 0.2s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 22.4it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 37.1it/s 0.4s
+                   all        229        467      0.811      0.736      0.758      0.444
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4569.2±1908.5 MB/s, size: 165.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.8it/s 0.1s<4.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 13.6it/s 0.2s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 21.1it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 35.9it/s 0.4s
+                   all        229        467      0.838      0.737      0.767      0.432
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3358.4±2637.0 MB/s, size: 144.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.2it/s 0.1s<2.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 15.6it/s 0.2s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 21.8it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 37.3it/s 0.4s
+                   all        229        467      0.832      0.771      0.809      0.458
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3989.2±2187.6 MB/s, size: 145.6 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.2it/s 0.1s<2.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 15.6it/s 0.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 21.4it/s 0.4s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 35.9it/s 0.4s
+                   all        229        467      0.871      0.771      0.823       0.46
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4376.7±2200.6 MB/s, size: 167.8 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.1it/s 0.1s<2.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 15.5it/s 0.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 22.7it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 37.1it/s 0.4s
+                   all        229        467       0.76      0.715      0.735      0.421
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3455.3±1697.9 MB/s, size: 156.6 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.9it/s 0.1s<2.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 14.7it/s 0.2s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 22.1it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 36.4it/s 0.4s
+                   all        229        467      0.799      0.728      0.757       0.44
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3665.1±1724.6 MB/s, size: 136.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.0it/s 0.2s<7.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.1it/s 0.3s<3.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 4/15 6.3it/s 0.4s<1.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 7.8it/s 0.6s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 8/15 9.0it/s 0.8s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 9.5it/s 1.0s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 10.1it/s 1.1s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 14/15 10.7it/s 1.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.2it/s 1.3s
+                   all        229        467      0.889      0.759      0.799      0.473
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4027.3±2731.8 MB/s, size: 150.6 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.0it/s 0.2s<7.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 3/15 4.5it/s 0.3s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 6.6it/s 0.5s<1.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 8.1it/s 0.7s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 9.1it/s 0.9s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 9.7it/s 1.0s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 10.3it/s 1.2s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.4it/s 1.3s
+                   all        229        467       0.82      0.764      0.806      0.456
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.1ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3620.3±1148.5 MB/s, size: 129.9 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.0it/s 0.2s<7.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 3/15 4.6it/s 0.3s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 6.7it/s 0.5s<1.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 8.1it/s 0.7s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 8.9it/s 0.9s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 9.5it/s 1.1s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 10.2it/s 1.2s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.3it/s 1.3s
+                   all        229        467      0.783      0.673      0.727      0.402
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5181.9±589.8 MB/s, size: 145.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 1.9it/s 0.2s<7.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.2it/s 0.3s<3.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 4/15 6.3it/s 0.4s<1.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 7.8it/s 0.6s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 8/15 9.0it/s 0.8s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 9.4it/s 1.0s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 10.1it/s 1.2s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 14/15 10.7it/s 1.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.2it/s 1.3s
+                   all        229        467      0.819      0.756      0.801      0.471
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4744.9±1608.8 MB/s, size: 153.8 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.0it/s 0.1s<6.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.2it/s 0.3s<3.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 4/15 6.3it/s 0.4s<1.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 7.9it/s 0.6s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 8/15 9.0it/s 0.8s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 9.4it/s 1.0s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 10.1it/s 1.1s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 14/15 10.7it/s 1.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.2it/s 1.3s
+                   all        229        467      0.759      0.765      0.776      0.449
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3768.4±1365.2 MB/s, size: 157.4 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.4it/s 0.1s<2.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 12.8it/s 0.3s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 17.7it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 14/15 24.0it/s 0.5s<0.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 27.8it/s 0.5s
+                   all        229        467      0.861       0.72      0.783      0.418
+Speed: 0.2ms preprocess, 1.0ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2083.2±205.1 MB/s, size: 137.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.6it/s 0.1s<5.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 11.2it/s 0.2s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 18.0it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 22.9it/s 0.5s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 29.8it/s 0.5s
+                   all        229        467      0.887      0.746      0.789      0.447
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3623.7±1758.8 MB/s, size: 158.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.6it/s 0.1s<2.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 12.2it/s 0.2s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 18.6it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 24.2it/s 0.5s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 30.9it/s 0.5s
+                   all        229        467      0.901      0.709      0.764      0.458
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4148.0±2993.7 MB/s, size: 162.7 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.2it/s 0.1s<3.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 12.4it/s 0.3s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 17.7it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 14/15 24.3it/s 0.5s<0.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 29.3it/s 0.5s
+                   all        229        467      0.841       0.69      0.756      0.437
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4042.5±1910.6 MB/s, size: 156.5 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.7it/s 0.1s<2.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 13.0it/s 0.3s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 17.9it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 30.6it/s 0.5s
+                   all        229        467      0.851      0.698      0.744      0.427
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3698.6±1277.2 MB/s, size: 169.7 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 192.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.6it/s 0.1s<2.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 12.8it/s 0.3s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 18.2it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 30.8it/s 0.5s
+                   all        229        467       0.88      0.681      0.757      0.436
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2974.2±1407.0 MB/s, size: 159.4 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.5it/s 0.1s<2.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 12.6it/s 0.3s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 18.2it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 30.4it/s 0.5s
+                   all        229        467      0.848      0.724      0.753      0.448
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2389.4±1049.5 MB/s, size: 124.3 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.2it/s 0.1s<3.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 12.4it/s 0.3s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 18.5it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 30.4it/s 0.5s
+                   all        229        467      0.853      0.706      0.755      0.441
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3129.2±1320.5 MB/s, size: 123.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.5it/s 0.1s<2.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 12.7it/s 0.3s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 18.6it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 14/15 24.7it/s 0.5s<0.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 30.5it/s 0.5s
+                   all        229        467      0.826      0.697      0.745      0.427
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26s summary (fused): 146 layers, 9,931,194 parameters, 0 gradients, 20.8 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4003.2±1733.4 MB/s, size: 151.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.5it/s 0.1s<2.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 12.6it/s 0.3s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 10/15 17.5it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 29.9it/s 0.5s
+                   all        229        467      0.816      0.717      0.749      0.437
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2523.5±1084.2 MB/s, size: 138.4 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/test/labels.cache... 420 images, 55 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 420/420 251.7Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 2/27 4.8it/s 0.1s<5.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 7/27 15.6it/s 0.2s<1.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 12/27 23.2it/s 0.4s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━╸──── 17/27 28.9it/s 0.5s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 81% ━━━━━━━━━╸── 22/27 33.3it/s 0.6s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 27/27 36.5it/s 0.7s
+                   all        420        984      0.491      0.405      0.362      0.165
+Speed: 0.2ms preprocess, 0.4ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2140.7±155.6 MB/s, size: 144.8 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/test/labels.cache... 420 images, 55 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 420/420 251.7Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 2/27 4.9it/s 0.1s<5.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 7/27 15.8it/s 0.2s<1.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 11/27 22.3it/s 0.4s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 59% ━━━━━━━───── 16/27 29.8it/s 0.5s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 74% ━━━━━━━━╸─── 20/27 32.3it/s 0.6s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 25/27 35.7it/s 0.7s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 27/27 38.7it/s 0.7s
+                   all        420        984      0.602      0.486      0.436      0.214
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2118.1±419.9 MB/s, size: 131.5 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/test/labels.cache... 420 images, 55 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 420/420 293.6Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 2/27 4.5it/s 0.1s<5.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 22% ━━╸───────── 6/27 14.7it/s 0.2s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 10/27 20.9it/s 0.4s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 15/27 28.3it/s 0.5s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 74% ━━━━━━━━╸─── 20/27 32.4it/s 0.6s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 25/27 35.0it/s 0.7s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 27/27 36.7it/s 0.7s
+                   all        420        984      0.566      0.508      0.533      0.254
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3222.3±1630.1 MB/s, size: 135.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/matched/labels.cache... 126 images, 16 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 126/126 88.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 2/8 4.4it/s 0.1s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━━─── 6/8 14.5it/s 0.2s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 8/8 25.1it/s 0.3s
+                   all        126        330      0.869      0.784       0.83      0.491
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3393.4±1947.0 MB/s, size: 131.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/test/labels.cache... 386 images, 48 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 386/386 202.4Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ╸─────────── 2/25 5.0it/s 0.1s<4.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 7/25 17.6it/s 0.2s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 11/25 22.8it/s 0.3s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 16/25 30.3it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 21/25 34.1it/s 0.6s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 25/25 38.0it/s 0.7s
+                   all        386        933      0.453      0.264      0.245     0.0852
+Speed: 0.2ms preprocess, 0.4ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3126.6±1761.3 MB/s, size: 131.9 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/test/labels.cache... 386 images, 48 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 386/386 202.4Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ╸─────────── 2/25 4.9it/s 0.1s<4.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 7/25 16.9it/s 0.2s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 11/25 23.4it/s 0.3s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 16/25 30.6it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 21/25 33.8it/s 0.6s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 25/25 40.6it/s 0.6s
+                   all        386        933       0.41      0.202      0.174     0.0598
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3016.8±1421.3 MB/s, size: 105.4 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/test/labels.cache... 386 images, 48 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 386/386 269.8Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ╸─────────── 2/25 5.1it/s 0.1s<4.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 7/25 17.3it/s 0.2s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 11/25 23.2it/s 0.3s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 16/25 30.4it/s 0.4s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 20/25 33.0it/s 0.5s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 25/25 40.1it/s 0.6s
+                   all        386        933       0.53      0.272      0.303      0.101
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3507.9±1284.4 MB/s, size: 111.4 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/matched/labels.cache... 120 images, 14 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 120/120 83.9Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 2/8 5.0it/s 0.1s<1.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━━─── 6/8 15.5it/s 0.2s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 8/8 27.2it/s 0.3s
+                   all        120        232      0.761      0.715      0.727      0.394
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4481.4±2124.6 MB/s, size: 149.5 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/test/labels.cache... 610 images, 44 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 610/610 511.7Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 5% ╸─────────── 2/39 4.6it/s 0.1s<8.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 6/39 15.2it/s 0.2s<2.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 10/39 21.4it/s 0.3s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 15/39 28.5it/s 0.5s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 19/39 31.4it/s 0.6s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 24/39 36.0it/s 0.7s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 28/39 35.5it/s 0.8s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 33/39 37.4it/s 0.9s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 38/39 39.8it/s 1.0s<0.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 39/39 38.3it/s 1.0s
+                   all        610       1216      0.696      0.584      0.607      0.288
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3794.7±2057.0 MB/s, size: 143.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/test/labels.cache... 610 images, 44 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 610/610 365.5Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 5% ╸─────────── 2/39 4.8it/s 0.1s<7.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 6/39 15.2it/s 0.2s<2.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 10/39 22.0it/s 0.3s<1.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 15/39 28.7it/s 0.4s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 19/39 31.1it/s 0.6s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 24/39 36.1it/s 0.7s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 28/39 36.3it/s 0.8s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 33/39 37.1it/s 0.9s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 38/39 40.4it/s 1.0s<0.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 39/39 38.5it/s 1.0s
+                   all        610       1216      0.686        0.6      0.613      0.293
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2566.6±1194.4 MB/s, size: 151.4 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/test/labels.cache... 610 images, 44 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 610/610 365.5Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 5% ╸─────────── 2/39 4.9it/s 0.1s<7.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 6/39 14.4it/s 0.2s<2.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 10/39 20.3it/s 0.3s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 15/39 26.7it/s 0.5s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 19/39 30.0it/s 0.6s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 24/39 35.1it/s 0.7s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 28/39 34.6it/s 0.8s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 33/39 37.6it/s 0.9s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 37/39 38.2it/s 1.0s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 39/39 37.4it/s 1.0s
+                   all        610       1216      0.701      0.592      0.622      0.295
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3746.2±2393.8 MB/s, size: 165.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/matched/labels.cache... 193 images, 19 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 193/193 161.9Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 1/13 3.0it/s 0.1s<4.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 4/13 10.9it/s 0.2s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 9/13 20.9it/s 0.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 13/13 29.8it/s 0.4s
+                   all        193        370      0.845      0.676      0.718       0.37
+Speed: 0.2ms preprocess, 0.6ms inference, 0.0ms loss, 0.3ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4743.2±743.8 MB/s, size: 133.8 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/test/labels.cache... 420 images, 55 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 420/420 293.6Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 1/27 1.9it/s 0.2s<13.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 11% ━─────────── 3/27 4.6it/s 0.3s<5.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 5/27 6.7it/s 0.5s<3.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 7/27 8.2it/s 0.7s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 9/27 9.0it/s 0.9s<2.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 11/27 9.7it/s 1.0s<1.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 13/27 10.3it/s 1.2s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 15/27 10.7it/s 1.4s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━╸──── 17/27 10.5it/s 1.6s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 19/27 10.8it/s 1.8s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 21/27 11.1it/s 1.9s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 23/27 11.3it/s 2.1s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 25/27 11.2it/s 2.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 27/27 11.2it/s 2.4s
+                   all        420        984       0.61      0.475      0.481      0.271
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4179.4±2272.8 MB/s, size: 141.7 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/test/labels.cache... 420 images, 55 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 420/420 251.7Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 1/27 1.2s/it 0.4s<31.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 2/27 3.3it/s 0.5s<7.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 4/27 5.8it/s 0.6s<4.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 22% ━━╸───────── 6/27 7.5it/s 0.8s<2.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 29% ━━━╸──────── 8/27 8.7it/s 1.0s<2.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 10/27 9.3it/s 1.2s<1.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 12/27 10.0it/s 1.4s<1.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 51% ━━━━━━────── 14/27 10.5it/s 1.5s<1.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 59% ━━━━━━━───── 16/27 10.7it/s 1.7s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━╸──── 17/27 10.2it/s 1.8s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 19/27 10.7it/s 2.0s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 21/27 11.0it/s 2.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 23/27 11.2it/s 2.3s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 25/27 10.9it/s 2.5s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 27/27 10.3it/s 2.6s
+                   all        420        984      0.581      0.325      0.315      0.148
+Speed: 0.2ms preprocess, 5.0ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4974.1±692.9 MB/s, size: 161.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/test/labels.cache... 420 images, 55 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 420/420 293.6Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 1/27 1.9it/s 0.2s<13.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 11% ━─────────── 3/27 4.6it/s 0.3s<5.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 5/27 6.7it/s 0.5s<3.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 7/27 8.2it/s 0.7s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 9/27 9.2it/s 0.9s<1.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 11/27 9.8it/s 1.0s<1.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 13/27 10.4it/s 1.2s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 15/27 10.7it/s 1.4s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━╸──── 17/27 10.6it/s 1.6s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 19/27 11.0it/s 1.7s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 21/27 11.2it/s 1.9s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 23/27 11.3it/s 2.1s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 25/27 11.2it/s 2.3s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 27/27 11.4it/s 2.4s
+                   all        420        984      0.628      0.576      0.547      0.295
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4127.3±1265.8 MB/s, size: 132.4 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/matched/labels.cache... 126 images, 16 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 126/126 88.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━─────────── 1/8 1.9it/s 0.2s<3.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 3/8 4.6it/s 0.3s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━───── 5/8 6.7it/s 0.5s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 7/8 8.2it/s 0.7s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 8/8 10.6it/s 0.8s
+                   all        126        330      0.832      0.754      0.817       0.51
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.1ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4157.8±1458.1 MB/s, size: 126.3 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/summer/matched/labels.cache... 126 images, 16 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 126/126 88.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━─────────── 1/8 2.0it/s 0.2s<3.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 2/8 4.2it/s 0.3s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 50% ━━━━━━────── 4/8 6.4it/s 0.4s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━━─── 6/8 8.0it/s 0.6s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 8/8 10.6it/s 0.8s
+                   all        126        330      0.826      0.822      0.825      0.509
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.1ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4273.5±1412.9 MB/s, size: 138.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/test/labels.cache... 386 images, 48 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 386/386 269.8Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 4% ──────────── 1/25 2.0it/s 0.2s<12.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━─────────── 3/25 4.7it/s 0.3s<4.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 5/25 6.8it/s 0.5s<2.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 7/25 8.3it/s 0.7s<2.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 9/25 9.3it/s 0.8s<1.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 10/25 9.2it/s 1.0s<1.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 12/25 9.9it/s 1.1s<1.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 14/25 10.4it/s 1.3s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 16/25 10.8it/s 1.5s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 72% ━━━━━━━━╸─── 18/25 10.5it/s 1.7s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 20/25 10.8it/s 1.9s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 88% ━━━━━━━━━━╸─ 22/25 11.1it/s 2.0s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 96% ━━━━━━━━━━━╸ 24/25 11.6it/s 2.2s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 25/25 11.3it/s 2.2s
+                   all        386        933      0.632      0.307      0.338      0.147
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3915.5±1450.5 MB/s, size: 114.4 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/test/labels.cache... 386 images, 48 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 386/386 231.3Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 4% ──────────── 1/25 1.9it/s 0.2s<12.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━─────────── 3/25 4.7it/s 0.3s<4.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 5/25 6.8it/s 0.5s<3.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 7/25 8.3it/s 0.7s<2.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 9/25 9.3it/s 0.9s<1.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 10/25 9.2it/s 1.0s<1.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 12/25 9.9it/s 1.1s<1.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 14/25 10.4it/s 1.3s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 16/25 10.8it/s 1.5s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 68% ━━━━━━━━──── 17/25 10.3it/s 1.6s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 19/25 10.7it/s 1.8s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 21/25 11.0it/s 1.9s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 23/25 11.3it/s 2.1s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 25/25 11.4it/s 2.2s
+                   all        386        933      0.415       0.23      0.221     0.0771
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4209.7±1436.3 MB/s, size: 114.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/test/labels.cache... 386 images, 48 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 386/386 202.4Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 4% ──────────── 1/25 2.0it/s 0.2s<12.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━─────────── 3/25 4.7it/s 0.3s<4.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 5/25 6.8it/s 0.5s<3.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 7/25 8.3it/s 0.7s<2.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 9/25 9.2it/s 0.8s<1.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 10/25 9.5it/s 0.9s<1.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 12/25 10.0it/s 1.1s<1.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 14/25 10.5it/s 1.3s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 16/25 10.8it/s 1.5s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 68% ━━━━━━━━──── 17/25 10.5it/s 1.6s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 19/25 10.7it/s 1.8s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 21/25 11.0it/s 1.9s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 23/25 11.4it/s 2.1s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 25/25 11.5it/s 2.2s
+                   all        386        933      0.557      0.263      0.272       0.13
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3371.1±1183.3 MB/s, size: 133.7 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/matched/labels.cache... 120 images, 14 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 120/120 62.9Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━─────────── 1/8 2.0it/s 0.2s<3.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 2/8 4.2it/s 0.3s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 50% ━━━━━━────── 4/8 6.4it/s 0.4s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━━─── 6/8 8.0it/s 0.6s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 8/8 10.9it/s 0.7s
+                   all        120        232      0.839      0.723       0.73      0.428
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.1ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3599.8±1312.7 MB/s, size: 111.1 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/winter/matched/labels.cache... 120 images, 14 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 120/120 71.9Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━─────────── 1/8 1.9it/s 0.2s<3.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 3/8 4.7it/s 0.3s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━───── 5/8 6.8it/s 0.5s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 7/8 8.3it/s 0.7s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 8/8 11.1it/s 0.7s
+                   all        120        232      0.807      0.756      0.721      0.403
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.1ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5576.2±1225.9 MB/s, size: 169.8 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/test/labels.cache... 610 images, 44 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 610/610 319.8Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 2% ──────────── 1/39 1.8it/s 0.2s<21.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 5% ╸─────────── 2/39 3.9it/s 0.3s<9.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 10% ━─────────── 4/39 6.2it/s 0.5s<5.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 6/39 7.8it/s 0.6s<4.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 8/39 9.0it/s 0.8s<3.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 10/39 9.4it/s 1.0s<3.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 12/39 10.0it/s 1.2s<2.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 35% ━━━━──────── 14/39 10.5it/s 1.3s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 16/39 10.8it/s 1.5s<2.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 17/39 10.4it/s 1.6s<2.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 19/39 10.7it/s 1.8s<1.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 21/39 11.0it/s 2.0s<1.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 58% ━━━━━━━───── 23/39 11.2it/s 2.1s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 25/39 11.2it/s 2.3s<1.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 26/39 10.8it/s 2.4s<1.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 28/39 11.1it/s 2.6s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 30/39 11.3it/s 2.8s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 32/39 11.5it/s 2.9s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 34/39 11.0it/s 3.1s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 36/39 11.2it/s 3.3s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 38/39 11.4it/s 3.5s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 39/39 11.2it/s 3.5s
+                   all        610       1216      0.772      0.618      0.651      0.319
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3822.7±1139.3 MB/s, size: 171.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/test/labels.cache... 610 images, 44 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 610/610 319.8Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 2% ──────────── 1/39 1.9it/s 0.2s<20.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 3/39 4.6it/s 0.3s<7.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━╸────────── 5/39 6.6it/s 0.5s<5.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 17% ━━────────── 7/39 8.1it/s 0.7s<3.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 9/39 9.0it/s 0.9s<3.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 10/39 9.2it/s 1.0s<3.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 12/39 9.9it/s 1.1s<2.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 35% ━━━━──────── 14/39 10.4it/s 1.3s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 16/39 10.8it/s 1.5s<2.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 17/39 10.0it/s 1.6s<2.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 19/39 10.5it/s 1.8s<1.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 21/39 10.9it/s 2.0s<1.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 58% ━━━━━━━───── 23/39 11.1it/s 2.1s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 25/39 11.2it/s 2.3s<1.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━━──── 26/39 10.7it/s 2.4s<1.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 28/39 11.0it/s 2.6s<1.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 30/39 11.3it/s 2.7s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 32/39 11.5it/s 2.9s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 34/39 11.0it/s 3.1s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 36/39 11.2it/s 3.3s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 38/39 11.4it/s 3.5s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 39/39 11.2it/s 3.5s
+                   all        610       1216      0.673      0.637      0.643      0.322
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5249.7±947.9 MB/s, size: 178.9 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/test/labels.cache... 610 images, 44 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 610/610 319.8Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 2% ──────────── 1/39 1.8it/s 0.2s<20.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 3/39 4.5it/s 0.3s<8.0s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━╸────────── 5/39 6.6it/s 0.5s<5.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 17% ━━────────── 7/39 8.1it/s 0.7s<3.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 9/39 9.2it/s 0.9s<3.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 10/39 9.3it/s 1.0s<3.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 12/39 10.0it/s 1.1s<2.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 35% ━━━━──────── 14/39 10.5it/s 1.3s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 16/39 10.8it/s 1.5s<2.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 17/39 10.5it/s 1.6s<2.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 19/39 10.8it/s 1.8s<1.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 21/39 11.0it/s 1.9s<1.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 58% ━━━━━━━───── 23/39 11.2it/s 2.1s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 25/39 10.9it/s 2.3s<1.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 27/39 11.1it/s 2.5s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 74% ━━━━━━━━╸─── 29/39 11.3it/s 2.6s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━╸── 31/39 11.5it/s 2.8s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 33/39 11.0it/s 3.0s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 89% ━━━━━━━━━━╸─ 35/39 11.2it/s 3.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 37/39 11.3it/s 3.4s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 39/39 11.3it/s 3.5s
+                   all        610       1216      0.756      0.618      0.663      0.313
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.0ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5768.1±681.9 MB/s, size: 173.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/matched/labels.cache... 193 images, 19 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 193/193 115.6Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 1/13 1.8it/s 0.2s<6.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 3/13 4.5it/s 0.4s<2.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 5/13 6.6it/s 0.5s<1.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 7/13 8.1it/s 0.7s<0.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 9/13 9.2it/s 0.9s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 11/13 9.7it/s 1.0s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 13/13 11.4it/s 1.1s
+                   all        193        370      0.725      0.821      0.812      0.427
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.1ms postprocess per image
+WARNING ⚠️ 'half' is deprecated and will be removed in the future. Use 'quantize' instead.
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5385.6±1142.0 MB/s, size: 153.3 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/loso/autumn/matched/labels.cache... 193 images, 19 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 193/193 89.9Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 1/13 1.9it/s 0.2s<6.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 2/13 4.2it/s 0.3s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 4/13 6.4it/s 0.4s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 6/13 7.9it/s 0.6s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 8/13 9.0it/s 0.8s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 10/13 9.5it/s 1.0s<0.3s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 12/13 10.3it/s 1.1s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 13/13 11.3it/s 1.1s
+                   all        193        370      0.828      0.765      0.795      0.432
+Speed: 0.2ms preprocess, 4.5ms inference, 0.0ms loss, 0.1ms postprocess per image
+{
+ "zoo": {
+  "resized-s0": {
+   "all": 0.46531384950190324,
+   "located": 0.4059688608657674
+  },
+  "resized-s1": {
+   "all": 0.4628293537790764,
+   "located": 0.39728870422191154
+  },
+  "letterbox-s0": {
+   "all": 0.47416687001578406,
+   "located": 0.41138917814117726
+  },
+  "letterbox-s1": {
+   "all": 0.4658088373104866,
+   "located": 0.40433268567777353
+  }
+ },
+ "kfold": {
+  "yolo26n": {
+   "all": [
+    0.4463975036576757,
+    0.4696798639399179,
+    0.43793283516207776,
+    0.45911147234324856,
+    0.43049703092324887
+   ],
+   "located": [
+    0.3834689726732987,
+    0.4218176938209589,
+    0.3793120220360952,
+    0.40404588680119063,
+    0.36877886111168123
+   ],
+   "seeds": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "rtdetr-l": {
+   "all": [
+    0.4733461774006353,
+    0.4559136605239546,
+    0.4024206508337225,
+    0.4713150307122505,
+    0.4492395567925748
+   ],
+   "located": [
+    0.41650401946478516,
+    0.40496678747574466,
+    0.3240664098419687,
+    0.4235454667497154,
+    0.37966463352508584
+   ],
+   "seeds": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "yolo26s": {
+   "all": [
+    0.4325788555829959,
+    0.44770409605573047,
+    0.43183504660117095,
+    0.4442700642720956,
+    0.43202670584870173
+   ],
+   "located": [
+    0.3523212270229463,
+    0.3938038182398539,
+    0.3706860120193554,
+    0.37529160015197865,
+    0.36341028249167934
+   ],
+   "seeds": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "yolo26n minus yolo26s": {
+   "all": {
+    "n": 5,
+    "df": 4,
+    "mean": 0.011040787533094832,
+    "sd": 0.009002566109204557,
+    "deltas": [
+     0.013818648074679807,
+     0.021975767884187425,
+     0.006097788560906814,
+     0.014841408071152973,
+     -0.0015296749254528619
+    ],
+    "wins": 4,
+    "alpha": 0.05,
+    "rho": 0.25,
+    "naive": {
+     "t": 2.7423238163050403,
+     "p": 0.051781540616903446,
+     "ci": [
+      -0.00013737469615380214,
+      0.022218949762343468
+     ]
+    },
+    "corrected": {
+     "t": 1.8282158775366932,
+     "p": 0.14152035618295014,
+     "ci": [
+      -0.00572645581077812,
+      0.027808030876967784
+     ]
+    },
+    "sign_test": {
+     "n": 5,
+     "wins": 4,
+     "ties_dropped": 0,
+     "p_one_sided": 0.1875,
+     "p_two_sided": 0.375,
+     "min_attainable_two_sided_p": 0.0625
+    },
+    "mde": 0.016767243343872952
+   },
+   "located": {
+    "n": 5,
+    "df": 4,
+    "mean": 0.020382099303482216,
+    "sd": 0.012327287921525097,
+    "deltas": [
+     0.031147745650352388,
+     0.02801387558110502,
+     0.008626010016739794,
+     0.02875428664921198,
+     0.005368578620001896
+    ],
+    "wins": 5,
+    "alpha": 0.05,
+    "rho": 0.25,
+    "naive": {
+     "t": 3.6971440804230724,
+     "p": 0.020887583348052397,
+     "ci": [
+      0.005075749695832394,
+      0.035688448911132035
+     ]
+    },
+    "corrected": {
+     "t": 2.464762720282048,
+     "p": 0.0693356287909948,
+     "ci": [
+      -0.0025774251079925155,
+      0.04334162371495695
+     ]
+    },
+    "sign_test": {
+     "n": 5,
+     "wins": 5,
+     "ties_dropped": 0,
+     "p_one_sided": 0.03125,
+     "p_two_sided": 0.0625,
+     "min_attainable_two_sided_p": 0.0625
+    },
+    "mde": 0.02295952441147473
+   }
+  },
+  "yolo26s minus rtdetr-l": {
+   "all": {
+    "n": 5,
+    "df": 4,
+    "mean": -0.012764061580488617,
+    "sd": 0.026493792964190504,
+    "deltas": [
+     -0.04076732181763937,
+     -0.008209564468224129,
+     0.02941439576744842,
+     -0.027044966440154916,
+     -0.017212850943873093
+    ],
+    "wins": 1,
+    "alpha": 0.05,
+    "rho": 0.25,
+    "naive": {
+     "t": -1.0772828715594973,
+     "p": 0.34198936517518863,
+     "ci": [
+      -0.04566045047998815,
+      0.02013232731901092
+     ]
+    },
+    "corrected": {
+     "t": -0.7181885810396649,
+     "p": 0.5123540824115653,
+     "ci": [
+      -0.06210864492973792,
+      0.03658052176876069
+     ]
+    },
+    "sign_test": {
+     "n": 5,
+     "wins": 1,
+     "ties_dropped": 0,
+     "p_one_sided": 0.1875,
+     "p_two_sided": 0.375,
+     "min_attainable_two_sided_p": 0.0625
+    },
+    "mde": 0.04934458334924931
+   },
+   "located": {
+    "n": 5,
+    "df": 4,
+    "mean": -0.018646875426297227,
+    "sd": 0.04263666200672123,
+    "deltas": [
+     -0.06418279244183883,
+     -0.011162969235890774,
+     0.0466196021773867,
+     -0.04825386659773673,
+     -0.0162543510334065
+    ],
+    "wins": 1,
+    "alpha": 0.05,
+    "rho": 0.25,
+    "naive": {
+     "t": -0.9779302379393131,
+     "p": 0.38348092509903486,
+     "ci": [
+      -0.07158728364362524,
+      0.03429353279103079
+     ]
+    },
+    "corrected": {
+     "t": -0.6519534919595421,
+     "p": 0.5499959906919435,
+     "ci": [
+      -0.09805748775228924,
+      0.06076373689969479
+     ]
+    },
+    "sign_test": {
+     "n": 5,
+     "wins": 1,
+     "ties_dropped": 0,
+     "p_one_sided": 0.1875,
+     "p_two_sided": 0.375,
+     "min_attainable_two_sided_p": 0.0625
+    },
+    "mde": 0.07941061232599202
+   }
+  }
+ },
+ "loso": {
+  "yolo26n/summer": {
+   "held_out": {
+    "mean": 0.21094917825657547,
+    "sd": 0.04481454554476387,
+    "n": 3
+   },
+   "strict_located": {
+    "mean": 0.19512338691173692,
+    "sd": 0.04948149031413751,
+    "n": 3
+   },
+   "matched": {
+    "images": 126,
+    "loso": {
+     "mean": 0.2096121425307508,
+     "sd": 0.04073889804386903,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.4914202653517303,
+     "sd": 0.0,
+     "n": 1
+    },
+    "change": -0.28180812282097945
+   },
+   "matched_located": {
+    "images": 53,
+    "loso": {
+     "mean": 0.3989919232676032,
+     "sd": 0.018776841027566847,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.44078979034409155,
+     "sd": 0.0,
+     "n": 1
+    },
+    "change": -0.04179786707648836
+   }
+  },
+  "yolo26n/winter": {
+   "held_out": {
+    "mean": 0.08187049469913228,
+    "sd": 0.020581800422866486,
+    "n": 3
+   },
+   "strict_located": {
+    "mean": 0.12803879536674442,
+    "sd": 0.02147090709725701,
+    "n": 3
+   },
+   "matched": {
+    "images": 120,
+    "loso": {
+     "mean": 0.0759472834842707,
+     "sd": 0.026399945728105095,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.39370942418541194,
+     "sd": 0.0,
+     "n": 1
+    },
+    "change": -0.3177621407011412
+   },
+   "matched_located": {
+    "images": 107,
+    "loso": {
+     "mean": 0.07596452067949416,
+     "sd": 0.026395158278156593,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.3937095041022984,
+     "sd": 0.0,
+     "n": 1
+    },
+    "change": -0.3177449834228042
+   }
+  },
+  "yolo26n/autumn": {
+   "held_out": {
+    "mean": 0.2921216557809738,
+    "sd": 0.0038120506419109983,
+    "n": 3
+   },
+   "strict_located": {
+    "mean": 0.25582972644736257,
+    "sd": 0.03287062782861018,
+    "n": 3
+   },
+   "matched": {
+    "images": 193,
+    "loso": {
+     "mean": 0.28945920175187206,
+     "sd": 0.014122247530315872,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.3699913569279452,
+     "sd": 0.0,
+     "n": 1
+    },
+    "change": -0.08053215517607315
+   },
+   "matched_located": {
+    "images": 193,
+    "loso": {
+     "mean": 0.28945920175187206,
+     "sd": 0.014122247530315872,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.3699913569279452,
+     "sd": 0.0,
+     "n": 1
+    },
+    "change": -0.08053215517607315
+   }
+  },
+  "rtdetr-l/summer": {
+   "held_out": {
+    "mean": 0.2379871448366757,
+    "sd": 0.07881925593508257,
+    "n": 3
+   },
+   "strict_located": {
+    "mean": 0.26165174631715266,
+    "sd": 0.08318684790294466,
+    "n": 3
+   },
+   "matched": {
+    "images": 126,
+    "loso": {
+     "mean": 0.22914198933887622,
+     "sd": 0.06693619421529377,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.5094039713351154,
+     "sd": 0.0005263272385096881,
+     "n": 2
+    },
+    "change": -0.2802619819962392
+   },
+   "matched_located": {
+    "images": 53,
+    "loso": {
+     "mean": 0.38143588549593527,
+     "sd": 0.01857349204886777,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.4193620127278329,
+     "sd": 0.0036395908492198215,
+     "n": 2
+    },
+    "change": -0.037926127231897644
+   }
+  },
+  "rtdetr-l/winter": {
+   "held_out": {
+    "mean": 0.11792003845763233,
+    "sd": 0.03633340327653521,
+    "n": 3
+   },
+   "strict_located": {
+    "mean": 0.17228383047692364,
+    "sd": 0.05250800868128738,
+    "n": 3
+   },
+   "matched": {
+    "images": 120,
+    "loso": {
+     "mean": 0.12543646970365452,
+     "sd": 0.023725917835198097,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.41559612311158634,
+     "sd": 0.017166646962583198,
+     "n": 2
+    },
+    "change": -0.2901596534079318
+   },
+   "matched_located": {
+    "images": 107,
+    "loso": {
+     "mean": 0.12566489565079544,
+     "sd": 0.023679416702525657,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.41574642225153896,
+     "sd": 0.017147544855008877,
+     "n": 2
+    },
+    "change": -0.2900815266007435
+   }
+  },
+  "rtdetr-l/autumn": {
+   "held_out": {
+    "mean": 0.3178337912968168,
+    "sd": 0.004730403635578781,
+    "n": 3
+   },
+   "strict_located": {
+    "mean": 0.28538431927492053,
+    "sd": 0.01302602464460863,
+    "n": 3
+   },
+   "matched": {
+    "images": 193,
+    "loso": {
+     "mean": 0.2832474762619553,
+     "sd": 0.017243778637037188,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.4299503807343179,
+     "sd": 0.0036052564227522107,
+     "n": 2
+    },
+    "change": -0.14670290447236262
+   },
+   "matched_located": {
+    "images": 193,
+    "loso": {
+     "mean": 0.2832474762619553,
+     "sd": 0.017243778637037188,
+     "n": 3
+    },
+    "pooled": {
+     "mean": 0.4299503807343179,
+     "sd": 0.0036052564227522107,
+     "n": 2
+    },
+    "change": -0.14670290447236262
+   }
+  }
+ },
+ "reproduces_paper": {
+  "loso summer": true,
+  "loso winter": true,
+  "loso autumn": true,
+  "kfold yolo26n": true,
+  "kfold rtdetr-l": true,
+  "resized-s0": true
+ }
+}

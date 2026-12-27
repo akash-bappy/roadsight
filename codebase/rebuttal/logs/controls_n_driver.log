@@ -1,0 +1,7 @@
+NVIDIA RTX 6000 Ada Generation
+NVIDIA RTX 6000 Ada Generation
+train gpu0 exit 0
+train gpu1 exit 0
+retry gpu0 exit 0
+retry gpu1 exit 0
+summary exit 0

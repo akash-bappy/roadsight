@@ -1,0 +1,7 @@
+NVIDIA RTX 6000 Ada Generation 2.13.0+cu130 8.4.131
+CHECK OK
+train loso exit 0
+train rest exit 0
+retry loso exit 0
+retry rest exit 0
+summary exit 0

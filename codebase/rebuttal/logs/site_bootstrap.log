@@ -1,0 +1,186 @@
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4989.3±809.7 MB/s, size: 145.6 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 73.9Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.6it/s 0.1s<5.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 18.4it/s 0.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 27.2it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 36.8it/s 0.4s
+                   all        229        467      0.888       0.72      0.773      0.427
+Speed: 0.2ms preprocess, 0.7ms inference, 0.0ms loss, 0.2ms postprocess per image
+[1/15] yolo26n one2many run/kfold-baseline/fold_0-seed_0/weights/best.pt: val() mAP50-95 0.4272
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5208.8±1081.6 MB/s, size: 136.8 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 4.8it/s 0.1s<2.7s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 17.1it/s 0.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 25.8it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 39.4it/s 0.4s
+                   all        229        467      0.865      0.744      0.791      0.466
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+[2/15] yolo26n one2many run/kfold-baseline/fold_0-seed_1/weights/best.pt: val() mAP50-95 0.4656
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5905.5±1887.2 MB/s, size: 136.9 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.2it/s 0.1s<2.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 18.4it/s 0.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 27.8it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 42.6it/s 0.4s
+                   all        229        467      0.892      0.731      0.796      0.469
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+[3/15] yolo26n one2many run/kfold-baseline/fold_1-seed_0/weights/best.pt: val() mAP50-95 0.4693
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5538.2±752.9 MB/s, size: 143.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.0it/s 0.1s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 17.5it/s 0.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 28.1it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 41.5it/s 0.4s
+                   all        229        467      0.859      0.745      0.796       0.47
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+[4/15] yolo26n one2many run/kfold-baseline/fold_1-seed_1/weights/best.pt: val() mAP50-95 0.4701
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4941.9±840.5 MB/s, size: 136.0 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.9it/s 0.1s<4.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 17.9it/s 0.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 27.4it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 42.2it/s 0.4s
+                   all        229        467      0.811      0.736      0.758      0.444
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+[5/15] yolo26n one2many run/kfold-baseline/fold_2-seed_0/weights/best.pt: val() mAP50-95 0.4436
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 3701.6±1862.4 MB/s, size: 130.9 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.4it/s 0.1s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 18.0it/s 0.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 28.4it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 42.5it/s 0.4s
+                   all        229        467      0.838      0.737      0.767      0.432
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+[6/15] yolo26n one2many run/kfold-baseline/fold_2-seed_1/weights/best.pt: val() mAP50-95 0.4323
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5031.6±800.9 MB/s, size: 137.6 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 160.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 2.9it/s 0.1s<4.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 17.5it/s 0.2s<0.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 28.2it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 42.4it/s 0.4s
+                   all        229        467      0.832      0.771      0.809      0.458
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+[7/15] yolo26n one2many run/kfold-baseline/fold_3-seed_0/weights/best.pt: val() mAP50-95 0.4582
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5135.0±1481.9 MB/s, size: 135.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.0it/s 0.1s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 17.9it/s 0.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 26.1it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 40.4it/s 0.4s
+                   all        229        467      0.871      0.771      0.823       0.46
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+[8/15] yolo26n one2many run/kfold-baseline/fold_3-seed_1/weights/best.pt: val() mAP50-95 0.4600
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5345.4±963.6 MB/s, size: 158.8 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.2it/s 0.1s<2.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 18.6it/s 0.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 12/15 27.3it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 41.9it/s 0.4s
+                   all        229        467       0.76      0.715      0.735      0.421
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+[9/15] yolo26n one2many run/kfold-baseline/fold_4-seed_0/weights/best.pt: val() mAP50-95 0.4211
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+YOLO26n summary (fused): 146 layers, 2,495,474 parameters, 0 gradients, 5.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4924.0±1093.8 MB/s, size: 134.5 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 5.0it/s 0.1s<2.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 18.5it/s 0.2s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 28.6it/s 0.3s<0.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 42.2it/s 0.4s
+                   all        229        467      0.799      0.728      0.757       0.44
+Speed: 0.2ms preprocess, 0.3ms inference, 0.0ms loss, 0.3ms postprocess per image
+[10/15] yolo26n one2many run/kfold-baseline/fold_4-seed_1/weights/best.pt: val() mAP50-95 0.4399
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4711.0±399.0 MB/s, size: 126.6 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 96.0Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 2/15 3.4it/s 0.2s<3.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 4/15 6.1it/s 0.3s<1.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 6/15 8.0it/s 0.5s<1.1s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 8/15 9.3it/s 0.7s<0.8s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 9.4it/s 0.8s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 10.4it/s 0.9s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 11.1it/s 1.1s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 12.5it/s 1.2s
+                   all        229        467      0.889      0.759      0.799      0.473
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.0ms postprocess per image
+[11/15] rtdetr-l default run/kfold-rtdetr-l/fold_0-seed_0/weights/best.pt: val() mAP50-95 0.4733
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5762.4±1240.9 MB/s, size: 145.5 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 1.9it/s 0.2s<7.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 3/15 4.9it/s 0.3s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 7.2it/s 0.5s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 8.7it/s 0.6s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 9.4it/s 0.8s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 10.3it/s 1.0s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 11.0it/s 1.1s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 12.0it/s 1.3s
+                   all        229        467       0.82      0.764      0.806      0.456
+Speed: 0.2ms preprocess, 4.3ms inference, 0.0ms loss, 0.0ms postprocess per image
+[12/15] rtdetr-l default run/kfold-rtdetr-l/fold_1-seed_0/weights/best.pt: val() mAP50-95 0.4559
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4225.3±457.5 MB/s, size: 136.7 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 106.7Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 1.8it/s 0.2s<7.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 3/15 4.9it/s 0.3s<2.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 7.1it/s 0.5s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 8.6it/s 0.7s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 9.4it/s 0.8s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 10.3it/s 1.0s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 11.0it/s 1.2s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.9it/s 1.3s
+                   all        229        467      0.783      0.673      0.727      0.402
+Speed: 0.2ms preprocess, 4.3ms inference, 0.0ms loss, 0.1ms postprocess per image
+[13/15] rtdetr-l default run/kfold-rtdetr-l/fold_2-seed_0/weights/best.pt: val() mAP50-95 0.4024
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 5472.3±1578.1 MB/s, size: 149.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 137.2Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 1.9it/s 0.2s<7.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 3/15 4.9it/s 0.3s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 7.2it/s 0.5s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 8.7it/s 0.7s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 9.3it/s 0.8s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 10.3it/s 1.0s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 10.9it/s 1.2s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 11.9it/s 1.3s
+                   all        229        467      0.819      0.756      0.801      0.471
+Speed: 0.2ms preprocess, 4.4ms inference, 0.0ms loss, 0.1ms postprocess per image
+[14/15] rtdetr-l default run/kfold-rtdetr-l/fold_3-seed_0/weights/best.pt: val() mAP50-95 0.4713
+Ultralytics 8.4.131 🚀 Python-3.12.3 torch-2.13.0+cu130 CUDA:0 (NVIDIA RTX 6000 Ada Generation, 48509MiB)
+rt-detr-l summary: 315 layers, 31,989,905 parameters, 0 gradients, 105.3 GFLOPs
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 4726.0±625.8 MB/s, size: 135.2 KB)
+[K[34m[1mval: [0mScanning /home/akashshingha/roadsight/codebase/data/test/labels.cache... 229 images, 29 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 229/229 120.1Mit/s 0.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 1/15 1.9it/s 0.2s<7.5s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 3/15 5.0it/s 0.3s<2.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 5/15 7.2it/s 0.5s<1.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 7/15 8.7it/s 0.6s<0.9s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 9/15 9.3it/s 0.8s<0.6s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 11/15 10.3it/s 1.0s<0.4s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 13/15 11.0it/s 1.2s<0.2s[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 15/15 12.0it/s 1.3s
+                   all        229        467      0.759      0.765      0.776      0.449
+Speed: 0.2ms preprocess, 4.3ms inference, 0.0ms loss, 0.1ms postprocess per image
+[15/15] rtdetr-l default run/kfold-rtdetr-l/fold_4-seed_0/weights/best.pt: val() mAP50-95 0.4492
+bootstrap 1/15 done
+bootstrap 2/15 done
+bootstrap 3/15 done
+bootstrap 4/15 done
+bootstrap 5/15 done
+bootstrap 6/15 done
+bootstrap 7/15 done
+bootstrap 8/15 done
+bootstrap 9/15 done
+bootstrap 10/15 done
+bootstrap 11/15 done
+bootstrap 12/15 done
+bootstrap 13/15 done
+bootstrap 14/15 done
+bootstrap 15/15 done
+{
+ "per_checkpoint_recomputed": [
+  0.4272119179191842,
+  0.46558308939616716,
+  0.4692925986975905,
+  0.4700671291822453,
+  0.44355843038169435,
+  0.4323072399424612,
+  0.45824195228052,
+  0.45998099240597706,
+  0.4210678305869815,
+  0.4399262312595162,
+  0.4733461774006353,
+  0.4559136605239546,
+  0.40242064709321956,
+  0.47131503063870034,
+  0.4492395567925748
+ ],
+ "per_checkpoint_val": [
+  0.4272119179191842,
+  0.46558308939616716,
+  0.4692925986975905,
+  0.4700671291822453,
+  0.44355843038169435,
+  0.4323072399424612,
+  0.45824195228052,
+  0.45998099240597706,
+  0.4210678305869815,
+  0.4399262312595162,
+  0.4733461774006353,
+  0.4559136605239546,
+  0.4024206508337225,
+  0.4713150307122505,
+  0.4492395567925748
+ ],
+ "delta": -0.00172327328458316
+}
+{
+ "delta_mean": -0.0010380206877233173,
+ "delta_sd": 0.007649857244823218,
+ "ci95_percentile": [
+  -0.014448546408866381,
+  0.015819585854465756
+ ],
+ "half_width": 0.015134066131666069,
+ "p_two_sided": 0.8378,
+ "arm_sd": {
+  "yolo26n": 0.034146378700458176,
+  "rtdetr-l": 0.03325424081411001
+ }
+}
