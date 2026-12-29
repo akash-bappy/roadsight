@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../test/images
+test: ../test/images
+nc: 3
+names:
+- roundabout
+- t_intersection
+- x_intersection
+roboflow:
+  workspace: anonymous-workspace
+  project: roadsight
+  version: 8
+path: /home/pi/roadsight/codebase/data
