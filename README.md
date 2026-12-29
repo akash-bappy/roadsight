@@ -94,27 +94,27 @@ images, LOSO loses **.081 to .318 mAP50-95** depending on the held-out season, w
 winter. Season generalisation, not pooled accuracy, is the open problem in this dataset.
 → [codebase/loso/result_loso/table_loso_results.md](codebase/loso/result_loso/table_loso_results.md)
 
-**Edge benchmark.** Orin NX (2026-09-22), Orin Nano and Raspberry Pi 5 (2026-09-23),
-one checkpoint (`best.pt`, md5 `7dc03b7fa9b5`), 640x640, batch 1, mAP on the held-out test
-split. Latency is **end to end** (preprocess + inference + NMS) over 3 timed passes of 64
-frames after 50 warmup frames, clocks pinned and board state recorded before and after.
-TensorRT FP16 is the fastest pair on both Jetsons: **10.20 ms (98 FPS) on the Orin NX**
-and **11.60 ms (86 FPS) on the Orin Nano**, of which 3.5 and 3.9 ms are the network
-itself, at no accuracy cost (mAP50-95 .4296 vs .4297 at FP32 on the NX). The Pi 5 has no
-GPU path. Its fastest pair is **NCNN FP16 at 65.8 ms (15.2 FPS)**, but NCNN cannot export
-the in-graph NMS, so its mAP is not comparable with the other rows. The fastest Pi pair
-on the same NMS path as the Jetson rows is MNN FP16 at 90.5 ms (11.1 FPS). TensorRT INT8
-is not worth it here: it is 0.4 ms (NX) and 0.2 ms (Nano) *slower* than FP16 end to end
-and costs .040 mAP50-95.
-→ [codebase/bench/result/](codebase/bench/result/) for the per-board tables,
-[codebase/bench/bench.md](codebase/bench/bench.md) for the protocol.
+**Edge benchmark.** Orin Nano, Orin NX and Raspberry Pi 5 (all 2026-12-29), one checkpoint
+(the `yolo26n` of the Model section, md5 `ca20e553ef1b`), 640x640, batch 1, mAP on the
+held-out test split. Latency is **end to end** (preprocess + inference + NMS) over 3 timed
+passes of 64 frames after 50 warmup frames, clocks pinned and board state recorded before
+and after. TensorRT is the fastest format on both Jetsons, and FP16 is the recommended
+precision: **10.17 ms (98 FPS) on the Orin NX** and **11.55 ms (87 FPS) on the Orin Nano**,
+of which 3.5 and 4.0 ms are the network itself, at no accuracy cost (mAP50-95 .423 vs .422
+at FP32 on the NX). TensorRT INT8 is only 0.3 ms (NX) and 0.5 ms (Nano) faster than FP16 and
+costs .029 and .038 mAP50-95 (exported with `--int8-sigmoids`). The Pi 5 has no GPU path. Its fastest pair is **NCNN FP16 at
+63.1 ms (15.8 FPS)**, but NCNN cannot export the in-graph NMS, so its mAP is not comparable
+with the other rows. The fastest Pi format on the same NMS path as the Jetson rows is MNN,
+at 89.9 ms (11.1 FPS) for FP16.
+→ [bench/result/zoo/](../../tree/rebuttal/codebase/bench/result/zoo) on the `rebuttal` branch for the per-board tables,
+[yolo26n-zoo.pt](../../blob/rebuttal/codebase/bench/yolo26n-zoo.pt) for the weights and
+[codebase/bench/bench.md](codebase/bench/bench.md) for the protocol. The reports
+in `codebase/bench/result/` on this branch are from an earlier run (2026-09-22/23).
 
 Both Jetsons ran in MAXN SUPER, so the two numbers answer "what does this board
 deliver", not "which silicon is faster". Accuracy is a single validation pass per pair,
-and the Pi recorded a throttling event somewhere in its sweep (`0x0` before, `0xe0000`
-after). [codebase/bench/result/README.md](codebase/bench/result/README.md) lists what the
-reports do and do not support, why the 2026-08-24 and 08-25/26 sweeps were withdrawn, and
-what the 09-18/19 sweep they replaced got wrong.
+and the Pi recorded a temperature limit during its sweep (`0x0` before, `0x80000` after),
+outside the timed passes.
 
 ## Getting started
 
