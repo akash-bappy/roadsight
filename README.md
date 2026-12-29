@@ -36,9 +36,9 @@ All on the held-out test split; each links to its committed source.
 - **Leave-one-season-out:** against a pooled control on identical images, a model that
   never saw the season loses .081 (autumn), .282 (summer) and .318 (winter) mAP50-95.
   → [`table_loso_results.md`](codebase/loso/result_loso/table_loso_results.md)
-- **Edge:** TensorRT FP16 end to end 10.20 ms (98 FPS) on Jetson Orin NX and 11.60 ms
-  (86 FPS) on Orin Nano; NCNN FP16 65.8 ms (15 FPS) on Raspberry Pi 5.
-  → [`bench/result/`](codebase/bench/result/)
+- **Edge:** TensorRT FP16 end to end 10.17 ms (98 FPS) on Jetson Orin NX and 11.55 ms
+  (87 FPS) on Orin Nano; NCNN FP16 63.1 ms (16 FPS) on Raspberry Pi 5.
+  → [`bench/result/zoo/`](codebase/bench/result/zoo/)
 
 To reproduce any of these, see [`codebase/readme.md`](codebase/readme.md).
 

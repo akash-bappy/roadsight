@@ -35,7 +35,7 @@ The dataset is in [`data/`](data/README.md) as released. Do not run
 | K-fold, `yolo26n` | `python kfold/kfold_split.py`<br>`python kfold/kfold_train.py --seeds 0,1`<br>`python kfold/kfold_analysis.py` | [`kfold/result/kfold_results.md`](kfold/result/kfold_results.md) |
 | K-fold, `rtdetr-l` and the paired comparison | `python kfold/kfold_train.py --family rtdetr --variant l --project run/kfold-rtdetr-l`<br>`python kfold/kfold_analysis.py --project run/kfold-rtdetr-l`<br>`python kfold/kfold_analysis.py --compare run/kfold-baseline run/kfold-rtdetr-l --names yolo26n rtdetr-l --heads one2many default` | [`kfold/result/rtdetr-l/`](kfold/result/rtdetr-l/kfold_results.md), [`kfold/result/paired_yolo26n_vs_rtdetr-l.md`](kfold/result/paired_yolo26n_vs_rtdetr-l.md) |
 | Leave-one-season-out | `cd loso && python loso_split.py && python loso_train.py` | [`loso/result_loso/table_loso_results.md`](loso/result_loso/table_loso_results.md) |
-| Edge benchmark | on each board: `cd bench && python bench.py` | [`bench/result/<board>.md`](bench/result/) and `.json` |
+| Edge benchmark (Table 8) | on each board: `cd bench && python bench.py --model yolo26n-zoo.pt --int8-sigmoids --out result/zoo` | [`bench/result/zoo/<board>.md`](bench/result/zoo/) and `.json` |
 
 Order matters in two places. `loso_train.py` re-scores the pooled `yolo26n` from the model
 zoo (`run/recipe/yolo26n/yolo26n/weights/best.pt`) as its control, so run
@@ -48,8 +48,8 @@ Headline numbers to compare against (test split):
 - K-fold `yolo26n` (5 folds × 2 seeds): mAP50-95 .449 ± .016 (sd), corrected 95% CI [.419, .478].
 - LOSO, LOSO minus pooled control on identical images: autumn −.081, summer −.282,
   winter −.318 mAP50-95.
-- Edge: TensorRT FP16 end to end 10.20 ms on Orin NX and 11.60 ms on Orin Nano; NCNN FP16
-  65.8 ms on Raspberry Pi 5.
+- Edge: TensorRT FP16 end to end 10.17 ms on Orin NX and 11.55 ms on Orin Nano; NCNN FP16
+  63.1 ms on Raspberry Pi 5.
 
 ## Training recipe
 
@@ -100,11 +100,12 @@ dataset fingerprint. Two things to know when comparing:
   mosaic 0. Setting `optimizer=AdamW` alone leaves momentum at 0.937 and
   `warmup_bias_lr` at 0.1, so pass all four (see
   [`result/baseline/args/rtdetr-x-lr1e4.yaml`](result/baseline/args/rtdetr-x-lr1e4.yaml)).
-- **Edge-benchmark checkpoint.** `bench/best.pt` is a separate training run of the
-  `yolo26n` recipe (2026-09-16, Ultralytics 8.4.60, `cache: False`), not the model-zoo
-  checkpoint. On test it scores mAP50-95 .452 through `one2many` and .429 through
-  `one2one` (model-zoo `yolo26n`: .433 and .430). The edge reports' accuracy columns
-  describe this checkpoint.
+- **Edge-benchmark checkpoint.** Table 8 uses `bench/yolo26n-zoo.pt`, the model-zoo
+  `yolo26n` (Table 3), with its reports in `bench/result/zoo/`. Exports take a fixed
+  640x640 input, on which the checkpoint scores mAP50-95 .439 through `one2many` and .423
+  through `one2one` (.433 and .430 with the rectangular batches of Table 3). The reports
+  directly in `bench/result/` are an earlier session with `bench/best.pt`, another run of
+  the same recipe (.452 and .429), and are superseded.
 - **Test-split fingerprint.** The committed bench reports record
   `dataset.sha256 4ae89227…`. The released images were later stripped of embedded
   metadata without changing their pixels, so a fresh run reports `77a1ac6415c4…` for
