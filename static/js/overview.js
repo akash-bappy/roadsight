@@ -1,6 +1,6 @@
 /* Animated pipeline overview. All numbers come from the project's result files
    (dataset composition, baseline_results.json, kfold_results.json,
-   fig_loso_paired.json, bench/result/*.json). */
+   fig_loso_paired.json, bench/result/zoo/*.json). */
 (function () {
   'use strict';
   var root = document.getElementById('rs-flow');
@@ -38,11 +38,11 @@
   var FOLDS = [.4464, .4697, .4379, .4591, .4305], KMEAN = .4487, KCI = [.4193, .4782], KSINGLE = .433;
   var LOSO = [['Summer', .2096, .4914], ['Winter', .0759, .3937], ['Autumn', .2893, .3700]];
   var BOARDS = [['Orin Nano', '#2563eb'], ['Orin NX', '#ea580c'], ['Pi 5', '#10b981']];
-  var BENCH = [['TensorRT', [86.2, 98.1, null]], ['TorchScript', [40.0, 45.2, 2.9]], ['PyTorch', [30.2, 33.9, 4.0]],
-               ['NCNN', [20.3, 27.6, 15.2]], ['OpenVINO', [12.9, 18.0, 10.5]], ['ONNX', [13.4, 17.5, 7.8]]];
+  var BENCH = [['TensorRT', [90.4, 101.1, null]], ['TorchScript', [40.9, 45.2, 3.0]], ['PyTorch', [30.1, 34.1, 4.0]],
+               ['NCNN', [20.4, 27.6, 15.8]], ['OpenVINO', [12.9, 18.0, 10.6]], ['ONNX', [13.4, 17.46, 8.0]]];
   /* precision of each value: the fastest one for that board (paper, edge-benchmark table) */
-  var PREC = [['FP16', 'FP16', null], ['FP32', 'FP32', 'FP32'], ['FP32', 'FP32', 'FP32'],
-              ['FP32', 'FP32', 'FP16'], ['FP32', 'FP32', 'FP16'], ['INT8', 'FP32', 'FP32']];
+  var PREC = [['INT8', 'INT8', null], ['FP32', 'FP32', 'FP32'], ['FP32', 'FP32', 'FP32'],
+              ['FP16', 'FP32', 'FP16'], ['FP32', 'FP32', 'FP16'], ['INT8', 'FP32', 'FP32']];
   var BSHORT = ['Nano', 'NX', 'Pi'];
   function precLabel(i) {
     var p = PREC[i].filter(function (u) { return u; }), cnt = {}, main;
