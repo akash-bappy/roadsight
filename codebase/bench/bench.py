@@ -1131,8 +1131,25 @@ def is_rtdetr(weights):
         return 'rtdetr' in Path(weights).name.lower()
 
 
+def quantize_sigmoids():
+    """Let TensorRT run the sigmoids in INT8 too.
+
+    Ultralytics keeps them in FP32 on INT8 export (its issue #24668), which made INT8
+    slower than FP16 on the Orin Nano: result/zoo/orin-nano-int8-profile.
+    """
+    import inspect
+    from ultralytics.utils.export import engine
+    rule = '"sigmoid" in layer.name.lower()'
+    src = inspect.getsource(engine.onnx2engine)
+    if src.count(rule) != 1:
+        raise RuntimeError('this Ultralytics version has no FP32 sigmoid rule to lift')
+    exec(src.replace(rule, 'False'), engine.__dict__)
+
+
 def worker(args):
     """Benchmark one (format, precision) pair and print one JSON row."""
+    if args.int8_sigmoids and args.worker_format == 'engine' and args.worker_precision == 8:
+        quantize_sigmoids()
     from ultralytics.utils import LOGGER
     from ultralytics.utils.benchmarks import benchmark
     from ultralytics.engine.model import Model
@@ -1308,7 +1325,8 @@ def signature(args, model, fingerprint):
             'skip_pairs': sorted(args.skip_pair),
             'repeats': args.repeats, 'warmup': args.warmup,
             'latency_frames': args.latency_frames, 'conf': args.conf,
-            'head': HEAD_KWARGS}
+            'head': HEAD_KWARGS,
+            **({'int8_sigmoids': True} if args.int8_sigmoids else {})}
 
 
 def load_partial(path, sig):
@@ -1359,6 +1377,7 @@ def write_report(args, out_dir, slug, board, rows, before, after, stack, model,
                      'latency_frames': args.latency_frames,
                      'latency_conf': args.conf,
                      'head': HEAD_KWARGS,
+                     'int8_sigmoids': args.int8_sigmoids,
                      'cooldown_temp_c': args.cooldown_temp,
                      'cooldown_basis': cool_why,
                      'cooldown_max_s': args.cooldown_max,
@@ -1494,6 +1513,9 @@ def main():
                     help='split the mAP column is scored on; default test')
     ap.add_argument('--calib-split', default='train', choices=['train', 'val', 'test'],
                     help='split INT8 calibration images come from; must not be --split')
+    ap.add_argument('--int8-sigmoids', action='store_true',
+                    help='TensorRT INT8: quantize the sigmoids too, which Ultralytics '
+                         'keeps in FP32 (faster, slightly less accurate)')
     ap.add_argument('--out', default=str(HERE / 'result'))
     ap.add_argument('--timeout', type=int, default=3600,
                     help='seconds before one pair is killed')
@@ -1645,6 +1667,8 @@ def main():
                     '--cooldown-max', str(args.cooldown_max)]
             if args.no_power:
                 argv.append('--no-power')
+            if args.int8_sigmoids:
+                argv.append('--int8-sigmoids')
             # YOLO_AUTOINSTALL=false: Ultralytics pip-installs a missing
             # requirement mid-export by default, and a sweep that rewrites its own
             # environment while running is not one experiment. The 2026-09-18 run
