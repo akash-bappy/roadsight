@@ -149,7 +149,7 @@
                 Against a predeclared selection rule over a 17-configuration sweep, <code>yolo26n</code> reaches
                 89% of the test mAP<sub>50:95</sub> of the sweep's most accurate model (<code>rtdetr-x</code>) at
                 2.5% of its GFLOPs, and runs end to end at <strong>98 FPS on a Jetson Orin NX</strong> (TensorRT FP16)
-                and 15 FPS on a Raspberry Pi 5. The pooled numbers
+                and 16 FPS on a Raspberry Pi 5. The pooled numbers
                 are not the interesting part. Held out an entire season, the same recipe loses up to
                 <strong>.318 mAP<sub>50:95</sub></strong> against a pooled control scored on identical images,
                 collapsing to <strong>.076 on winter</strong>. Season generalisation, not pooled accuracy, is the
@@ -362,31 +362,32 @@
             Every export format Ultralytics can build, measured <em>on the board</em> at 640&times;640, batch 1,
             scored on the held-out test split, with clocks pinned and board state recorded before and after.
             Latency is <strong>end to end</strong> (preprocess + inference + NMS), the mean of 3 timed passes of
-            64 frames after 50 warmup frames. TensorRT FP16 is the fastest pair on both Jetsons:
-            <strong>10.2 ms (98 FPS) on the Orin NX</strong>, of which 3.5 ms is the network itself, at no
-            accuracy cost. The <strong>Raspberry Pi 5</strong> has no GPU path; its fastest pair is
-            <strong>NCNN FP16 at 65.8 ms (15 FPS)</strong>.
+            64 frames after 50 warmup frames. TensorRT is the fastest format on both Jetsons, and
+            FP16 is the recommended precision: <strong>10.2 ms (98 FPS) on the Orin NX</strong>, of which 3.5 ms is
+            the network itself, and <strong>11.6 ms (87 FPS) on the Orin Nano</strong>, with the same accuracy as FP32. The <strong>Raspberry Pi 5</strong> has no GPU path; its fastest pair is
+            <strong>NCNN FP16 at 63.1 ms (16 FPS)</strong>.
           </p>
           <p>
-            <strong>INT8 is not worth it here.</strong> TensorRT INT8 is 0.4 ms (NX) and 0.2 ms (Nano)
-            <em>slower</em> than FP16 end to end, and costs .040 mAP<sub>50:95</sub>.
+            <strong>INT8 gains little here.</strong> TensorRT INT8 is only 0.3 ms (NX) and 0.5 ms (Nano) faster than
+            FP16 end to end, and costs .029 (NX) and .038 (Nano) mAP<sub>50:95</sub>. This export also quantizes the
+            sigmoid activations, which Ultralytics keeps in FP32 by default.
           </p>
         </div>
         <div class="table-container">
           <table class="table is-striped is-hoverable is-fullwidth is-narrow">
-            <caption><strong>Fastest pairs per board</strong> (test split; Orin NX 2026-09-22, Orin Nano and Pi 5 2026-09-23; checkpoint md5 <code>7dc03b7f</code>)</caption>
+            <caption><strong>Fastest formats per board, recommended pair in bold</strong> (test split; all boards 2026-12-29; checkpoint md5 <code>ca20e553</code>)</caption>
             <thead>
               <tr><th>Board</th><th>Format</th><th>Precision</th><th>Size</th><th>mAP50:95</th><th>Network ms</th><th>End-to-end ms</th><th>FPS</th></tr>
             </thead>
             <tbody>
-              <tr><td rowspan="3">Orin NX</td><td>TensorRT</td><td><strong>FP16</strong></td><td>7.5 MB</td><td><strong>.430</strong></td><td>3.49</td><td><strong>10.20</strong></td><td><strong>98</strong></td></tr>
-              <tr><td>TensorRT</td><td>INT8</td><td>5.1 MB</td><td>.390</td><td>3.83</td><td>10.61</td><td>94</td></tr>
-              <tr><td>TensorRT</td><td>FP32</td><td>11.1 MB</td><td>.430</td><td>6.26</td><td>13.02</td><td>77</td></tr>
-              <tr><td rowspan="3">Orin Nano</td><td>TensorRT</td><td><strong>FP16</strong></td><td>7.6 MB</td><td><strong>.430</strong></td><td>3.92</td><td><strong>11.60</strong></td><td><strong>86</strong></td></tr>
-              <tr><td>TensorRT</td><td>INT8</td><td>5.0 MB</td><td>.390</td><td>4.23</td><td>11.82</td><td>85</td></tr>
-              <tr><td>TensorRT</td><td>FP32</td><td>11.1 MB</td><td>.430</td><td>6.91</td><td>14.61</td><td>68</td></tr>
-              <tr><td rowspan="2">Raspberry Pi 5</td><td><strong>NCNN</strong></td><td><strong>FP16</strong></td><td>4.8 MB</td><td>.451*</td><td>60.87</td><td><strong>65.76</strong></td><td><strong>15.2</strong></td></tr>
-              <tr><td>MNN</td><td>FP16</td><td>4.7 MB</td><td>.429</td><td>85.92</td><td>90.50</td><td>11.1</td></tr>
+              <tr><td rowspan="3">Orin NX</td><td>TensorRT</td><td><strong>FP16</strong></td><td>7.5 MB</td><td><strong>.423</strong></td><td>3.46</td><td><strong>10.17</strong></td><td><strong>98</strong></td></tr>
+              <tr><td>TensorRT</td><td>INT8</td><td>5.4 MB</td><td>.394</td><td>3.11</td><td>9.89</td><td>101</td></tr>
+              <tr><td>TensorRT</td><td>FP32</td><td>11.1 MB</td><td>.422</td><td>6.26</td><td>13.00</td><td>77</td></tr>
+              <tr><td rowspan="3">Orin Nano</td><td>TensorRT</td><td><strong>FP16</strong></td><td>7.3 MB</td><td><strong>.422</strong></td><td>3.95</td><td><strong>11.55</strong></td><td><strong>87</strong></td></tr>
+              <tr><td>TensorRT</td><td>INT8</td><td>5.4 MB</td><td>.384</td><td>3.53</td><td>11.06</td><td>90</td></tr>
+              <tr><td>TensorRT</td><td>FP32</td><td>11.0 MB</td><td>.422</td><td>6.87</td><td>14.53</td><td>69</td></tr>
+              <tr><td rowspan="2">Raspberry Pi 5</td><td><strong>NCNN</strong></td><td><strong>FP16</strong></td><td>4.7 MB</td><td>.439*</td><td>58.41</td><td><strong>63.15</strong></td><td><strong>15.8</strong></td></tr>
+              <tr><td>MNN</td><td>FP16</td><td>4.7 MB</td><td>.422</td><td>85.44</td><td>89.93</td><td>11.1</td></tr>
             </tbody>
           </table>
         </div>
@@ -395,8 +396,8 @@
           comparable with the other rows. Both Jetsons ran in MAXN SUPER, so these answer "what does this board
           deliver", not "which silicon is faster". Accuracy is one validation pass per pair; the latency sd over the
           3 passes is under 0.4 ms for every row shown. On CPU formats the precision is the export precision only.
-          The Pi recorded a throttling event during its sweep, and the Pi and Jetsons ran slightly different
-          Ultralytics versions (8.4.129 vs 8.4.126). The figure plots network-only inference time.
+          The Pi recorded a throttling event during its sweep, outside the timed passes, and the Pi and Jetsons ran
+          slightly different Ultralytics versions (8.4.129 vs 8.4.126). The figure plots end-to-end speed.
         </p>
       </div>
     </section>
