@@ -1,0 +1,19 @@
+held_out_season,variant,images,instances,seeds,mAP50_mean,mAP50_std,mAP50-95_mean,mAP50-95_std,precision_mean,precision_std,recall_mean,recall_std,selection_statistic,note
+summer,plain,420,984,3,0.5371,0.0047,0.2809,0.0234,0.6702,0.0585,0.5370,0.0100,False,the whole held-out season
+summer,strict,353,870,3,0.5242,0.0122,0.2729,0.0202,0.6487,0.0656,0.5312,0.0203,False,held-out season minus images at sites the training seasons also contain
+summer,matched,126,330,3,0.4965,0.0105,0.2569,0.0310,0.6108,0.0907,0.5084,0.0164,False,"the held-out season's valid+test images, also unseen by the pooled model"
+summer,val,146,250,3,0.6122,0.0426,0.3768,0.0152,0.7070,0.0297,0.6095,0.0423,True,"the fold's own val slice, from the two training seasons"
+winter,plain,386,933,3,0.4047,0.0442,0.1813,0.0215,0.5789,0.0036,0.3816,0.0411,False,the whole held-out season
+winter,strict,281,737,3,0.4512,0.0539,0.2348,0.0169,0.6111,0.0355,0.4223,0.0452,False,held-out season minus images at sites the training seasons also contain
+winter,matched,120,232,3,0.4304,0.0303,0.2094,0.0123,0.6436,0.0222,0.4227,0.0523,False,"the held-out season's valid+test images, also unseen by the pooled model"
+winter,val,147,308,3,0.8271,0.0248,0.5114,0.0048,0.8377,0.0327,0.7965,0.0315,True,"the fold's own val slice, from the two training seasons"
+autumn,plain,610,1216,3,0.6316,0.0412,0.3035,0.0154,0.6859,0.0341,0.6056,0.0528,False,the whole held-out season
+autumn,strict,399,639,3,0.5527,0.0650,0.2348,0.0122,0.5522,0.1032,0.5470,0.0565,False,held-out season minus images at sites the training seasons also contain
+autumn,matched,193,370,3,0.6175,0.0263,0.2780,0.0262,0.7035,0.0374,0.5820,0.1032,False,"the held-out season's valid+test images, also unseen by the pooled model"
+autumn,val,129,374,3,0.7453,0.0069,0.4659,0.0027,0.7694,0.0358,0.7109,0.0075,True,"the fold's own val slice, from the two training seasons"
+summer,pooled-on-matched,126,330,1,0.8476,,0.5162,,0.8225,,0.8368,,False,all-season checkpoint on the same images
+summer,gap,126,330,1,-0.3511,,-0.2593,,-0.2118,,-0.3285,,False,"LOSO mean minus pooled, same images"
+winter,pooled-on-matched,120,232,1,0.7493,,0.4145,,0.7883,,0.7527,,False,all-season checkpoint on the same images
+winter,gap,120,232,1,-0.3189,,-0.2050,,-0.1447,,-0.3301,,False,"LOSO mean minus pooled, same images"
+autumn,pooled-on-matched,193,370,1,0.7945,,0.4256,,0.7993,,0.7440,,False,all-season checkpoint on the same images
+autumn,gap,193,370,1,-0.1770,,-0.1476,,-0.0957,,-0.1621,,False,"LOSO mean minus pooled, same images"

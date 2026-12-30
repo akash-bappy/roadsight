@@ -38,6 +38,7 @@ folder is the source of record for every number in Part F.
 | Script | Reviewer item | What it does | Output |
 |---|---|---|---|
 | `evalkit.py` | all | `capture()` records per-image GT and predictions from one `model.val()`; `evaluate()` recomputes AP on image subsets, merged classes, box strata, ignore regions; `error_breakdown()` | (library) |
+| `verify_split.py` | Sec. 3.3 | runs Algorithm 1 of the paper as printed and asserts that it reproduces the released split (1,416 of 1,416 images) | (stdout) |
 | `near_dup.py` | R1.2 | nearest train/val neighbour of each test image (ResNet-50 cosine, pHash) | `result_test/near_dup.json` |
 | `test_analyses.py` | R1.2, R1.6, R2.5 | the paper's 10 k-fold YOLO26n checkpoints (`run/kfold-baseline`) on test: located vs unlocated, T+X merged, AP50/75, errors and confusion, pitch strata, centre strata, horizontal and vertical shifts | `result_test/test_analyses.json` |
 | `kfold_located.py` | R1.2 | paired YOLO26n minus RT-DETR-l (k-fold re-run) on all vs located test images | `result_test/kfold_located.json` |
@@ -53,6 +54,7 @@ folder is the source of record for every number in Part F.
 | `loso_pooled_cache.py` | R1.3 | LOSO minus pooled gap against the paper's pooled control (`cache=false`) and a `cache=ram` pooled yolo26n (`run/rebuttal-front/yolo26n`), since the LOSO arms ran at `cache=true` | `result_loso/loso_pooled_cache.json` |
 | `../bench/run_rebuttal_orin.sh` | R1.5 | ON the Orin NX (MAXN SUPER): YOLO26n TensorRT FP16 anchor (paper 10.195 ms), then the Table 3 RT-DETR-l as PyTorch and TensorRT FP32/FP16/INT8 through `bench.py`; `rebuttal_summary.py` writes latency, FPS, power, mAP, the 30 FPS check and the ratio to YOLO26n. Needs `bench/rtdetr-l.pt` (git-ignored, sha256-checked) | `bench/result/rebuttal-orin-nx/` (`summary.md`) |
 | `run_table3cfg.sh` | R1.5, F.6 | batch 4 on the RTX 6000: YOLO26 s/m/l/x AdamW with `cache=false` (the Table 3 setting) and a yolov8n `cache=false` reproduction check, one worker per GPU; check; records | `run/rebuttal-optim-c0`, `run/rebuttal-repro`, `run_record/` |
+| `run_optional_rtx4500.sh` | todo.md | optional runs on the RTX 4500 (torch 2.13.0), each with its control from the same machine: `optional_rtx4500.py` = RT-DETR-l letterbox vs stretch, YOLO26s vs YOLO26n k-fold, RT-DETR-l LOSO, third pooled YOLO26n seed (seeds 0, 1 used torch 2.15.0) | `run/optional-rtx4500`, `result_optional/` |
 | `control_eval.py` | R1.5 | AdamW minus MuSGD (n paired by seed; s-x against the Table 3 number) and mosaic 0 minus 0.5, on all and located test/val images | `result_control/control_eval.json` |
 
 Re-running a script reuses `work/cache/*.npz`; delete the cache to force new inference.

@@ -1,0 +1,218 @@
+{
+  "summer": {
+    "data": "/home/bisg/Documents/github/roadsight/roadsight_dataset/codebase/data/loso/summer/data_matched.yaml",
+    "end2end": true,
+    "images": 126,
+    "instances": 330,
+    "metrics": {
+      "one2one": {
+        "mAP50-95": 0.4854355692405924,
+        "mAP50": 0.7999623315848368,
+        "precision": 0.8777815618200379,
+        "recall": 0.7280566280566281,
+        "speed_ms": {
+          "preprocess": 0.23864670878364924,
+          "inference": 0.5832709813682687,
+          "loss": 0.0003146900174518426,
+          "postprocess": 0.042072237683607946
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.97428,
+            "recall": 0.92857,
+            "mAP50": 0.97059,
+            "mAP50-95": 0.72126
+          },
+          "t_intersection": {
+            "precision": 0.76763,
+            "recall": 0.52703,
+            "mAP50": 0.58898,
+            "mAP50-95": 0.26594
+          },
+          "x_intersection": {
+            "precision": 0.89143,
+            "recall": 0.72857,
+            "mAP50": 0.84032,
+            "mAP50-95": 0.46911
+          }
+        }
+      },
+      "one2many": {
+        "mAP50-95": 0.49469187754143945,
+        "mAP50": 0.8077421987739316,
+        "precision": 0.8618124572057076,
+        "recall": 0.7559572055165659,
+        "speed_ms": {
+          "preprocess": 0.23442619694544684,
+          "inference": 0.5729289601616089,
+          "loss": 0.00030739003762839334,
+          "postprocess": 0.21777997007741343
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.97389,
+            "recall": 0.97619,
+            "mAP50": 0.97452,
+            "mAP50-95": 0.72722
+          },
+          "t_intersection": {
+            "precision": 0.71096,
+            "recall": 0.51523,
+            "mAP50": 0.58535,
+            "mAP50-95": 0.27602
+          },
+          "x_intersection": {
+            "precision": 0.90058,
+            "recall": 0.77645,
+            "mAP50": 0.86336,
+            "mAP50-95": 0.48083
+          }
+        }
+      }
+    }
+  },
+  "winter": {
+    "data": "/home/bisg/Documents/github/roadsight/roadsight_dataset/codebase/data/loso/winter/data_matched.yaml",
+    "end2end": true,
+    "images": 120,
+    "instances": 232,
+    "metrics": {
+      "one2one": {
+        "mAP50-95": 0.37833607731799546,
+        "mAP50": 0.7048111866443078,
+        "precision": 0.8033115308889395,
+        "recall": 0.6946623093681917,
+        "speed_ms": {
+          "preprocess": 0.25570238067302853,
+          "inference": 0.6006058654747903,
+          "loss": 0.0003132823621854186,
+          "postprocess": 0.04254824210268755
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.97184,
+            "recall": 1.0,
+            "mAP50": 0.995,
+            "mAP50-95": 0.65983
+          },
+          "t_intersection": {
+            "precision": 0.69622,
+            "recall": 0.61176,
+            "mAP50": 0.59377,
+            "mAP50-95": 0.25781
+          },
+          "x_intersection": {
+            "precision": 0.74188,
+            "recall": 0.47222,
+            "mAP50": 0.52567,
+            "mAP50-95": 0.21737
+          }
+        }
+      },
+      "one2many": {
+        "mAP50-95": 0.3939419486440198,
+        "mAP50": 0.7295069876029278,
+        "precision": 0.814750875083353,
+        "recall": 0.7165214233841685,
+        "speed_ms": {
+          "preprocess": 0.24476669010861468,
+          "inference": 0.5941466147002454,
+          "loss": 0.0003195319247121612,
+          "postprocess": 0.20967868234341344
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.9767,
+            "recall": 1.0,
+            "mAP50": 0.995,
+            "mAP50-95": 0.66414
+          },
+          "t_intersection": {
+            "precision": 0.77621,
+            "recall": 0.65882,
+            "mAP50": 0.66057,
+            "mAP50-95": 0.28679
+          },
+          "x_intersection": {
+            "precision": 0.69135,
+            "recall": 0.49074,
+            "mAP50": 0.53295,
+            "mAP50-95": 0.23089
+          }
+        }
+      }
+    }
+  },
+  "autumn": {
+    "data": "/home/bisg/Documents/github/roadsight/roadsight_dataset/codebase/data/loso/autumn/data_matched.yaml",
+    "end2end": true,
+    "images": 193,
+    "instances": 370,
+    "metrics": {
+      "one2one": {
+        "mAP50-95": 0.38080134008131505,
+        "mAP50": 0.698269015119164,
+        "precision": 0.7739395342577073,
+        "recall": 0.6763806921664716,
+        "speed_ms": {
+          "preprocess": 0.22078293358781642,
+          "inference": 0.6123989635904759,
+          "loss": 0.0003129340360819367,
+          "postprocess": 0.04056871596028922
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.9434,
+            "recall": 0.96774,
+            "mAP50": 0.99014,
+            "mAP50-95": 0.63243
+          },
+          "t_intersection": {
+            "precision": 0.66375,
+            "recall": 0.58346,
+            "mAP50": 0.61359,
+            "mAP50-95": 0.24819
+          },
+          "x_intersection": {
+            "precision": 0.71467,
+            "recall": 0.47794,
+            "mAP50": 0.49108,
+            "mAP50-95": 0.26179
+          }
+        }
+      },
+      "one2many": {
+        "mAP50-95": 0.3940875848790338,
+        "mAP50": 0.7320341173623038,
+        "precision": 0.7887675171236985,
+        "recall": 0.7070569881372007,
+        "speed_ms": {
+          "preprocess": 0.2311218030499825,
+          "inference": 0.5828788186727487,
+          "loss": 0.0003104096934816998,
+          "postprocess": 0.20936329504040702
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.96861,
+            "recall": 0.99556,
+            "mAP50": 0.99406,
+            "mAP50-95": 0.64032
+          },
+          "t_intersection": {
+            "precision": 0.63787,
+            "recall": 0.62562,
+            "mAP50": 0.64546,
+            "mAP50-95": 0.25985
+          },
+          "x_intersection": {
+            "precision": 0.75982,
+            "recall": 0.5,
+            "mAP50": 0.55658,
+            "mAP50-95": 0.28209
+          }
+        }
+      }
+    }
+  }
+}

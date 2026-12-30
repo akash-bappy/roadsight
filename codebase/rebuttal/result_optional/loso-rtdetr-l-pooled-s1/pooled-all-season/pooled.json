@@ -1,0 +1,122 @@
+{
+  "summer": {
+    "data": "/home/bisg/Documents/github/roadsight/roadsight_dataset/codebase/data/loso/summer/data_matched.yaml",
+    "end2end": false,
+    "images": 126,
+    "instances": 330,
+    "metrics": {
+      "default": {
+        "mAP50-95": 0.4951202162323238,
+        "mAP50": 0.8261677675251983,
+        "precision": 0.8301915820629153,
+        "recall": 0.7978120978120978,
+        "speed_ms": {
+          "preprocess": 0.2645429986942973,
+          "inference": 8.95914799138342,
+          "loss": 0.00037103133749157664,
+          "postprocess": 0.04855275527381944
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.93235,
+            "recall": 1.0,
+            "mAP50": 0.98965,
+            "mAP50-95": 0.71243
+          },
+          "t_intersection": {
+            "precision": 0.72513,
+            "recall": 0.61486,
+            "mAP50": 0.65407,
+            "mAP50-95": 0.29339
+          },
+          "x_intersection": {
+            "precision": 0.8331,
+            "recall": 0.77857,
+            "mAP50": 0.83478,
+            "mAP50-95": 0.47954
+          }
+        }
+      }
+    }
+  },
+  "winter": {
+    "data": "/home/bisg/Documents/github/roadsight/roadsight_dataset/codebase/data/loso/winter/data_matched.yaml",
+    "end2end": false,
+    "images": 120,
+    "instances": 232,
+    "metrics": {
+      "default": {
+        "mAP50-95": 0.38894575147181093,
+        "mAP50": 0.6821572046998691,
+        "precision": 0.8385977455728056,
+        "recall": 0.6722948438634714,
+        "speed_ms": {
+          "preprocess": 0.2817411101811255,
+          "inference": 8.962483302457258,
+          "loss": 0.00038035796023905277,
+          "postprocess": 0.04886642564088106
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.96908,
+            "recall": 1.0,
+            "mAP50": 0.995,
+            "mAP50-95": 0.69017
+          },
+          "t_intersection": {
+            "precision": 0.67745,
+            "recall": 0.47059,
+            "mAP50": 0.4594,
+            "mAP50-95": 0.20108
+          },
+          "x_intersection": {
+            "precision": 0.86927,
+            "recall": 0.5463,
+            "mAP50": 0.59207,
+            "mAP50-95": 0.27558
+          }
+        }
+      }
+    }
+  },
+  "autumn": {
+    "data": "/home/bisg/Documents/github/roadsight/roadsight_dataset/codebase/data/loso/autumn/data_matched.yaml",
+    "end2end": false,
+    "images": 193,
+    "instances": 370,
+    "metrics": {
+      "default": {
+        "mAP50-95": 0.4400223578045854,
+        "mAP50": 0.7806741744233525,
+        "precision": 0.8091991559969275,
+        "recall": 0.7125005029259719,
+        "speed_ms": {
+          "preprocess": 0.2860568501200006,
+          "inference": 8.963433783163602,
+          "loss": 0.00040998882638203666,
+          "postprocess": 0.04849475663676472
+        },
+        "per_class": {
+          "roundabout": {
+            "precision": 0.96531,
+            "recall": 0.96774,
+            "mAP50": 0.965,
+            "mAP50-95": 0.65398
+          },
+          "t_intersection": {
+            "precision": 0.65033,
+            "recall": 0.5665,
+            "mAP50": 0.64196,
+            "mAP50-95": 0.295
+          },
+          "x_intersection": {
+            "precision": 0.81196,
+            "recall": 0.60326,
+            "mAP50": 0.73506,
+            "mAP50-95": 0.37109
+          }
+        }
+      }
+    }
+  }
+}
